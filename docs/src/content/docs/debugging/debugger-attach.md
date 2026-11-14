@@ -153,8 +153,7 @@ Socket workers copy these owned values without accessing UI objects on another
 thread. State/history and component frames are sampled independently.
 
 If an app has not published component snapshots, the components title says so.
-Older socket servers and action recordings remain readable; they do not supply
-component frames. Space Invaders enables its component registry for
+Action recordings remain readable; they do not supply component frames. Space Invaders enables its component registry for
 `--debug-socket` and publishes it after each render, without needing `--debug`.
 
 It polls every 250 ms and retries disconnected sockets every second, retaining
@@ -184,14 +183,21 @@ dispatch rejection details can cross process boundaries.
 
 The server allows eight simultaneous clients and limits each JSON reply to
 16 MiB. Oversized snapshots and malformed requests close that connection. Writes
-and client snapshot requests have five-second I/O deadlines. There is no queue
-of actions per client: a slow reader retains at most one serialized reply, and
+and client requests have five-second I/O deadlines, including negotiation. There
+is no queue of actions per client: a slow reader retains at most one serialized reply, and
 collection never waits for socket I/O. Copying a requested history briefly holds
 the collector's lock; serialization and network writes happen after it is released.
 Snapshot copies still scale with state size and the history capacity.
 
-This transport returns the full retained history on every request. Its wire
-format is currently unversioned. Cursor/gap negotiation, stepping,
-action injection, and state restoration remain later roadmap items. With the
-facade's `debug` feature, the transport is also available at
-`tui_dispatch::transport`.
+Socket peers negotiate protocol version 1 on the first request. The standalone
+client polls incremental history and saves its session cursor across reconnects.
+Evicted events appear as a persistent missing-range notice in the status bar.
+A new collector starts a new session; the CLI resets its history and pinned
+selection when the app restarts. Unversioned socket peers must be upgraded together.
+Recording files retain their separate file format.
+
+For embedded incremental clients and the wire contract, see
+[debug protocol](/debugging/debug-protocol/). `snapshot()` remains available when
+a full retained history is needed. With the facade's `debug` feature, these modules
+are available at `tui_dispatch::transport` and `tui_dispatch::protocol`.
+Stepping, action injection, and state restoration remain later roadmap items.

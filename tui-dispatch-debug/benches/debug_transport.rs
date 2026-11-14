@@ -17,6 +17,20 @@ mod unix {
         transport::{DebugClient, DebugServer},
     };
 
+    // Count wire bytes without allocating another reply-sized buffer. This is
+    // outside latency timing and must not distort the separate memory workload.
+    #[derive(Default)]
+    struct ByteCount(usize);
+    impl std::io::Write for ByteCount {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0 += bytes.len();
+            Ok(bytes.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
     #[derive(Clone, Debug, Serialize)]
     struct Add {
         amount: u64,
@@ -65,18 +79,40 @@ mod unix {
         };
         let mut slow = None;
         let mut reader = None;
-        if mode == "slow" {
+        if mode == "slow" || mode == "delta-slow" {
             let mut stream = UnixStream::connect(&path).await.unwrap();
-            stream.write_u8(1).await.unwrap();
+            let hello = br#"{"versions":[1]}"#;
+            stream.write_u8(0).await.unwrap();
+            stream.write_u32(hello.len() as u32).await.unwrap();
+            stream.write_all(hello).await.unwrap();
+            let len = stream.read_u32().await.unwrap() as usize;
+            let mut welcome = vec![0; len];
+            stream.read_exact(&mut welcome).await.unwrap();
+            stream
+                .write_u8(if mode == "slow" { 1 } else { 3 })
+                .await
+                .unwrap();
+            if mode == "delta-slow" {
+                stream.write_u32(4).await.unwrap();
+                stream.write_all(b"null").await.unwrap();
+            }
             black_box(stream.read_u32().await.unwrap());
             slow = Some(stream);
         }
-        if mode == "reader" {
+        if mode == "reader" || mode == "delta-reader" {
             let mut client = DebugClient::connect(&path).await.unwrap();
             client.snapshot().await.unwrap();
+            let incremental = mode == "delta-reader";
             reader = Some(tokio::spawn(async move {
+                let mut cursor = None;
                 loop {
-                    black_box(client.snapshot().await.unwrap());
+                    if incremental {
+                        let update = client.updates(cursor.as_ref()).await.unwrap();
+                        cursor = Some(update.history.cursor());
+                        black_box(update);
+                    } else {
+                        black_box(client.snapshot().await.unwrap());
+                    }
                     tokio::time::sleep(Duration::from_millis(1)).await;
                 }
             }));
@@ -118,6 +154,41 @@ mod unix {
                 "  snapshot_us p50={:.2} p95={:.2} p99={:.2} bytes={wire_bytes}",
                 latency[49], latency[94], latency[98]
             );
+            let mut cursor = client.updates(None).await.unwrap().history.cursor();
+            for pattern in ["unchanged", "one-new", "gap", "reconnect"] {
+                let mut samples = Vec::new();
+                let mut wire_bytes = Vec::new();
+                for sample in 0..100 {
+                    if pattern == "one-new" || pattern == "gap" {
+                        let count = if pattern == "gap" { capacity + 1 } else { 1 };
+                        for _ in 0..count {
+                            black_box(store.dispatch(action.clone()));
+                        }
+                    }
+                    if pattern == "reconnect" {
+                        client = DebugClient::connect(&path).await.unwrap();
+                    }
+                    let start = Instant::now();
+                    let update = client.updates(Some(&cursor)).await.unwrap();
+                    samples.push(start.elapsed().as_secs_f64() * 1e6);
+                    if sample == 0 || sample == 99 {
+                        let mut count = ByteCount::default();
+                        serde_json::to_writer(&mut count, &Ok::<_, ()>(&update)).unwrap();
+                        wire_bytes.push(count.0);
+                    }
+                    cursor = update.history.cursor();
+                    black_box(update);
+                }
+                samples.sort_by(f64::total_cmp);
+                println!(
+                    "  incremental={pattern} us p50={:.2} p95={:.2} p99={:.2} bytes={}..{}",
+                    samples[49],
+                    samples[94],
+                    samples[98],
+                    wire_bytes.iter().min().unwrap(),
+                    wire_bytes.iter().max().unwrap()
+                );
+            }
         }
         if let Some(server) = server {
             server.shutdown().await.unwrap();
@@ -148,7 +219,15 @@ mod unix {
             }
             for bytes in [0, 4096, 65536] {
                 for capacity in [1, 64] {
-                    for mode in ["disabled", "no-server", "idle", "reader", "slow"] {
+                    for mode in [
+                        "disabled",
+                        "no-server",
+                        "idle",
+                        "reader",
+                        "slow",
+                        "delta-reader",
+                        "delta-slow",
+                    ] {
                         run(bytes, capacity, mode).await;
                     }
                 }

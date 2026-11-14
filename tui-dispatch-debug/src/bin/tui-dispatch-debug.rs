@@ -56,7 +56,80 @@ mod client {
         }
     }
 
-    type Update = Option<Result<(Arc<DebugSnapshot>, String), String>>;
+    struct SourceUpdate {
+        snapshot: Arc<DebugSnapshot>,
+        status: String,
+        session_id: Option<String>,
+    }
+    type Update = Option<Result<SourceUpdate, String>>;
+
+    #[cfg(unix)]
+    #[derive(Default)]
+    struct LiveHistory {
+        records: VecDeque<SnapshotRecord>,
+        cursor: Option<tui_dispatch_debug::protocol::SessionCursor>,
+        last_gap: Option<tui_dispatch_debug::protocol::EventGap>,
+    }
+
+    #[cfg(unix)]
+    impl LiveHistory {
+        fn apply(&mut self, update: tui_dispatch_debug::transport::DebugUpdate) -> SourceUpdate {
+            let history = update.history;
+            if self
+                .cursor
+                .as_ref()
+                .is_some_and(|cursor| cursor.session_id != history.session_id)
+            {
+                self.records.clear();
+                self.last_gap = None;
+            }
+            self.cursor = Some(history.cursor());
+            while self
+                .records
+                .front()
+                .is_some_and(|record| record.sequence < history.retained_from)
+            {
+                self.records.pop_front();
+            }
+            self.records.extend(history.records);
+            if history.gap.is_some() {
+                self.last_gap = history.gap;
+            }
+            let status = self
+                .last_gap
+                .as_ref()
+                .map(|gap| {
+                    format!(
+                        "Connected · missing events {}–{}",
+                        gap.missing.start(),
+                        gap.missing.end()
+                    )
+                })
+                .unwrap_or_else(|| "Connected".into());
+            SourceUpdate {
+                snapshot: Arc::new(DebugSnapshot {
+                    state: history.checkpoint.state,
+                    history: self.records.iter().cloned().collect(),
+                    components: update.components,
+                    control: update.control,
+                }),
+                status,
+                session_id: Some(history.session_id),
+            }
+        }
+    }
+
+    fn apply_source(
+        inspector: &mut DebugInspector,
+        current_session: &mut Option<String>,
+        source: &SourceUpdate,
+    ) {
+        if &source.session_id != current_session {
+            *inspector = DebugInspector::new().fullscreen();
+            *current_session = source.session_id.clone();
+        }
+        inspector.update_snapshot(Arc::clone(&source.snapshot));
+    }
 
     #[derive(Clone, Default)]
     struct ControlIntent {
@@ -69,6 +142,7 @@ mod client {
         client: &mut DebugClient,
         sender: &watch::Sender<Update>,
         controls: &mut watch::Receiver<ControlIntent>,
+        history: &mut LiveHistory,
     ) -> io::Result<()> {
         let mut previous = controls.borrow_and_update().clone();
         let mut available = false;
@@ -97,7 +171,22 @@ mod client {
             }
             // Never cancel an in-flight socket request to process UI input: the
             // watch slot coalesces new selection/toggle intentions until it ends.
-            let snapshot = client.snapshot().await?;
+            let update = match client.updates(history.cursor.as_ref()).await {
+                Ok(update) => update,
+                Err(error)
+                    if matches!(
+                        error.get_ref().and_then(|e| e.downcast_ref()),
+                        Some(tui_dispatch_debug::protocol::ProtocolError::SessionMismatch { .. })
+                    ) =>
+                {
+                    // Explicitly start a new source; never interpret old cursors
+                    // or pinned details in a new process's sequence space.
+                    client.updates(None).await?
+                }
+                Err(error) => return Err(error),
+            };
+            let mut source = history.apply(update);
+            let snapshot = &source.snapshot;
             let was_available = available;
             available = snapshot.control.is_some();
             if available && !was_available {
@@ -108,10 +197,10 @@ mod client {
                         .await;
                 }
             }
-            let status = command_error
-                .map(|error| format!("Control: {error}"))
-                .unwrap_or_else(|| "Connected".into());
-            if sender.send(Some(Ok((Arc::new(snapshot), status)))).is_err() {
+            if let Some(error) = command_error {
+                source.status.push_str(&format!(" · Control: {error}"));
+            }
+            if sender.send(Some(Ok(source))).is_err() {
                 return Ok(());
             }
         }
@@ -191,7 +280,11 @@ mod client {
                     "Recording · following"
                 };
                 if sender
-                    .send(Some(Ok((Arc::new(snapshot(&history)), status.into()))))
+                    .send(Some(Ok(SourceUpdate {
+                        snapshot: Arc::new(snapshot(&history)),
+                        status: status.into(),
+                        session_id: None,
+                    })))
                     .is_err()
                 {
                     return Ok(());
@@ -246,7 +339,11 @@ mod client {
                             } else {
                                 "Recording · finished"
                             };
-                            let _ = sender.send(Some(Ok((Arc::new(snapshot), status.into()))));
+                            let _ = sender.send(Some(Ok(SourceUpdate {
+                                snapshot: Arc::new(snapshot),
+                                status: status.into(),
+                                session_id: None,
+                            })));
                         },
                     )
                 };
@@ -256,11 +353,18 @@ mod client {
                 return;
             }
             #[cfg(unix)]
+            let mut history = LiveHistory::default();
+            #[cfg(unix)]
             loop {
                 match DebugClient::connect(args.socket.as_ref().unwrap()).await {
                     Ok(mut client) => {
-                        if let Err(error) =
-                            live_connection(&mut client, &sender, &mut control_receiver).await
+                        if let Err(error) = live_connection(
+                            &mut client,
+                            &sender,
+                            &mut control_receiver,
+                            &mut history,
+                        )
+                        .await
                         {
                             let _ = sender.send(Some(Err(error.to_string())));
                         } else {
@@ -288,12 +392,15 @@ mod client {
         let mut status = "Connecting…".to_owned();
         let mut tick = tokio::time::interval(Duration::from_millis(50));
         let mut first_draw = true;
+        let mut current_session = None;
         loop {
             tick.tick().await;
             let mut redraw = first_draw;
             if receiver.has_changed().unwrap_or(false) {
                 match receiver.borrow_and_update().as_ref() {
-                    Some(Ok((next, next_status))) => {
+                    Some(Ok(source)) => {
+                        let next = &source.snapshot;
+                        let next_status = &source.status;
                         status = match &next.control {
                             Some(control) if control.paused != control.pause_requested => format!(
                                 "{next_status} · {}",
@@ -309,7 +416,7 @@ mod client {
                             ),
                             None => format!("{next_status} · read only"),
                         };
-                        inspector.update_snapshot(Arc::clone(next));
+                        apply_source(&mut inspector, &mut current_session, source);
                     }
                     Some(Err(error)) => {
                         status = format!("Source error: {error}");
@@ -351,6 +458,89 @@ mod client {
         use super::*;
         use tui_dispatch_debug::{observe::DebugRecord, recording::RecordingWriter};
 
+        #[cfg(unix)]
+        #[test]
+        fn incremental_history_is_bounded_without_duplicates_and_preserves_gap_notice() {
+            use tui_dispatch_debug::{observe::DebugCollector, transport::DebugUpdate};
+            let collector = DebugCollector::new(serde_json::json!(0), 2);
+            let mut history = LiveHistory::default();
+            let update =
+                |cursor: Option<&tui_dispatch_debug::protocol::SessionCursor>| DebugUpdate {
+                    history: collector.resume(cursor).unwrap(),
+                    components: None,
+                    control: None,
+                };
+            for n in 1..=2 {
+                collector.publish(DebugRecord::dispatch(
+                    n,
+                    "Add",
+                    serde_json::json!(n),
+                    serde_json::json!(n),
+                    true,
+                ));
+            }
+            let first = history.apply(update(None));
+            assert_eq!(first.snapshot.history.len(), 2);
+            let unchanged = history.apply(update(history.cursor.as_ref()));
+            assert_eq!(first.snapshot, unchanged.snapshot);
+            assert!(!unchanged.status.contains("missing"));
+            for n in 3..=500 {
+                collector.publish(DebugRecord::dispatch(
+                    n,
+                    "Add",
+                    serde_json::json!(n),
+                    serde_json::json!(n),
+                    true,
+                ));
+            }
+            let resumed = history.apply(update(history.cursor.as_ref()));
+            assert_eq!(
+                resumed
+                    .snapshot
+                    .history
+                    .iter()
+                    .map(|r| r.sequence)
+                    .collect::<Vec<_>>(),
+                [499, 500]
+            );
+            assert!(resumed.status.contains("missing events 3–498"));
+            let unchanged = history.apply(update(history.cursor.as_ref()));
+            assert_eq!(unchanged.snapshot, resumed.snapshot);
+            assert_eq!(unchanged.status, resumed.status);
+
+            let other = DebugCollector::new(serde_json::json!(42), 2);
+            other.publish(DebugRecord::dispatch(
+                1,
+                "Other",
+                serde_json::json!(null),
+                serde_json::json!(43),
+                true,
+            ));
+            let next = history.apply(DebugUpdate {
+                history: other.resume(None).unwrap(),
+                components: None,
+                control: None,
+            });
+            assert_eq!(next.snapshot.history.len(), 1);
+            assert_eq!(next.snapshot.history[0].sequence, 1);
+            assert!(!next.status.contains("missing"));
+
+            // A pinned detail for sequence 1 must not survive another session
+            // which reuses that sequence for a different action.
+            let mut inspector = DebugInspector::new().fullscreen();
+            let mut session = None;
+            apply_source(&mut inspector, &mut session, &first);
+            inspector.handle_event(&tui_dispatch_core::EventKind::Key(
+                crossterm::event::KeyEvent::new(
+                    crossterm::event::KeyCode::Enter,
+                    crossterm::event::KeyModifiers::NONE,
+                ),
+            ));
+            apply_source(&mut inspector, &mut session, &next);
+            assert_eq!(inspector.selected_record().unwrap().name, "Other");
+            assert_eq!(session.as_deref(), Some(other.session_id()));
+        }
+
         #[tokio::test]
         async fn following_publishes_bounded_history_and_finishes_without_a_terminal() {
             tokio::time::timeout(Duration::from_secs(3), async {
@@ -381,7 +571,9 @@ mod client {
                 receiver.changed().await.unwrap();
                 {
                     let update = receiver.borrow_and_update();
-                    let (snapshot, status) = update.as_ref().unwrap().as_ref().unwrap();
+                    let SourceUpdate {
+                        snapshot, status, ..
+                    } = update.as_ref().unwrap().as_ref().unwrap();
                     assert_eq!(snapshot.state, serde_json::json!(5));
                     assert_eq!(
                         snapshot
@@ -396,7 +588,9 @@ mod client {
                 writer.finish().unwrap();
                 receiver.changed().await.unwrap();
                 let update = receiver.borrow_and_update();
-                let (snapshot, status) = update.as_ref().unwrap().as_ref().unwrap();
+                let SourceUpdate {
+                    snapshot, status, ..
+                } = update.as_ref().unwrap().as_ref().unwrap();
                 assert_eq!(snapshot.history.len(), 2);
                 assert!(status.contains("finished"));
                 worker.await.unwrap().unwrap();

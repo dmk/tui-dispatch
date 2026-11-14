@@ -98,6 +98,30 @@ impl Drop for Directory {
     }
 }
 
+async fn hello(stream: &mut UnixStream) {
+    let payload = serde_json::to_vec(&json!({"versions":[1]})).unwrap();
+    stream.write_u8(0).await.unwrap();
+    stream.write_u32(payload.len() as u32).await.unwrap();
+    stream.write_all(&payload).await.unwrap();
+    let len = stream.read_u32().await.unwrap();
+    let mut reply = vec![0; len as usize];
+    stream.read_exact(&mut reply).await.unwrap();
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&reply).unwrap()["Ok"]["version"],
+        1
+    );
+}
+
+async fn mock_hello(stream: &mut UnixStream) {
+    assert_eq!(stream.read_u8().await.unwrap(), 0);
+    let len = stream.read_u32().await.unwrap();
+    let mut bytes = vec![0; len as usize];
+    stream.read_exact(&mut bytes).await.unwrap();
+    let reply = br#"{"Ok":{"version":1,"session_id":"test-session"}}"#;
+    stream.write_u32(reply.len() as u32).await.unwrap();
+    stream.write_all(reply).await.unwrap();
+}
+
 async fn bounded(work: impl std::future::Future<Output = ()>) {
     tokio::time::timeout(Duration::from_secs(10), work)
         .await
@@ -334,6 +358,7 @@ async fn slow_and_malformed_clients_do_not_block_dispatch_or_other_readers() {
             .await
             .unwrap();
         let mut slow = UnixStream::connect(directory.socket()).await.unwrap();
+        hello(&mut slow).await;
         slow.write_u8(1).await.unwrap();
         // Reading the header proves the server is delivering this snapshot; leave
         // its multi-megabyte body unread to exercise backpressure.
@@ -441,7 +466,8 @@ async fn client_rejects_oversized_or_invalid_frames_and_poisoned_connections() {
             let listener = UnixListener::bind(directory.socket()).unwrap();
             let peer = tokio::spawn(async move {
                 let (mut stream, _) = listener.accept().await.unwrap();
-                stream.read_u8().await.unwrap();
+                mock_hello(&mut stream).await;
+                assert_eq!(stream.read_u8().await.unwrap(), 1);
                 if oversized {
                     stream
                         .write_u32(MAX_SNAPSHOT_BYTES as u32 + 1)
@@ -479,7 +505,10 @@ async fn cancelled_snapshot_requires_reconnect() {
             tokio::pin!(snapshot);
             tokio::select! {
                 result = &mut snapshot => panic!("must await a reply: {result:?}"),
-                request = peer.read_u8() => assert_eq!(request.unwrap(), 1),
+                request = async {
+                    mock_hello(&mut peer).await;
+                    peer.read_u8().await
+                } => assert_eq!(request.unwrap(), 1),
             }
         }
         assert_eq!(

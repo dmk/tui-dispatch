@@ -2,7 +2,7 @@
 //!
 //! Collection is independent of the server and never waits for a client. Each
 //! request copies one consistent retained history; there is no per-action queue.
-//! The initial wire format is private to this crate and has no version negotiation.
+//! Peers negotiate before sending snapshots, incremental history, or controls.
 
 use std::{
     fs,
@@ -22,13 +22,18 @@ use tokio::{
 };
 
 use crate::observe::DebugCollector;
+use crate::protocol::{
+    negotiate_version, HistoryResume, ProtocolError, SessionCursor, SUPPORTED_VERSIONS,
+};
 
 /// Maximum serialized snapshot size. Oversized replies close the connection.
 pub const MAX_SNAPSHOT_BYTES: usize = 16 * 1024 * 1024;
 /// Maximum simultaneous clients, including clients that never send a request.
 pub const MAX_CLIENTS: usize = 8;
 const IO_TIMEOUT: Duration = Duration::from_secs(5);
+const HELLO_REQUEST: u8 = 0;
 const SNAPSHOT_REQUEST: u8 = 1;
+const HISTORY_REQUEST: u8 = 3;
 const CONTROL_REQUEST: u8 = 2;
 const MAX_CONTROL_BYTES: usize = 4096;
 const MAX_CONTROL_REPLY_BYTES: usize = MAX_CONTROL_BYTES * 2;
@@ -37,6 +42,25 @@ const MAX_CONTROL_REPLY_BYTES: usize = MAX_CONTROL_BYTES * 2;
 enum ControlReply {
     Accepted(ControlStatus),
     Rejected(String),
+}
+
+#[derive(Serialize, Deserialize)]
+struct Hello {
+    versions: Vec<u32>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct Welcome {
+    version: u32,
+    session_id: String,
+}
+
+/// Incremental dispatch history plus the latest independent UI telemetry.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DebugUpdate {
+    pub history: HistoryResume,
+    pub components: Option<Vec<crate::debug::ComponentSnapshot>>,
+    pub control: Option<ControlStatus>,
 }
 
 pub use crate::records::{DebugSnapshot, SnapshotOutcome, SnapshotRecord};
@@ -181,8 +205,57 @@ impl Write for Frame {
     }
 }
 
+// Small inbound frames are separately bounded from snapshot-sized replies.
+async fn read_json<T: serde::de::DeserializeOwned>(
+    stream: &mut UnixStream,
+    bytes: &mut Vec<u8>,
+    limit: usize,
+) -> io::Result<T> {
+    let len = stream.read_u32().await? as usize;
+    if len > limit {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "debug frame exceeds limit",
+        ));
+    }
+    bytes.resize(len, 0);
+    stream.read_exact(bytes).await?;
+    serde_json::from_slice(bytes).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
+}
+
+async fn write_frame(stream: &mut UnixStream, bytes: &[u8]) -> io::Result<()> {
+    stream.write_u32(bytes.len() as u32).await?;
+    stream.write_all(bytes).await
+}
+
+fn protocol_error(error: ProtocolError) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, error)
+}
+
 async fn serve_client(mut stream: UnixStream, collector: DebugCollector) -> io::Result<()> {
     let mut frame = Frame(Vec::new());
+    let mut request_bytes = Vec::new();
+    // Negotiation must finish before creating control-session ownership or
+    // accepting any operational requests. Old unversioned peers fail explicitly.
+    tokio::time::timeout(IO_TIMEOUT, async {
+        if stream.read_u8().await? != HELLO_REQUEST {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "expected debug protocol hello",
+            ));
+        }
+        let hello: Hello = read_json(&mut stream, &mut request_bytes, MAX_CONTROL_BYTES).await?;
+        let reply = negotiate_version(&hello.versions, SUPPORTED_VERSIONS).map(|version| Welcome {
+            version,
+            session_id: collector.session_id().into(),
+        });
+        serde_json::to_writer(&mut frame, &reply)?;
+        write_frame(&mut stream, &frame.0).await?;
+        reply.map_err(protocol_error)?;
+        Ok::<_, io::Error>(())
+    })
+    .await
+    .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "debug hello timed out"))??;
     let controls = ControlSession::new(collector.clone())?;
     loop {
         let request = stream.read_u8().await?;
@@ -192,20 +265,27 @@ async fn serve_client(mut stream: UnixStream, collector: DebugCollector) -> io::
                 let snapshot = DebugSnapshot::collect(&collector);
                 serde_json::to_writer(&mut frame, &snapshot)?;
             }
+            HISTORY_REQUEST => {
+                let cursor: Option<SessionCursor> = tokio::time::timeout(
+                    IO_TIMEOUT,
+                    read_json(&mut stream, &mut request_bytes, MAX_CONTROL_BYTES),
+                )
+                .await
+                .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "debug cursor timed out"))??;
+                let reply = collector
+                    .resume(cursor.as_ref())
+                    .map(|history| DebugUpdate {
+                        history,
+                        components: collector.components(),
+                        control: collector.control_status(),
+                    });
+                serde_json::to_writer(&mut frame, &reply)?;
+            }
             CONTROL_REQUEST => {
-                let command: DebugCommand = tokio::time::timeout(IO_TIMEOUT, async {
-                    let len = stream.read_u32().await? as usize;
-                    if len > MAX_CONTROL_BYTES {
-                        return Err(io::Error::new(
-                            io::ErrorKind::InvalidData,
-                            "debug command exceeds frame limit",
-                        ));
-                    }
-                    let mut bytes = vec![0; len];
-                    stream.read_exact(&mut bytes).await?;
-                    serde_json::from_slice(&bytes)
-                        .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
-                })
+                let command: DebugCommand = tokio::time::timeout(
+                    IO_TIMEOUT,
+                    read_json(&mut stream, &mut request_bytes, MAX_CONTROL_BYTES),
+                )
                 .await
                 .map_err(|_| {
                     io::Error::new(io::ErrorKind::TimedOut, "debug command read timed out")
@@ -223,37 +303,102 @@ async fn serve_client(mut stream: UnixStream, collector: DebugCollector) -> io::
                 ))
             }
         }
-        tokio::time::timeout(IO_TIMEOUT, async {
-            stream.write_u32(frame.0.len() as u32).await?;
-            stream.write_all(&frame.0).await
-        })
-        .await
-        .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "debugger write timed out"))??;
+        tokio::time::timeout(IO_TIMEOUT, write_frame(&mut stream, &frame.0))
+            .await
+            .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "debugger write timed out"))??;
     }
 }
 
-/// Sequential snapshot client. Reconnect by creating another client.
+/// Sequential debugger client. Reconnect by creating another client and pass
+/// the last successful history cursor to `updates`.
 ///
-/// An I/O error, timeout, or cancelled `snapshot` call invalidates the connection;
-/// subsequent calls fail rather than consuming a partially read reply.
+/// Negotiation is lazy, on the first request. An I/O error, timeout, malformed
+/// frame, or cancelled request invalidates the connection. Typed history/control
+/// rejections leave it usable; inspect `io::Error::get_ref` for `ProtocolError`.
 pub struct DebugClient {
     stream: UnixStream,
     ready: bool,
     bytes: Vec<u8>,
+    versions: Vec<u32>,
+    welcome: Option<Welcome>,
 }
 
 impl DebugClient {
     pub async fn connect(path: impl AsRef<Path>) -> io::Result<Self> {
+        Self::connect_with_versions(path, SUPPORTED_VERSIONS).await
+    }
+
+    /// Customize the version offer. The selected version must also be implemented
+    /// by this client. Empty or disjoint offers receive a typed mismatch.
+    pub async fn connect_with_versions(
+        path: impl AsRef<Path>,
+        versions: &[u32],
+    ) -> io::Result<Self> {
         Ok(Self {
             stream: UnixStream::connect(path).await?,
             ready: true,
             bytes: Vec::new(),
+            versions: versions.to_vec(),
+            welcome: None,
         })
     }
 
-    /// Submit a live command on this connection. Dropping the connection
-    /// releases its pause and highlight requests. Rejections leave it usable;
-    /// interrupted I/O invalidates it just like an interrupted snapshot.
+    /// Selected protocol version, available after the first successful request.
+    pub fn version(&self) -> Option<u32> {
+        self.welcome.as_ref().map(|w| w.version)
+    }
+    pub fn session_id(&self) -> Option<&str> {
+        self.welcome.as_ref().map(|w| w.session_id.as_str())
+    }
+
+    async fn request<T: serde::de::DeserializeOwned>(
+        &mut self,
+        request: u8,
+        payload: Option<&[u8]>,
+        limit: usize,
+    ) -> io::Result<T> {
+        if !self.ready {
+            return Err(io::Error::new(
+                io::ErrorKind::BrokenPipe,
+                "reconnect after an interrupted request",
+            ));
+        }
+        self.ready = false;
+        let result = tokio::time::timeout(IO_TIMEOUT, async {
+            if self.welcome.is_none() {
+                let hello = serde_json::to_vec(&Hello {
+                    versions: self.versions.clone(),
+                })?;
+                self.stream.write_u8(HELLO_REQUEST).await?;
+                write_frame(&mut self.stream, &hello).await?;
+                let reply: Result<Welcome, ProtocolError> =
+                    read_json(&mut self.stream, &mut self.bytes, MAX_CONTROL_BYTES).await?;
+                let welcome = reply.map_err(protocol_error)?;
+                if !self.versions.contains(&welcome.version)
+                    || !SUPPORTED_VERSIONS.contains(&welcome.version)
+                    || welcome.session_id.is_empty()
+                {
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        "invalid debug welcome",
+                    ));
+                }
+                self.welcome = Some(welcome);
+            }
+            self.stream.write_u8(request).await?;
+            if let Some(payload) = payload {
+                write_frame(&mut self.stream, payload).await?;
+            }
+            read_json(&mut self.stream, &mut self.bytes, limit).await
+        })
+        .await
+        .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "debugger request timed out"))?;
+        self.ready = result.is_ok();
+        result
+    }
+
+    /// Submit a live command. Dropping the connection releases its pause and
+    /// highlight requests. Rejections leave the connection usable.
     pub async fn command(&mut self, command: DebugCommand) -> io::Result<ControlStatus> {
         let payload = serde_json::to_vec(&command)?;
         if payload.len() > MAX_CONTROL_BYTES {
@@ -262,64 +407,72 @@ impl DebugClient {
                 "debug command exceeds frame limit",
             ));
         }
-        if !self.ready {
-            return Err(io::Error::new(
-                io::ErrorKind::BrokenPipe,
-                "reconnect after an interrupted request",
-            ));
-        }
-        self.ready = false;
-        let reply: ControlReply = tokio::time::timeout(IO_TIMEOUT, async {
-            self.stream.write_u8(CONTROL_REQUEST).await?;
-            self.stream.write_u32(payload.len() as u32).await?;
-            self.stream.write_all(&payload).await?;
-            let len = self.stream.read_u32().await? as usize;
-            if len > MAX_CONTROL_REPLY_BYTES {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    "debug reply exceeds frame limit",
-                ));
-            }
-            self.bytes.resize(len, 0);
-            self.stream.read_exact(&mut self.bytes).await?;
-            serde_json::from_slice(&self.bytes)
-                .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
-        })
-        .await
-        .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "debug command timed out"))??;
-        self.ready = true;
-        match reply {
+        match self
+            .request(CONTROL_REQUEST, Some(&payload), MAX_CONTROL_REPLY_BYTES)
+            .await?
+        {
             ControlReply::Accepted(status) => Ok(status),
             ControlReply::Rejected(error) => Err(io::Error::new(io::ErrorKind::Unsupported, error)),
         }
     }
 
-    /// Request a full snapshot with a five-second I/O deadline.
+    /// Request the full retained snapshot. For polling/reconnect use `updates`
+    /// to avoid transferring unchanged records. All requests have a five-second
+    /// deadline, including the initial negotiation.
     pub async fn snapshot(&mut self) -> io::Result<DebugSnapshot> {
-        if !self.ready {
+        self.request(SNAPSHOT_REQUEST, None, MAX_SNAPSHOT_BYTES)
+            .await
+    }
+
+    /// Receive records strictly after a session-scoped cursor. `None` requests
+    /// available history from sequence zero, reporting any already-evicted prefix.
+    /// Session mismatches and future cursors are typed errors and can be followed
+    /// by a fresh `updates(None)` on the same connection.
+    pub async fn updates(&mut self, cursor: Option<&SessionCursor>) -> io::Result<DebugUpdate> {
+        let payload = serde_json::to_vec(&cursor)?;
+        if payload.len() > MAX_CONTROL_BYTES {
             return Err(io::Error::new(
-                io::ErrorKind::BrokenPipe,
-                "reconnect after an interrupted snapshot",
+                io::ErrorKind::InvalidInput,
+                "debug cursor exceeds frame limit",
             ));
         }
-        self.ready = false;
-        let result = tokio::time::timeout(IO_TIMEOUT, async {
-            self.stream.write_u8(SNAPSHOT_REQUEST).await?;
-            let len = self.stream.read_u32().await? as usize;
-            if len > MAX_SNAPSHOT_BYTES {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    "debug snapshot exceeds frame limit",
-                ));
-            }
-            self.bytes.resize(len, 0);
-            self.stream.read_exact(&mut self.bytes).await?;
-            serde_json::from_slice(&self.bytes)
-                .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
-        })
-        .await
-        .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "debugger snapshot timed out"))?;
-        self.ready = result.is_ok();
-        result
+        let reply: Result<DebugUpdate, ProtocolError> = self
+            .request(HISTORY_REQUEST, Some(&payload), MAX_SNAPSHOT_BYTES)
+            .await?;
+        let update = reply.map_err(protocol_error)?;
+        let history = &update.history;
+        // Bound the client cache by validated retention metadata. A syntactically
+        // valid but inconsistent reply must not advance a saved cursor.
+        let after = crate::protocol::validate_cursor(
+            &history.session_id,
+            history.checkpoint.sequence,
+            cursor,
+        );
+        let valid = after.is_ok_and(|after| {
+            let expected_gap = crate::protocol::event_gap(after, history.retained_from);
+            let mut previous = expected_gap
+                .as_ref()
+                .map(|gap| *gap.missing.end())
+                .unwrap_or(after);
+            let ordered = history.records.iter().all(|record| {
+                let valid = previous.checked_add(1) == Some(record.sequence);
+                previous = record.sequence;
+                valid
+            });
+            self.session_id() == Some(history.session_id.as_str())
+                && history.retained_from > 0
+                && history.retained_from <= history.checkpoint.sequence.saturating_add(1)
+                && history.gap == expected_gap
+                && ordered
+                && previous == history.checkpoint.sequence
+        });
+        if !valid {
+            self.ready = false;
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "inconsistent debug history reply",
+            ));
+        }
+        Ok(update)
     }
 }

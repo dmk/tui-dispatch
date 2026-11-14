@@ -12,6 +12,7 @@ pub mod debug;
 pub mod inspector;
 pub mod observe;
 mod pattern_utils;
+pub mod protocol;
 pub mod recording;
 pub mod records;
 pub mod replay;

@@ -72,6 +72,7 @@ struct Shared {
     enabled: AtomicBool,
     initial_state: Value,
     capacity: usize,
+    session_id: String,
     history: Mutex<History>,
     components: Mutex<Option<Vec<ComponentSnapshot>>>,
     remote: OnceLock<Arc<crate::control::RemoteShared>>,
@@ -96,6 +97,17 @@ impl DebugCollector {
                 enabled: AtomicBool::new(capacity > 0),
                 initial_state,
                 capacity,
+                // Independently seeded hashers supply a process-independent random
+                // identity without a runtime, clock, socket, or per-dispatch work.
+                session_id: {
+                    use std::hash::{BuildHasher, Hasher};
+                    let random = || {
+                        std::collections::hash_map::RandomState::new()
+                            .build_hasher()
+                            .finish()
+                    };
+                    format!("{:016x}{:016x}", random(), random())
+                },
                 components: Mutex::new(None),
                 remote: OnceLock::new(),
                 history: Mutex::new(History {
@@ -131,6 +143,50 @@ impl DebugCollector {
             .iter()
             .cloned()
             .collect()
+    }
+
+    /// Identity shared by every clone and socket server using this collector.
+    /// A new collector starts a new session, even when its socket path is reused.
+    pub fn session_id(&self) -> &str {
+        &self.shared.session_id
+    }
+
+    /// Copy only records newer than the cursor, under one consistent history lock.
+    /// No history is retained per consumer. A missing cursor starts at sequence zero.
+    pub fn resume(
+        &self,
+        cursor: Option<&crate::protocol::SessionCursor>,
+    ) -> Result<crate::protocol::HistoryResume, crate::protocol::ProtocolError> {
+        use crate::protocol::{event_gap, validate_cursor, Checkpoint, HistoryResume};
+        let history = self.shared.history.lock().unwrap();
+        let latest = history.next_sequence - 1;
+        let after = validate_cursor(self.session_id(), latest, cursor)?;
+        let retained_from = history
+            .records
+            .front()
+            .map(|r| r.sequence)
+            .unwrap_or(history.next_sequence);
+        Ok(HistoryResume {
+            session_id: self.session_id().into(),
+            retained_from,
+            gap: event_gap(after, retained_from),
+            records: history
+                .records
+                .iter()
+                .filter(|r| r.sequence > after)
+                .cloned()
+                .map(Into::into)
+                .collect(),
+            checkpoint: Checkpoint {
+                sequence: latest,
+                state: history
+                    .records
+                    .back()
+                    .map(|r| &r.state)
+                    .unwrap_or(&self.shared.initial_state)
+                    .clone(),
+            },
+        })
     }
 
     /// Replace component telemetry with the latest complete rendered frame.

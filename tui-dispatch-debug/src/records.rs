@@ -10,7 +10,8 @@ use tui_dispatch_core::DispatchError;
 /// State is the latest collected boundary, or the supplied initial state before
 /// any collection. It may lag the app when collection is disabled. History count
 /// is bounded by the collector; snapshots are limited to `transport::MAX_SNAPSHOT_BYTES`
-/// on the wire. Every request returns the full retained history.
+/// on the wire. `DebugClient::snapshot` returns the full retained history;
+/// incremental `updates` use the same owned record representation.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DebugSnapshot {
     pub state: Value,
