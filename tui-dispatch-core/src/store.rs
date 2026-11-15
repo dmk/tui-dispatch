@@ -649,6 +649,15 @@ impl<S, A: Action, E> Store<S, A, E> {
     }
 
     #[cfg(feature = "debug")]
+    pub(crate) fn restore_debug_state(&mut self, state: S) {
+        self.state = state;
+        self.dispatch_parent = None;
+        if let Some(observer) = &mut self.observer {
+            observer.restored(&self.state);
+        }
+    }
+
+    #[cfg(feature = "debug")]
     fn observe(&mut self, action: &A, observation: DispatchObservation) {
         if let Some(observer) = self.observer.as_mut() {
             if observer.is_enabled() {
@@ -792,6 +801,11 @@ impl<S, A: Action, E, M: Middleware<S, A>> StoreWithMiddleware<S, A, E, M> {
     /// Get a mutable reference to the state
     pub fn state_mut(&mut self) -> &mut S {
         self.store.state_mut()
+    }
+
+    #[cfg(feature = "debug")]
+    pub(crate) fn restore_debug_state(&mut self, state: S) {
+        self.store.restore_debug_state(state);
     }
 
     /// Get a reference to the middleware

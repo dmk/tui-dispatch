@@ -28,6 +28,32 @@ use crate::tasks::TaskManager;
 type EventSourceFactory =
     dyn FnMut(mpsc::UnboundedSender<RawEvent>, CancellationToken) -> tokio::task::JoinHandle<()>;
 
+/// Policy for replacing runtime state at a debugger boundary.
+#[cfg(feature = "debug")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub enum RestorePolicy {
+    /// Drop queued actions and cancel tasks and subscriptions. Existing action
+    /// senders become disconnected; obtain a fresh sender after restoring.
+    DiscardPendingAndCancelTasks,
+}
+
+/// Typed processing controls, applied between complete dispatch transactions.
+#[cfg(feature = "debug")]
+#[derive(Debug, Clone)]
+pub enum ProcessingCommand<S, A> {
+    PauseProcessing,
+    ResumeProcessing,
+    /// Permit one queued root dispatch (including middleware and effects).
+    /// An empty queue consumes the request immediately.
+    Step,
+    Inject(A),
+    Restore {
+        state: S,
+        policy: RestorePolicy,
+    },
+}
+
 /// Configuration for the event poller.
 #[derive(Debug, Clone, Copy)]
 pub struct PollerConfig {
@@ -126,6 +152,23 @@ pub trait DebugAdapter<S, A>: 'static {
     fn process_controls(&mut self, _action_tx: &mpsc::UnboundedSender<A>) -> bool {
         false
     }
+
+    /// Drain typed runtime requests from an optional debugger transport.
+    fn take_processing_command(&mut self) -> Option<ProcessingCommand<S, A>> {
+        None
+    }
+
+    /// Report the result of the last transport request at its runtime boundary.
+    fn processing_command_applied(&mut self, _result: Result<(), &'static str>) {}
+
+    /// Drop adapter-local pending input after successful restoration.
+    fn discard_pending(&mut self) {}
+
+    /// Refresh async manager handles after restoration invalidates old work.
+    #[cfg(feature = "tasks")]
+    fn reset_task_manager(&mut self, _tasks: &TaskManager<A>) {}
+    #[cfg(feature = "subscriptions")]
+    fn reset_subscriptions(&mut self, _subscriptions: &Subscriptions<A>) {}
 
     /// Keep root actions queued while debugger processing is paused.
     fn processing_paused(&self) -> bool {
@@ -245,6 +288,10 @@ pub(crate) struct RuntimeShell<S, A: Action> {
     pub(crate) debug: Option<Box<dyn DebugAdapter<S, A>>>,
     pub(crate) dispatch_error_handler: Box<dyn FnMut(&DispatchError) -> DispatchErrorPolicy>,
     pub(crate) should_render: bool,
+    #[cfg(feature = "debug")]
+    processing_paused: bool,
+    #[cfg(feature = "debug")]
+    step_pending: bool,
     _state: PhantomData<S>,
 }
 
@@ -270,6 +317,10 @@ impl<S: 'static, A: Action> RuntimeShell<S, A> {
             debug: None,
             dispatch_error_handler: Box::new(|_| DispatchErrorPolicy::Stop),
             should_render: true,
+            #[cfg(feature = "debug")]
+            processing_paused: false,
+            #[cfg(feature = "debug")]
+            step_pending: false,
             _state: PhantomData,
         }
     }
@@ -329,10 +380,23 @@ impl<S: 'static, A: Action> RuntimeShell<S, A> {
 
     pub(crate) fn debug_processing_paused(&self) -> bool {
         #[cfg(feature = "debug")]
-        if let Some(debug) = &self.debug {
-            return debug.processing_paused();
+        {
+            !self.step_pending
+                && (self.processing_paused
+                    || self
+                        .debug
+                        .as_ref()
+                        .is_some_and(|debug| debug.processing_paused()))
         }
+        #[cfg(not(feature = "debug"))]
         false
+    }
+
+    pub(crate) fn consume_debug_step(&mut self) {
+        #[cfg(feature = "debug")]
+        {
+            self.step_pending = false;
+        }
     }
 
     pub(crate) fn enqueue_outcome(&mut self, outcome: EventOutcome<A>) {
@@ -420,6 +484,12 @@ pub trait RuntimeStore<S, A: Action, E = NoEffect> {
         Vec::new()
     }
 
+    /// Replace state for debugger restoration. Custom stores opt in explicitly.
+    #[cfg(feature = "debug")]
+    fn restore_state(&mut self, _state: S) -> Result<(), &'static str> {
+        Err("store does not support state restoration")
+    }
+
     /// Get the current state.
     fn state(&self) -> &S;
 }
@@ -437,6 +507,12 @@ impl<S, A: Action, E> RuntimeStore<S, A, E> for Store<S, A, E> {
     #[cfg(feature = "debug")]
     fn take_effect_traces(&mut self) -> Vec<(usize, crate::observe::EffectTrace)> {
         Store::take_effect_traces(self)
+    }
+
+    #[cfg(feature = "debug")]
+    fn restore_state(&mut self, state: S) -> Result<(), &'static str> {
+        self.restore_debug_state(state);
+        Ok(())
     }
 
     fn state(&self) -> &S {
@@ -463,6 +539,12 @@ impl<S, A: Action, E, M: Middleware<S, A>> RuntimeStore<S, A, E>
     #[cfg(feature = "debug")]
     fn take_effect_traces(&mut self) -> Vec<(usize, crate::observe::EffectTrace)> {
         StoreWithMiddleware::take_effect_traces(self)
+    }
+
+    #[cfg(feature = "debug")]
+    fn restore_state(&mut self, state: S) -> Result<(), &'static str> {
+        self.restore_debug_state(state);
+        Ok(())
     }
 
     fn state(&self) -> &S {
@@ -678,6 +760,95 @@ where
         }
     }
 
+    /// Apply a typed debugger request at a dispatch boundary.
+    /// Step permits one root transaction on the next loop iteration; processing
+    /// remains paused afterwards. This never pauses task completion delivery.
+    #[cfg(feature = "debug")]
+    pub fn debug_command(&mut self, command: ProcessingCommand<S, A>) -> Result<(), &'static str> {
+        match command {
+            ProcessingCommand::PauseProcessing => {
+                self.shell.processing_paused = true;
+                self.shell.step_pending = false;
+            }
+            ProcessingCommand::ResumeProcessing => {
+                self.shell.processing_paused = false;
+                self.shell.step_pending = false;
+            }
+            ProcessingCommand::Step => {
+                self.shell.processing_paused = true;
+                self.shell.step_pending = self.pending_action_count() > 0;
+            }
+            ProcessingCommand::Inject(action) => self.enqueue(action),
+            ProcessingCommand::Restore {
+                state,
+                policy: RestorePolicy::DiscardPendingAndCancelTasks,
+            } => {
+                self.store.restore_state(state)?;
+                self.cleanup(CancellationToken::new());
+                if let Some(debug) = &mut self.shell.debug {
+                    debug.discard_pending();
+                }
+                // Disconnect all old producers, including completions racing with
+                // cancellation. New work belongs to the restored state's queue.
+                let (tx, rx) = mpsc::unbounded_channel();
+                self.shell.action_tx = tx;
+                self.shell.action_rx.plain = rx;
+                #[cfg(feature = "tasks")]
+                {
+                    self.tasks = TaskManager::new(self.shell.action_tx.clone());
+                    let (tx, rx) = mpsc::unbounded_channel();
+                    self.shell.traced_tx = tx.clone();
+                    self.shell.action_rx.traced = rx;
+                    self.tasks.set_trace_sender(tx);
+                    if let Some(debug) = &mut self.shell.debug {
+                        debug.reset_task_manager(&self.tasks);
+                    }
+                }
+                #[cfg(feature = "subscriptions")]
+                {
+                    self.subscriptions = Subscriptions::new(self.shell.action_tx.clone());
+                    if let Some(debug) = &mut self.shell.debug {
+                        debug.reset_subscriptions(&self.subscriptions);
+                    }
+                }
+                self.shell.step_pending = false;
+            }
+        }
+        self.shell.should_render = true;
+        Ok(())
+    }
+
+    /// Number of root actions awaiting processing (excluding manager-local queues).
+    #[cfg(feature = "debug")]
+    pub fn pending_action_count(&self) -> usize {
+        let count = self.shell.action_rx.plain.len();
+        #[cfg(feature = "tasks")]
+        let count = count + self.shell.action_rx.traced.len();
+        count
+    }
+
+    pub(crate) fn process_debug_controls(&mut self) {
+        self.shell.process_debug_controls();
+        #[cfg(feature = "debug")]
+        for _ in 0..64 {
+            if self.shell.step_pending {
+                break;
+            }
+            let Some(command) = self
+                .shell
+                .debug
+                .as_mut()
+                .and_then(|debug| debug.take_processing_command())
+            else {
+                break;
+            };
+            let result = self.debug_command(command);
+            if let Some(debug) = &mut self.shell.debug {
+                debug.processing_command_applied(result);
+            }
+        }
+    }
+
     fn broadcast_action(&self, action: &A) {
         if self.action_broadcast.receiver_count() > 0 {
             let _ = self.action_broadcast.send(action.name().to_string());
@@ -780,7 +951,7 @@ where
         let debug_notifications = runtime.shell.debug_notifications();
 
         loop {
-            runtime.shell.process_debug_controls();
+            runtime.process_debug_controls();
             if runtime.shell.should_render {
                 draw_frame(
                     &mut runtime.shell,
@@ -799,6 +970,7 @@ where
                 Some(action) = runtime.shell.action_rx.recv(), if !runtime.shell.debug_processing_paused() => {
                     #[cfg(feature = "debug")]
                     runtime.store.set_dispatch_parent(action.parent);
+                    runtime.shell.consume_debug_step();
                     let action = action.action;
                     if should_quit(&action) {
                         break;
@@ -850,7 +1022,7 @@ where
         let debug_notifications = runtime.shell.debug_notifications();
 
         loop {
-            runtime.shell.process_debug_controls();
+            runtime.process_debug_controls();
             if runtime.shell.should_render {
                 draw_frame(
                     &mut runtime.shell,
@@ -869,6 +1041,7 @@ where
                 Some(action) = runtime.shell.action_rx.recv(), if !runtime.shell.debug_processing_paused() => {
                     #[cfg(feature = "debug")]
                     runtime.store.set_dispatch_parent(action.parent);
+                    runtime.shell.consume_debug_step();
                     let action = action.action;
                     if should_quit(&action) {
                         break;

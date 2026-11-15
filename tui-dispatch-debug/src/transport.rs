@@ -69,15 +69,10 @@ impl DebugSnapshot {
     fn collect(collector: &DebugCollector) -> Self {
         // One lock acquisition; derive state from the same history, rather than
         // racing a second read against concurrent dispatches.
-        let history = collector.records();
-        let state = history
-            .last()
-            .map(|record| &record.state)
-            .unwrap_or_else(|| collector.initial_state())
-            .clone();
+        let history = collector.resume(None).expect("no cursor is always valid");
         Self {
-            state,
-            history: history.into_iter().map(Into::into).collect(),
+            state: history.checkpoint.state,
+            history: history.records,
             components: collector.components(),
             control: collector.control_status(),
         }

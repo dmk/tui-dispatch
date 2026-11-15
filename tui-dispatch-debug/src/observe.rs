@@ -100,6 +100,7 @@ impl DebugRecord {
 
 struct History {
     records: VecDeque<DebugRecord>,
+    restored_state: Option<Value>,
     next_sequence: u64,
     generation: u64,
     trace: VecDeque<TraceEvent>,
@@ -196,6 +197,7 @@ impl DebugCollector {
                 remote: OnceLock::new(),
                 history: Mutex::new(History {
                     records: VecDeque::new(),
+                    restored_state: None,
                     next_sequence: 1,
                     generation: 0,
                     trace: VecDeque::new(),
@@ -285,9 +287,9 @@ impl DebugCollector {
             checkpoint: Checkpoint {
                 sequence: latest,
                 state: history
-                    .records
-                    .back()
-                    .map(|r| &r.state)
+                    .restored_state
+                    .as_ref()
+                    .or_else(|| history.records.back().map(|r| &r.state))
                     .unwrap_or(&self.shared.initial_state)
                     .clone(),
             },
@@ -371,6 +373,7 @@ impl DebugCollector {
         if history.records.len() == self.shared.capacity {
             history.records.pop_front();
         }
+        history.restored_state = None;
         history.records.push_back(record);
     }
 
@@ -466,6 +469,14 @@ impl<S: Serialize, A: Action + Serialize> DispatchObserver<S, A> for DebugObserv
         std::mem::take(&mut self.effects)
     }
 
+    fn restored(&mut self, state: &S) {
+        // Restores are explicit, rare controls, independent of collection enablement.
+        let value = serde_json::to_value(state).unwrap_or(Value::Null);
+        self.collector.shared.history.lock().unwrap().restored_state = Some(value);
+        self.parent_task = None;
+        self.ancestors.clear();
+    }
+
     fn observe(&mut self, action: &A, state: &S, observation: DispatchObservation) {
         if !self.collector.is_enabled() {
             return;
@@ -549,6 +560,7 @@ impl<S: Serialize, A: Action + Serialize> DispatchObserver<S, A> for DebugObserv
         if history.records.len() == shared.capacity {
             history.records.pop_front();
         }
+        history.restored_state = None;
         history.records.push_back(record);
     }
 }

@@ -64,6 +64,7 @@ pub struct DebugInspector {
     actions: ActionLogOverlay,
     remote: Option<ControlStatus>,
     pause_toggle: bool,
+    pending_steps: u8,
     sent_highlight: Option<ComponentTarget>,
     snapshot: Option<Arc<DebugSnapshot>>,
     initial_state: Option<Value>,
@@ -92,6 +93,7 @@ impl DebugInspector {
             actions,
             remote: None,
             pause_toggle: false,
+            pending_steps: 0,
             sent_highlight: None,
             snapshot: None,
             initial_state: None,
@@ -444,11 +446,15 @@ impl DebugInspector {
     }
 
     /// Coalesced live requests: at most one pause toggle and one selection
-    /// change per UI pass. The client sends these on its persistent connection.
+    /// change per UI pass. Steps retain their count (bounded to 64 per pass).
+    /// The client sends these on its persistent connection.
     pub fn take_commands(&mut self) -> Vec<DebugCommand> {
         let mut commands = Vec::new();
         if std::mem::take(&mut self.pause_toggle) {
             commands.push(DebugCommand::TogglePause);
+        }
+        for _ in 0..std::mem::take(&mut self.pending_steps) {
+            commands.push(DebugCommand::Step);
         }
         let highlight = self.remote.as_ref().and_then(|_| self.selected_component());
         if highlight != self.sent_highlight {
@@ -502,6 +508,13 @@ impl DebugInspector {
                                 .freeze
                                 .set_message("App controls unavailable for this source");
                         }
+                    }
+                    return false;
+                }
+                if key.code == KeyCode::Char('.') {
+                    if key.kind == KeyEventKind::Press && self.remote.is_some() {
+                        self.pending_steps = self.pending_steps.saturating_add(1).min(64);
+                        self.layer.freeze.clear_message();
                     }
                     return false;
                 }
@@ -624,7 +637,17 @@ impl DebugInspector {
                 self.layer.style.label_style,
             )));
         }
-        let message = self.layer.freeze.message.as_deref().unwrap_or(status);
+        let message = self
+            .layer
+            .freeze
+            .message
+            .as_deref()
+            .or_else(|| {
+                self.remote
+                    .as_ref()
+                    .and_then(|remote| remote.last_error.as_deref())
+            })
+            .unwrap_or(status);
         let right = [StatusBarItem::span(Span::styled(
             format!(" {message} "),
             self.layer.style.value_style,

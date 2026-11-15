@@ -323,6 +323,7 @@ fn components_tab_distinguishes_unavailable_from_a_published_empty_frame() {
 fn remote_pause_and_selection_emit_commands_without_viewer_highlights() {
     let mut inspector = DebugInspector::new();
     inspector.update_control_status(Some(ControlStatus {
+        last_error: None,
         paused: false,
         pause_requested: false,
         highlight: None,
@@ -403,4 +404,28 @@ fn a_filter_with_no_matches_does_not_open_an_unrelated_action() {
     inspector.update(json!(2), entries(&[2, 1]));
     key(&mut inspector, KeyCode::Enter);
     assert!(log(&inspector).get_selected().is_none());
+}
+
+#[test]
+fn repeated_step_presses_remain_distinct_and_search_treats_dot_as_text() {
+    let mut inspector = DebugInspector::new();
+    inspector.update_control_status(Some(ControlStatus {
+        paused: true,
+        pause_requested: true,
+        highlight: None,
+        last_error: None,
+    }));
+    key(&mut inspector, KeyCode::Char('.'));
+    key(&mut inspector, KeyCode::Char('.'));
+    assert_eq!(
+        inspector.take_commands(),
+        vec![DebugCommand::Step, DebugCommand::Step]
+    );
+    let repeat =
+        KeyEvent::new_with_kind(KeyCode::Char('.'), KeyModifiers::NONE, KeyEventKind::Repeat);
+    inspector.handle_event(&EventKind::Key(repeat));
+    assert!(inspector.take_commands().is_empty());
+    key(&mut inspector, KeyCode::Char('/'));
+    key(&mut inspector, KeyCode::Char('.'));
+    assert!(inspector.take_commands().is_empty());
 }

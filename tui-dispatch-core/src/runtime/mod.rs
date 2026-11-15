@@ -15,3 +15,6 @@ pub use self::core::{
 
 #[cfg(all(feature = "debug", feature = "tasks"))]
 pub(crate) use self::core::RuntimeAction;
+
+#[cfg(feature = "debug")]
+pub use self::core::{ProcessingCommand, RestorePolicy};

@@ -50,6 +50,9 @@ pub trait DispatchObserver<S, A: Action>: Send + Sync {
         Vec::new()
     }
 
+    /// State was replaced by a debugger restore, without an action dispatch.
+    fn restored(&mut self, _state: &S) {}
+
     /// Inspect one dispatch boundary. State and action are borrowed, not cloned.
     fn observe(&mut self, action: &A, state: &S, observation: DispatchObservation);
 }

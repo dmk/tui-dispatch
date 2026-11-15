@@ -9,6 +9,10 @@ use std::{
     },
 };
 use tokio::sync::Notify;
+pub use tui_dispatch_core::runtime::{ProcessingCommand, RestorePolicy};
+
+mod runtime;
+pub use runtime::ControlledDebugLayer;
 
 /// Identifies a component in the app's published frame. Bindings take priority
 /// over transient mount/list IDs, so moving entities keep their own bounds.
@@ -32,6 +36,16 @@ pub enum DebugCommand {
     TogglePause,
     SetPaused(bool),
     Highlight(Option<ComponentTarget>),
+    PauseProcessing,
+    ResumeProcessing,
+    Step,
+    /// JSON payload deserialized into the app's action type before acceptance.
+    Inject(serde_json::Value),
+    /// Replace state, discard queued actions and cancel managed work.
+    Restore {
+        state: serde_json::Value,
+        policy: RestorePolicy,
+    },
 }
 
 /// `paused` is confirmed at a dispatch boundary. `pause_requested` may briefly
@@ -41,7 +55,12 @@ pub struct ControlStatus {
     pub paused: bool,
     pub pause_requested: bool,
     pub highlight: Option<ComponentTarget>,
+    /// Failure applying the most recently processed typed command.
+    #[serde(default)]
+    pub last_error: Option<String>,
 }
+
+type Validator = fn(&DebugCommand) -> io::Result<()>;
 
 #[derive(Default)]
 struct State {
@@ -53,6 +72,9 @@ struct State {
     highlight: Option<ComponentTarget>,
     pause_owner: Option<u64>,
     highlight_owner: Option<u64>,
+    validator: Option<Validator>,
+    last_error: Option<String>,
+    commands: std::collections::VecDeque<DebugCommand>,
 }
 pub(crate) struct RemoteShared {
     state: Mutex<State>,
@@ -71,6 +93,7 @@ impl RemoteShared {
             paused: state.paused,
             pause_requested: state.requested,
             highlight: state.highlight.clone(),
+            last_error: state.last_error.clone(),
         })
     }
 
@@ -105,6 +128,9 @@ impl RemoteAttachment {
             state.paused = false;
             state.requested = false;
             state.highlight = None;
+            state.last_error = None;
+            state.validator = None;
+            state.commands.clear();
             state.pause_owner = None;
             state.highlight_owner = None;
             state.generation
@@ -194,9 +220,55 @@ impl ControlSession {
                     "app runtime is no longer attached",
                 ));
             }
+            if matches!(
+                command,
+                DebugCommand::Step | DebugCommand::Inject(_) | DebugCommand::Restore { .. }
+            ) {
+                let validate = state.validator.ok_or_else(|| {
+                    io::Error::new(
+                        io::ErrorKind::Unsupported,
+                        "attach with_processing_controls to enable typed controls",
+                    )
+                })?;
+                validate(&command)?;
+            }
+            if state.validator.is_some() && !matches!(command, DebugCommand::Highlight(_)) {
+                if state.commands.len() >= 64 {
+                    return Err(io::Error::new(
+                        io::ErrorKind::WouldBlock,
+                        "debug control queue is full",
+                    ));
+                }
+                let queued = match &command {
+                    DebugCommand::TogglePause => {
+                        if state.requested {
+                            DebugCommand::ResumeProcessing
+                        } else {
+                            DebugCommand::PauseProcessing
+                        }
+                    }
+                    DebugCommand::SetPaused(true) => DebugCommand::PauseProcessing,
+                    DebugCommand::SetPaused(false) => DebugCommand::ResumeProcessing,
+                    other => other.clone(),
+                };
+                state.commands.push_back(queued);
+            }
             match command {
                 DebugCommand::TogglePause => {
                     state.requested = !state.requested;
+                    state.pause_owner = Some(self.id);
+                }
+                DebugCommand::Step => {
+                    state.requested = true;
+                    state.pause_owner = Some(self.id);
+                }
+                DebugCommand::Inject(_) | DebugCommand::Restore { .. } => {}
+                DebugCommand::PauseProcessing => {
+                    state.requested = true;
+                    state.pause_owner = Some(self.id);
+                }
+                DebugCommand::ResumeProcessing => {
+                    state.requested = false;
                     state.pause_owner = Some(self.id);
                 }
                 DebugCommand::SetPaused(paused) => {
@@ -225,6 +297,9 @@ impl Drop for ControlSession {
         let mut changed = false;
         if state.pause_owner == Some(self.id) {
             state.requested = false;
+            if state.validator.is_some() {
+                state.commands.push_back(DebugCommand::ResumeProcessing);
+            }
             state.pause_owner = None;
             changed = true;
         }

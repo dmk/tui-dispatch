@@ -16,7 +16,7 @@ testing-time = ["tui-dispatch-core/testing-time"]
 json-schema = ["schemars"]
 
 [dependencies]
-tui-dispatch-core = { workspace = true, features = ["debug"] }
+tui-dispatch-core = { workspace = true, features = ["debug", "serde"] }
 tui-dispatch-shared.workspace = true
 tui-dispatch-components.workspace = true
 ratatui.workspace = true
@@ -65,3 +65,7 @@ harness = false
 name = "causal_tracing"
 harness = false
 required-features = ["tasks"]
+
+[[bench]]
+name = "debug_controls"
+harness = false

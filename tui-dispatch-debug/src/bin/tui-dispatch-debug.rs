@@ -134,6 +134,7 @@ mod client {
     #[derive(Clone, Default)]
     struct ControlIntent {
         pause_parity: bool,
+        steps: u64,
         highlight: Option<ComponentTarget>,
     }
 
@@ -158,6 +159,7 @@ mod client {
                     if available {
                         let mut requests = Vec::new();
                         if current.pause_parity != previous.pause_parity { requests.push(DebugCommand::TogglePause); }
+                        for _ in 0..current.steps.saturating_sub(previous.steps) { requests.push(DebugCommand::Step); }
                         if current.highlight != previous.highlight { requests.push(DebugCommand::Highlight(current.highlight.clone())); }
                         for request in requests {
                             if let Err(error) = client.command(request).await {
@@ -442,7 +444,8 @@ mod client {
                 control_sender.send_modify(|intent| match command {
                     DebugCommand::TogglePause => intent.pause_parity = !intent.pause_parity,
                     DebugCommand::Highlight(ref target) => intent.highlight = target.clone(),
-                    DebugCommand::SetPaused(_) => {} // The inspector emits toggles only.
+                    DebugCommand::Step => intent.steps = intent.steps.saturating_add(1),
+                    _ => {} // Injection/restoration are exposed through the embedded client API.
                 });
             }
             if !redraw {

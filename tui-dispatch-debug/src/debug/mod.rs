@@ -428,8 +428,21 @@ where
     fn process_controls(&mut self, action_tx: &tokio::sync::mpsc::UnboundedSender<A>) -> bool {
         self.process_remote_controls(action_tx)
     }
+    fn discard_pending(&mut self) {
+        self.take_queued_actions();
+    }
+
     fn processing_paused(&self) -> bool {
         self.remote_processing_paused()
+    }
+
+    #[cfg(feature = "tasks")]
+    fn reset_task_manager(&mut self, tasks: &tui_dispatch_core::tasks::TaskManager<A>) {
+        self.reset_tasks(tasks);
+    }
+    #[cfg(feature = "subscriptions")]
+    fn reset_subscriptions(&mut self, subs: &tui_dispatch_core::subscriptions::Subscriptions<A>) {
+        self.reset_subs(subs);
     }
 
     #[cfg(feature = "tasks")]

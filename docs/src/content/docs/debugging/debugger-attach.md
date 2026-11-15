@@ -50,6 +50,7 @@ with `DebugInspector::new().fullscreen()`. It opens on the action log:
 
 - `a` / `c` / `s`: toggle the action log / components / state tree.
 - `P` / `p`: pause/resume the app when live controls are attached.
+- `.`: step one queued action when typed processing controls are attached.
 - `/`: search actions or filter state fields; Enter/Esc finishes typing.
 - `j` / `k`, arrows, PgUp/PgDn: navigate; `n` / `N` move between action matches.
 - Enter: open action or state-field details; Esc/Backspace returns to the list/tree.
@@ -200,4 +201,46 @@ For embedded incremental clients and the wire contract, see
 [debug protocol](/debugging/debug-protocol/). `snapshot()` remains available when
 a full retained history is needed. With the facade's `debug` feature, these modules
 are available at `tui_dispatch::transport` and `tui_dispatch::protocol`.
-Stepping, action injection, and state restoration remain later roadmap items.
+## Processing controls
+
+Attach typed controls when state and actions implement `DeserializeOwned`:
+
+```rust
+let debug = DebugLayer::<AppAction>::simple()
+    .active(false)
+    .with_processing_controls::<AppState>(collector.clone());
+let runtime = Runtime::from_store(store).with_debug(debug);
+```
+
+Embedded socket clients can send `DebugCommand::PauseProcessing`, `Step`,
+`ResumeProcessing`, `Inject(serde_json::Value)`, and
+`Restore { state: serde_json::Value, policy: RestorePolicy::DiscardPendingAndCancelTasks }`
+from `tui_dispatch_debug::control`. The terminal inspector provides pause and step keys; injection and restoration
+use the embedded client API.
+
+Processing pause leaves root actions queued while tasks finish normally. A step
+consumes one queued root action, its synchronous middleware injections, and its
+emitted effect handlers. Processing stays paused; effect completions and actions
+emitted through the action channel wait for another step or resume. An empty step
+is consumed immediately. Queue memory grows with incoming work while paused.
+
+Restoration discards queued roots and adapter-local input, cancels tasks and
+subscriptions, and replaces state without inventing an action. Collector checkpoints
+immediately reflect the restored state; existing history remains intact. It also
+disconnects old action senders, preventing racing completions from reaching the new
+state. Obtain a new `runtime.action_tx()` for external producers after restoring.
+New managed work uses the replacement queue automatically. Custom `RuntimeStore`
+implementations opt in through `restore_state`; unsupported restoration leaves the
+state, queue, and work unchanged.
+
+Socket replies acknowledge validated queue admission, before runtime application.
+`ControlStatus.last_error` reports an application failure; snapshots show applied
+state. Controls are bounded to 64 queued requests and the existing 4096-byte wire
+frame limit. Invalid action/state JSON is rejected before queueing. Disconnect
+releases only the pause last owned by that connection.
+
+For local drivers and tests, use `tui_dispatch_core::runtime::ProcessingCommand`
+with `Runtime::debug_command` or `RuntimeTestHarness::debug_command` (the latter
+also settles permitted work). These APIs require the core `debug` feature; the
+harness additionally requires `testing-time`. `pending_action_count()` counts roots
+in the runtime queue, excluding separate queues paused through manager handles.

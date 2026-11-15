@@ -124,6 +124,23 @@ impl<S: 'static, A: Action, E, St: RuntimeStore<S, A, E>> RuntimeTestHarness<S, 
         self.runtime.enqueue(action);
     }
 
+    /// Apply a debugger request and settle the permitted work.
+    #[cfg(feature = "debug")]
+    pub async fn debug_command(
+        &mut self,
+        command: crate::runtime::ProcessingCommand<S, A>,
+    ) -> Result<(), &'static str> {
+        assert!(!self.stopped, "runtime harness has stopped");
+        self.runtime.debug_command(command)?;
+        self.run_until_idle().await;
+        Ok(())
+    }
+
+    #[cfg(feature = "debug")]
+    pub fn pending_action_count(&self) -> usize {
+        self.runtime.pending_action_count()
+    }
+
     /// Access the current state.
     pub fn state(&self) -> &S {
         self.runtime.state()
@@ -180,6 +197,7 @@ impl<S: 'static, A: Action, E, St: RuntimeStore<S, A, E>> RuntimeTestHarness<S, 
             if self.stopped {
                 return;
             }
+            self.runtime.process_debug_controls();
             if self.runtime.shell.should_render {
                 draw_frame(
                     &mut self.runtime.shell,
@@ -189,7 +207,11 @@ impl<S: 'static, A: Action, E, St: RuntimeStore<S, A, E>> RuntimeTestHarness<S, 
                 )
                 .expect("render test terminal");
             }
-            if let Ok(action) = self.runtime.shell.action_rx.try_recv() {
+            if let Some(action) = (!self.runtime.shell.debug_processing_paused())
+                .then(|| self.runtime.shell.action_rx.try_recv().ok())
+                .flatten()
+            {
+                self.runtime.shell.consume_debug_step();
                 #[cfg(feature = "debug")]
                 self.runtime.store.set_dispatch_parent(action.parent);
                 let action = action.action;
@@ -225,7 +247,11 @@ impl<S: 'static, A: Action, E, St: RuntimeStore<S, A, E>> RuntimeTestHarness<S, 
             // Keeping this driver runnable prevents Tokio's paused clock from
             // auto-advancing to a sleeping task's next deadline.
             tokio::task::yield_now().await;
-            if self.runtime.shell.action_rx.is_empty() && !self.has_runnable() {
+            if (self.runtime.shell.debug_processing_paused()
+                || self.runtime.shell.action_rx.is_empty())
+                && self.events.is_empty()
+                && !self.has_runnable()
+            {
                 return;
             }
         }

@@ -145,7 +145,7 @@ where
         let debug_notifications = runtime.shell.debug_notifications();
 
         loop {
-            runtime.shell.process_debug_controls();
+            runtime.process_debug_controls();
             if runtime.shell.should_render {
                 let bus = &mut runtime.routing.bus;
                 draw_frame(
@@ -172,6 +172,7 @@ where
                 Some(action) = runtime.shell.action_rx.recv(), if !runtime.shell.debug_processing_paused() => {
                     #[cfg(feature = "debug")]
                     runtime.store.set_dispatch_parent(action.parent);
+                    runtime.shell.consume_debug_step();
                     let action = action.action;
                     if should_quit(&action) {
                         break;
@@ -247,7 +248,7 @@ where
         let debug_notifications = runtime.shell.debug_notifications();
 
         loop {
-            runtime.shell.process_debug_controls();
+            runtime.process_debug_controls();
             if runtime.shell.should_render {
                 let bus = &mut runtime.routing.bus;
                 draw_frame(
@@ -274,6 +275,7 @@ where
                 Some(action) = runtime.shell.action_rx.recv(), if !runtime.shell.debug_processing_paused() => {
                     #[cfg(feature = "debug")]
                     runtime.store.set_dispatch_parent(action.parent);
+                    runtime.shell.consume_debug_step();
                     let action = action.action;
                     if should_quit(&action) {
                         break;

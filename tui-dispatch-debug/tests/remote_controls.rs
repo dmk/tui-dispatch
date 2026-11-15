@@ -1,6 +1,6 @@
 #![cfg(unix)]
 use ratatui::{backend::TestBackend, layout::Rect, widgets::Paragraph, Frame, Terminal};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::{
     path::PathBuf,
     sync::{
@@ -22,12 +22,12 @@ use tui_dispatch_debug::{
     transport::{DebugClient, DebugServer},
 };
 
-#[derive(Clone, Debug, Serialize, tui_dispatch_macros::Action)]
+#[derive(Clone, Debug, Serialize, Deserialize, tui_dispatch_macros::Action)]
 enum Action {
     Add(usize),
     Quit,
 }
-#[derive(Default, Serialize)]
+#[derive(Default, Serialize, Deserialize)]
 struct State {
     count: usize,
 }
@@ -351,4 +351,162 @@ async fn read_only_collectors_reject_commands_without_breaking_snapshots() {
     );
     assert_eq!(client.snapshot().await.unwrap().state, serde_json::json!(0));
     server.shutdown().await.unwrap();
+}
+
+async fn count_is(client: &mut DebugClient, expected: usize) {
+    loop {
+        if client.snapshot().await.unwrap().state["count"] == expected {
+            return;
+        }
+        tokio::task::yield_now().await;
+    }
+}
+
+#[tokio::test]
+async fn typed_step_injection_and_restore_work_in_all_four_loops() {
+    use tui_dispatch_debug::control::RestorePolicy;
+    tokio::time::timeout(Duration::from_secs(8), async {
+        for mode in 0..4 {
+            let directory = Directory::new();
+            let collector = DebugCollector::new(serde_json::json!({"count":0}), 16);
+            let store = Store::new(State::default(), reduce).with_observer(collector.observer());
+            let mut runtime = Runtime::from_store(store)
+                .with_debug(
+                    DebugLayer::simple()
+                        .active(false)
+                        .with_processing_controls::<State>(collector.clone()),
+                )
+                .with_event_source(|_, _| tokio::spawn(std::future::pending()));
+            let stale_tx = runtime.action_tx();
+            let server = DebugServer::bind(directory.socket(), collector.clone())
+                .await
+                .unwrap();
+            let mut client = DebugClient::connect(directory.socket()).await.unwrap();
+            // Queue the entire sequence before running the app. Coalesced wakeups
+            // must not drop steps or bypass their dispatch transactions.
+            client.command(DebugCommand::PauseProcessing).await.unwrap();
+            client
+                .command(DebugCommand::Inject(serde_json::json!({"Add": 1})))
+                .await
+                .unwrap();
+            client
+                .command(DebugCommand::Inject(serde_json::json!({"Add": 2})))
+                .await
+                .unwrap();
+            client
+                .command(DebugCommand::Inject(serde_json::json!({"Add": 4})))
+                .await
+                .unwrap();
+            client.command(DebugCommand::Step).await.unwrap();
+            client.command(DebugCommand::Step).await.unwrap();
+            let inspect = async {
+                count_is(&mut client, 3).await;
+                assert_eq!(collector.records().len(), 2);
+                assert!(client.snapshot().await.unwrap().control.unwrap().paused);
+                assert!(client
+                    .command(DebugCommand::Inject(serde_json::json!({"Missing": 1})))
+                    .await
+                    .is_err());
+                assert!(client
+                    .command(DebugCommand::Restore {
+                        state: serde_json::json!({"count": "bad"}),
+                        policy: RestorePolicy::DiscardPendingAndCancelTasks
+                    })
+                    .await
+                    .is_err());
+                client
+                    .command(DebugCommand::Restore {
+                        state: serde_json::json!({"count": 20}),
+                        policy: RestorePolicy::DiscardPendingAndCancelTasks,
+                    })
+                    .await
+                    .unwrap();
+                count_is(&mut client, 20).await;
+                assert!(stale_tx.send(Action::Add(99)).is_err());
+                let update = client.updates(None).await.unwrap();
+                assert_eq!(update.history.checkpoint.state["count"], 20);
+                assert_eq!(
+                    update.history.records.len(),
+                    2,
+                    "restore is not a synthetic action"
+                );
+                client
+                    .command(DebugCommand::Inject(serde_json::json!({"Add": 5})))
+                    .await
+                    .unwrap();
+                client.command(DebugCommand::Step).await.unwrap();
+                count_is(&mut client, 25).await;
+                client
+                    .command(DebugCommand::Inject(serde_json::json!({"Add": 10})))
+                    .await
+                    .unwrap();
+                let mut observer = DebugClient::connect(directory.socket()).await.unwrap();
+                drop(client); // Releases the typed processing gate as well.
+                count_is(&mut observer, 35).await;
+                observer
+                    .command(DebugCommand::Inject(serde_json::json!("Quit")))
+                    .await
+                    .unwrap();
+            };
+            let mut terminal = Terminal::new(TestBackend::new(40, 12)).unwrap();
+            let result = match mode {
+                0 => {
+                    tokio::join!(
+                        runtime.run(
+                            &mut terminal,
+                            |_, _, _, _| {},
+                            viewport,
+                            |a| matches!(a, Action::Quit)
+                        ),
+                        inspect
+                    )
+                    .0
+                }
+                1 => {
+                    tokio::join!(
+                        runtime.run_with_effects(
+                            &mut terminal,
+                            |_, _, _, _| {},
+                            viewport,
+                            |a| matches!(a, Action::Quit),
+                            |effect, _| match effect {}
+                        ),
+                        inspect
+                    )
+                    .0
+                }
+                _ => {
+                    let bus =
+                        EventBus::<State, Action, NumericComponentId, DefaultBindingContext>::new();
+                    let mut runtime = runtime.with_event_bus(bus, Keybindings::new());
+                    if mode == 2 {
+                        tokio::join!(
+                            runtime.run(
+                                &mut terminal,
+                                |_, _, _, _, _| {},
+                                |a| matches!(a, Action::Quit)
+                            ),
+                            inspect
+                        )
+                        .0
+                    } else {
+                        tokio::join!(
+                            runtime.run_with_effects(
+                                &mut terminal,
+                                |_, _, _, _, _| {},
+                                |a| matches!(a, Action::Quit),
+                                |effect, _| match effect {}
+                            ),
+                            inspect
+                        )
+                        .0
+                    }
+                }
+            };
+            result.unwrap();
+            server.shutdown().await.unwrap();
+        }
+    })
+    .await
+    .expect("typed controls must wake a paused runtime");
 }

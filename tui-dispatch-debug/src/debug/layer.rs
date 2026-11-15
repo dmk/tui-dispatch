@@ -594,6 +594,22 @@ impl<A: Action> DebugLayer<A> {
         self
     }
 
+    #[cfg(feature = "tasks")]
+    pub(super) fn reset_tasks(&mut self, tasks: &tui_dispatch_core::tasks::TaskManager<A>) {
+        self.task_handle = Some(tasks.pause_handle());
+        if self.freeze.enabled {
+            self.task_handle.as_ref().unwrap().pause();
+        }
+    }
+
+    #[cfg(feature = "subscriptions")]
+    pub(super) fn reset_subs(&mut self, subs: &tui_dispatch_core::subscriptions::Subscriptions<A>) {
+        self.sub_handle = Some(subs.pause_handle());
+        if self.freeze.enabled {
+            self.sub_handle.as_ref().unwrap().pause();
+        }
+    }
+
     /// Connect subscriptions for automatic pause/resume.
     ///
     /// When debug mode is enabled, subscriptions will be paused.
@@ -693,37 +709,20 @@ impl<A: Action> DebugLayer<A> {
         }
     }
 
+    pub(crate) fn processing_control_redraw(&mut self) -> bool {
+        self.remote
+            .as_mut()
+            .and_then(|remote| remote.pending())
+            .is_some()
+    }
+
     pub(super) fn process_remote_controls(
         &mut self,
         action_tx: &tokio::sync::mpsc::UnboundedSender<A>,
     ) -> bool {
-        let previous = self.remote_processing_paused();
         let Some(paused) = self.remote.as_mut().and_then(|remote| remote.pending()) else {
             return false;
         };
-        if previous != paused {
-            if paused {
-                #[cfg(feature = "tasks")]
-                if let Some(handle) = &self.task_handle {
-                    handle.pause();
-                }
-                #[cfg(feature = "subscriptions")]
-                if let Some(handle) = &self.sub_handle {
-                    handle.pause();
-                }
-            } else if !self.freeze.enabled {
-                #[cfg(feature = "tasks")]
-                if let Some(handle) = &self.task_handle {
-                    for action in handle.resume_preserving_trace() {
-                        let _ = action_tx.send(action);
-                    }
-                }
-                #[cfg(feature = "subscriptions")]
-                if let Some(handle) = &self.sub_handle {
-                    handle.resume();
-                }
-            }
-        }
         if let Some(remote) = &self.remote {
             remote.applied(paused);
         }
@@ -2149,16 +2148,12 @@ impl<A: Action> DebugLayer<A> {
         if self.freeze.enabled {
             // Disable: resume tasks/subs
             #[cfg(feature = "subscriptions")]
-            if !self.remote_processing_paused() {
-                if let Some(ref handle) = self.sub_handle {
-                    handle.resume();
-                }
+            if let Some(ref handle) = self.sub_handle {
+                handle.resume();
             }
 
             #[cfg(feature = "tasks")]
-            let task_queued = if self.remote_processing_paused() {
-                vec![]
-            } else if let Some(ref handle) = self.task_handle {
+            let task_queued = if let Some(ref handle) = self.task_handle {
                 handle.resume_preserving_trace()
             } else {
                 vec![]
