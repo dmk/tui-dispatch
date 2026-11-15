@@ -4,7 +4,7 @@ use std::{
     collections::VecDeque,
     sync::{
         atomic::{AtomicBool, Ordering},
-        Arc, Mutex, OnceLock,
+        Arc, Mutex, OnceLock, Weak,
     },
 };
 
@@ -14,13 +14,49 @@ use serde_json::Value;
 use tui_dispatch_core::{Action, Middleware, Store, StoreWithMiddleware};
 
 pub use tui_dispatch_core::observe::{DispatchObservation, DispatchObserver, DispatchOutcome};
+use tui_dispatch_core::observe::{EffectTrace, TaskObserver, TaskTrace};
+
+/// A causal event. IDs are unique within a collector; references can outlive
+/// bounded trace retention. Action payloads and snapshots live in `records()`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TraceEvent {
+    /// An actual dispatch boundary, including cancelled and rejected actions.
+    Action {
+        id: u64,
+        sequence: u64,
+        name: String,
+        parent_action: Option<u64>,
+        parent_task: Option<u64>,
+    },
+    /// An effect emitted by this action's reducer. No Debug/Serialize bound on effects.
+    Effect {
+        id: u64,
+        parent_action: u64,
+        index: usize,
+    },
+    /// A managed task spawned during this effect's handler (including debounce).
+    TaskStarted {
+        id: u64,
+        parent_effect: u64,
+        key: String,
+    },
+}
+
+impl TraceEvent {
+    /// Collector-local identity, shared across actions, effects, and tasks.
+    pub fn id(&self) -> u64 {
+        match self {
+            Self::Action { id, .. } | Self::Effect { id, .. } | Self::TaskStarted { id, .. } => *id,
+        }
+    }
+}
 
 /// An owned snapshot of one action's dispatch boundary.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DebugRecord {
     /// Monotonically increasing within this collector, starting at one.
     pub sequence: u64,
-    /// Action identity within this collector (currently equal to `sequence`).
+    /// Action identity shared with the collector's causal trace.
     pub action_id: u64,
     /// The injecting action, if observed by this observer handle.
     pub parent_action_id: Option<u64>,
@@ -66,6 +102,54 @@ struct History {
     records: VecDeque<DebugRecord>,
     next_sequence: u64,
     generation: u64,
+    trace: VecDeque<TraceEvent>,
+    next_trace_id: u64,
+}
+
+impl History {
+    fn trace_id(&mut self) -> Option<u64> {
+        let id = self.next_trace_id;
+        self.next_trace_id = id.checked_add(1)?;
+        Some(id)
+    }
+
+    fn push_trace(&mut self, event: TraceEvent, capacity: usize) {
+        if self.trace.len() == capacity {
+            self.trace.pop_front();
+        }
+        self.trace.push_back(event);
+    }
+}
+
+struct CausalSink {
+    shared: Weak<Shared>,
+    generation: u64,
+}
+
+impl TaskObserver for CausalSink {
+    fn task_started(&self, parent_effect: u64, key: &str) -> Option<u64> {
+        let shared = self.shared.upgrade()?;
+        if !shared.enabled.load(Ordering::Acquire) {
+            return None;
+        }
+        let mut history = shared.history.lock().unwrap();
+        if !shared.enabled.load(Ordering::Acquire) || self.generation != history.generation {
+            return None;
+        }
+        let Some(id) = history.trace_id() else {
+            shared.enabled.store(false, Ordering::Release);
+            return None;
+        };
+        history.push_trace(
+            TraceEvent::TaskStarted {
+                id,
+                parent_effect,
+                key: key.into(),
+            },
+            shared.capacity,
+        );
+        Some(id)
+    }
 }
 
 struct Shared {
@@ -114,6 +198,8 @@ impl DebugCollector {
                     records: VecDeque::new(),
                     next_sequence: 1,
                     generation: 0,
+                    trace: VecDeque::new(),
+                    next_trace_id: 1,
                 }),
             }),
         }
@@ -130,7 +216,26 @@ impl DebugCollector {
             collector: self.clone(),
             ancestors: Vec::new(),
             generation: 0,
+            sink: None,
+            parent_task: None,
+            last_action: None,
+            effect_count: 0,
+            effects: Vec::new(),
         }
+    }
+
+    /// Copy the independently bounded causal events in collection order.
+    /// Capacity is the same as record capacity, measured in events rather than actions.
+    /// Missing ancestors may have been evicted or collected before a disable/enable gap.
+    pub fn trace(&self) -> Vec<TraceEvent> {
+        self.shared
+            .history
+            .lock()
+            .unwrap()
+            .trace
+            .iter()
+            .cloned()
+            .collect()
     }
 
     /// Copy the retained records in dispatch order.
@@ -246,9 +351,23 @@ impl DebugCollector {
             self.shared.enabled.store(false, Ordering::Release);
             return;
         };
+        let Some(id) = history.trace_id() else {
+            self.shared.enabled.store(false, Ordering::Release);
+            return;
+        };
         history.next_sequence = next;
         record.sequence = sequence;
-        record.action_id = sequence;
+        record.action_id = id;
+        history.push_trace(
+            TraceEvent::Action {
+                id,
+                sequence,
+                name: record.name.clone(),
+                parent_action: record.parent_action_id,
+                parent_task: None,
+            },
+            self.shared.capacity,
+        );
         if history.records.len() == self.shared.capacity {
             history.records.pop_front();
         }
@@ -278,11 +397,73 @@ pub struct DebugObserver {
     collector: DebugCollector,
     ancestors: Vec<u64>,
     generation: u64,
+    sink: Option<Arc<dyn TaskObserver>>,
+    parent_task: Option<TaskTrace>,
+    last_action: Option<u64>,
+    effect_count: usize,
+    effects: Vec<(usize, EffectTrace)>,
 }
 
 impl<S: Serialize, A: Action + Serialize> DispatchObserver<S, A> for DebugObserver {
     fn is_enabled(&self) -> bool {
         self.collector.is_enabled()
+    }
+
+    fn begin_dispatch(&mut self, parent: Option<TaskTrace>) {
+        self.parent_task = parent;
+        self.last_action = None;
+        self.effects.clear();
+        self.effect_count = 0;
+    }
+
+    fn observe_effects(&mut self, count: usize) {
+        let start = self.effect_count;
+        self.effect_count += count;
+        let Some(parent_action) = self.last_action.take() else {
+            return;
+        };
+        if count == 0 || !self.collector.is_enabled() {
+            return;
+        }
+        let shared = &self.collector.shared;
+        let mut history = shared.history.lock().unwrap();
+        if !shared.enabled.load(Ordering::Acquire) || history.generation != self.generation {
+            return;
+        }
+        let sink = self
+            .sink
+            .get_or_insert_with(|| {
+                Arc::new(CausalSink {
+                    shared: Arc::downgrade(shared),
+                    generation: self.generation,
+                })
+            })
+            .clone();
+        for index in 0..count {
+            let Some(id) = history.trace_id() else {
+                shared.enabled.store(false, Ordering::Release);
+                break;
+            };
+            history.push_trace(
+                TraceEvent::Effect {
+                    id,
+                    parent_action,
+                    index,
+                },
+                shared.capacity,
+            );
+            self.effects.push((
+                start + index,
+                EffectTrace {
+                    id,
+                    observer: sink.clone(),
+                },
+            ));
+        }
+    }
+
+    fn take_effect_traces(&mut self) -> Vec<(usize, EffectTrace)> {
+        std::mem::take(&mut self.effects)
     }
 
     fn observe(&mut self, action: &A, state: &S, observation: DispatchObservation) {
@@ -309,13 +490,19 @@ impl<S: Serialize, A: Action + Serialize> DispatchObserver<S, A> for DebugObserv
         if self.generation != history.generation {
             self.ancestors.clear();
             self.generation = history.generation;
+            self.sink = None;
         }
         let sequence = history.next_sequence;
         let Some(next) = sequence.checked_add(1) else {
             shared.enabled.store(false, Ordering::Release);
             return;
         };
+        let Some(id) = history.trace_id() else {
+            shared.enabled.store(false, Ordering::Release);
+            return;
+        };
         history.next_sequence = next;
+        self.last_action = Some(id);
         self.ancestors.truncate(observation.depth);
         let parent_action_id = observation
             .depth
@@ -324,11 +511,33 @@ impl<S: Serialize, A: Action + Serialize> DispatchObserver<S, A> for DebugObserv
             .copied();
         // Missing ancestors can occur if collection was enabled inside a chain.
         self.ancestors.resize(observation.depth, 0);
-        self.ancestors.push(sequence);
+        self.ancestors.push(id);
         let parent_action_id = parent_action_id.filter(|id| *id != 0);
+        let parent_task = if observation.depth == 0 {
+            self.parent_task
+                .as_ref()
+                .filter(|parent| {
+                    self.sink
+                        .as_ref()
+                        .is_some_and(|sink| Arc::ptr_eq(sink, &parent.observer))
+                })
+                .map(|parent| parent.id)
+        } else {
+            None
+        };
+        history.push_trace(
+            TraceEvent::Action {
+                id,
+                sequence,
+                name: name.clone(),
+                parent_action: parent_action_id,
+                parent_task,
+            },
+            shared.capacity,
+        );
         let record = DebugRecord {
             sequence,
-            action_id: sequence,
+            action_id: id,
             parent_action_id,
             name,
             action: action_value,
@@ -360,6 +569,29 @@ impl<S, A: Action, E> DebugStoreExt<S, A> for Store<S, A, E> {
 impl<S, A: Action, E, M: Middleware<S, A>> DebugStoreExt<S, A> for StoreWithMiddleware<S, A, E, M> {
     fn with_observer(mut self, observer: impl DispatchObserver<S, A> + 'static) -> Self {
         self.set_observer(observer);
+        self
+    }
+}
+
+/// Attach passive observation to the runtime's owned store, without an overlay.
+pub trait DebugRuntimeExt<S, A: Action>: Sized {
+    fn with_observer(self, observer: impl DispatchObserver<S, A> + 'static) -> Self;
+}
+
+impl<S: 'static, A: Action, E, Routing> DebugRuntimeExt<S, A>
+    for tui_dispatch_core::Runtime<S, A, E, Routing, Store<S, A, E>>
+{
+    fn with_observer(mut self, observer: impl DispatchObserver<S, A> + 'static) -> Self {
+        self.store_mut().set_observer(observer);
+        self
+    }
+}
+
+impl<S: 'static, A: Action, E, Routing, M: Middleware<S, A>> DebugRuntimeExt<S, A>
+    for tui_dispatch_core::Runtime<S, A, E, Routing, StoreWithMiddleware<S, A, E, M>>
+{
+    fn with_observer(mut self, observer: impl DispatchObserver<S, A> + 'static) -> Self {
+        self.store_mut().set_observer(observer);
         self
     }
 }

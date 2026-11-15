@@ -12,3 +12,6 @@ pub use self::core::DebugAdapter;
 pub use self::core::{
     Direct, DispatchErrorPolicy, EffectContext, PollerConfig, RenderContext, Runtime, RuntimeStore,
 };
+
+#[cfg(all(feature = "debug", feature = "tasks"))]
+pub(crate) use self::core::RuntimeAction;

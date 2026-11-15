@@ -190,6 +190,9 @@ impl<S: 'static, A: Action, E, St: RuntimeStore<S, A, E>> RuntimeTestHarness<S, 
                 .expect("render test terminal");
             }
             if let Ok(action) = self.runtime.shell.action_rx.try_recv() {
+                #[cfg(feature = "debug")]
+                self.runtime.store.set_dispatch_parent(action.parent);
+                let action = action.action;
                 self.actions.push(action.clone());
                 if (self.should_quit)(&action) {
                     self.stop();

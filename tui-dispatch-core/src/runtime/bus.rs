@@ -170,6 +170,9 @@ where
                 }
 
                 Some(action) = runtime.shell.action_rx.recv(), if !runtime.shell.debug_processing_paused() => {
+                    #[cfg(feature = "debug")]
+                    runtime.store.set_dispatch_parent(action.parent);
+                    let action = action.action;
                     if should_quit(&action) {
                         break;
                     }
@@ -269,6 +272,9 @@ where
                 }
 
                 Some(action) = runtime.shell.action_rx.recv(), if !runtime.shell.debug_processing_paused() => {
+                    #[cfg(feature = "debug")]
+                    runtime.store.set_dispatch_parent(action.parent);
+                    let action = action.action;
                     if should_quit(&action) {
                         break;
                     }

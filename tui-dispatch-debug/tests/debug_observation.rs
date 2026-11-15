@@ -83,7 +83,15 @@ fn observes_each_boundary_before_children_without_a_frame() {
             .iter()
             .map(|r| r.parent_action_id)
             .collect::<Vec<_>>(),
-        [None, None, Some(2), Some(3), Some(2), Some(2), None]
+        [
+            None,
+            None,
+            Some(records[1].action_id),
+            Some(records[2].action_id),
+            Some(records[1].action_id),
+            Some(records[1].action_id),
+            None
+        ]
     );
     assert_eq!(records[0].outcome, DispatchOutcome::Cancelled);
     assert_eq!(records[4].outcome, DispatchOutcome::Cancelled);
@@ -91,7 +99,7 @@ fn observes_each_boundary_before_children_without_a_frame() {
     assert!(!records[6].changed);
     for (index, record) in records.iter().enumerate() {
         assert_eq!(record.sequence, index as u64 + 1);
-        assert_eq!(record.action_id, record.sequence);
+        assert!(record.action_id >= record.sequence);
         assert!(record.serialization_errors.is_empty());
     }
 }
@@ -159,7 +167,7 @@ fn limit_rejections_preserve_partial_states_and_parentage() {
         let records = collector.records();
         assert_eq!(records.len(), 3);
         assert_eq!(records[2].outcome, DispatchOutcome::Rejected(error));
-        assert_eq!(records[2].parent_action_id, Some(2));
+        assert_eq!(records[2].parent_action_id, Some(records[1].action_id));
         assert_eq!(records[2].state, json!({"count":2}));
         assert!(!records[2].changed);
         store.dispatch(TestAction::Noop);
@@ -178,7 +186,7 @@ fn separate_observers_share_sequence_but_keep_separate_ancestry() {
     let records = collector.records();
     assert_eq!(records[5].parent_action_id, None);
     assert_eq!(records[6].parent_action_id, None);
-    assert_eq!(records[7].parent_action_id, Some(7));
+    assert_eq!(records[7].parent_action_id, Some(records[6].action_id));
     assert!(records
         .windows(2)
         .all(|p| p[0].sequence + 1 == p[1].sequence));

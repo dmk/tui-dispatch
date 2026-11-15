@@ -11,6 +11,8 @@ rust-version.workspace = true
 default = []
 tasks = ["tui-dispatch-core/tasks"]
 subscriptions = ["tui-dispatch-core/subscriptions"]
+# Deterministic tests of runtime collection using the core harness.
+testing-time = ["tui-dispatch-core/testing-time"]
 json-schema = ["schemars"]
 
 [dependencies]
@@ -58,3 +60,8 @@ harness = false
 [[bench]]
 name = "debug_inspection_memory"
 harness = false
+
+[[bench]]
+name = "causal_tracing"
+harness = false
+required-features = ["tasks"]

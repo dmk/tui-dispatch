@@ -55,3 +55,50 @@ For custom observers, enable `tui-dispatch-core`'s `debug` feature and implement
 `observe::DispatchObserver`. This borrowed callback requires no serialization.
 Install it with `set_observer`; `clear_observer` removes it. Observer panics
 propagate. With `debug` compiled out, the store has no observer field or callbacks.
+
+## Causal tracing
+
+With the `tasks` feature enabled, runtime observation also links actions to their
+emitted effects, managed tasks, and completion actions:
+
+```rust
+use tui_dispatch::observe::{DebugCollector, DebugRuntimeExt, TraceEvent};
+
+let collector = DebugCollector::new(serde_json::json!(null), 256);
+let runtime = Runtime::new(state, reducer).with_observer(collector.observer());
+// Run with an effect handler that calls ctx.tasks().spawn(...) or .debounce(...).
+for event in collector.trace() {
+    if let TraceEvent::Action { name, parent_task: Some(task), .. } = event {
+        println!("{name} completed task {task}");
+    }
+}
+```
+
+`TraceEvent::Effect` identifies its emitting action and its index in that action's
+own effect list. `TaskStarted` identifies the effect handler and task key. Each
+spawn, including replacement under the same key, gets a distinct ID. Completion
+ancestry travels alongside the action through the runtime queue; matching names,
+payloads, and completion order have no role in correlation. Injected actions retain
+their injecting parent, and their effects retain the correct emitting action.
+
+Action IDs now share a collector-local namespace with effect and task IDs; use
+`sequence` for dispatch cursors and ordering. `DebugRecord::action_id` matches the
+corresponding trace action ID. The trace has its own event-count capacity, equal
+to the record capacity. Effects and tasks can evict older trace events before their
+associated action records expire; references to evicted ancestors remain valid IDs.
+`trace()` clones only the retained events. Trace graphs are currently available
+locally through this API; socket snapshots and recording files still carry dispatch
+records, without the effect/task graph.
+
+Cancellation before task completion produces no completion action. A dispatch
+rejected after partial reduction may contain emitted effects in the trace, but
+its handlers do not run. Disabling collection skips new events and serialization;
+re-enabling starts a new causal generation so old tasks cannot acquire misleading
+parents across the gap. Direct emissions via `ctx.emit`, raw action senders,
+subscriptions, and tasks started outside an effect handler have no task parent.
+
+Use `tasks.resume_and_send()` (also available on its pause handle) to deliver paused
+completions while preserving metadata. The embedded debugger also preserves this metadata.
+`resume()` still returns plain actions for manual processing and discards their
+causal metadata. Effects need no `Debug`, `Clone`, or `Serialize` bound. Custom
+core observers can opt into the defaulted effect/task hooks without serialization.

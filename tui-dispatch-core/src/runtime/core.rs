@@ -182,9 +182,61 @@ where
     Ok(())
 }
 
+pub(crate) struct RuntimeAction<A> {
+    pub(crate) action: A,
+    #[cfg(feature = "debug")]
+    pub(crate) parent: Option<crate::observe::TaskTrace>,
+}
+
+pub(crate) struct RuntimeActionReceiver<A> {
+    plain: mpsc::UnboundedReceiver<A>,
+    #[cfg(all(feature = "debug", feature = "tasks"))]
+    traced: mpsc::UnboundedReceiver<RuntimeAction<A>>,
+}
+
+impl<A> RuntimeActionReceiver<A> {
+    pub(crate) async fn recv(&mut self) -> Option<RuntimeAction<A>> {
+        #[cfg(all(feature = "debug", feature = "tasks"))]
+        tokio::select! {
+            Some(action) = self.traced.recv() => Some(action),
+            action = self.plain.recv() => action.map(Self::plain),
+        }
+        #[cfg(not(all(feature = "debug", feature = "tasks")))]
+        self.plain.recv().await.map(Self::plain)
+    }
+
+    fn plain(action: A) -> RuntimeAction<A> {
+        RuntimeAction {
+            action,
+            #[cfg(feature = "debug")]
+            parent: None,
+        }
+    }
+
+    #[cfg(feature = "testing-time")]
+    pub(crate) fn try_recv(&mut self) -> Result<RuntimeAction<A>, mpsc::error::TryRecvError> {
+        #[cfg(all(feature = "debug", feature = "tasks"))]
+        if let Ok(action) = self.traced.try_recv() {
+            return Ok(action);
+        }
+        self.plain.try_recv().map(Self::plain)
+    }
+
+    #[cfg(feature = "testing-time")]
+    pub(crate) fn is_empty(&self) -> bool {
+        #[cfg(all(feature = "debug", feature = "tasks"))]
+        if !self.traced.is_empty() {
+            return false;
+        }
+        self.plain.is_empty()
+    }
+}
+
 pub(crate) struct RuntimeShell<S, A: Action> {
     pub(crate) action_tx: mpsc::UnboundedSender<A>,
-    pub(crate) action_rx: mpsc::UnboundedReceiver<A>,
+    pub(crate) action_rx: RuntimeActionReceiver<A>,
+    #[cfg(all(feature = "debug", feature = "tasks"))]
+    pub(crate) traced_tx: mpsc::UnboundedSender<RuntimeAction<A>>,
     pub(crate) poller_config: PollerConfig,
     event_source: Option<Box<EventSourceFactory>>,
     #[cfg(test)]
@@ -199,9 +251,17 @@ pub(crate) struct RuntimeShell<S, A: Action> {
 impl<S: 'static, A: Action> RuntimeShell<S, A> {
     pub(crate) fn new() -> Self {
         let (action_tx, action_rx) = mpsc::unbounded_channel();
+        #[cfg(all(feature = "debug", feature = "tasks"))]
+        let (traced_tx, traced_rx) = mpsc::unbounded_channel();
         Self {
             action_tx,
-            action_rx,
+            action_rx: RuntimeActionReceiver {
+                plain: action_rx,
+                #[cfg(all(feature = "debug", feature = "tasks"))]
+                traced: traced_rx,
+            },
+            #[cfg(all(feature = "debug", feature = "tasks"))]
+            traced_tx,
             poller_config: PollerConfig::default(),
             event_source: None,
             #[cfg(test)]
@@ -350,6 +410,16 @@ pub trait RuntimeStore<S, A: Action, E = NoEffect> {
     fn try_dispatch(&mut self, action: A) -> Result<ReducerResult<E>, DispatchError> {
         Ok(self.dispatch(action))
     }
+    /// Set managed completion ancestry for the next root dispatch.
+    #[cfg(feature = "debug")]
+    fn set_dispatch_parent(&mut self, _parent: Option<crate::observe::TaskTrace>) {}
+
+    /// Drain observer contexts aligned with the returned flattened effect list.
+    #[cfg(feature = "debug")]
+    fn take_effect_traces(&mut self) -> Vec<(usize, crate::observe::EffectTrace)> {
+        Vec::new()
+    }
+
     /// Get the current state.
     fn state(&self) -> &S;
 }
@@ -357,6 +427,16 @@ pub trait RuntimeStore<S, A: Action, E = NoEffect> {
 impl<S, A: Action, E> RuntimeStore<S, A, E> for Store<S, A, E> {
     fn dispatch(&mut self, action: A) -> ReducerResult<E> {
         Store::dispatch(self, action)
+    }
+
+    #[cfg(feature = "debug")]
+    fn set_dispatch_parent(&mut self, parent: Option<crate::observe::TaskTrace>) {
+        self.dispatch_parent = parent;
+    }
+
+    #[cfg(feature = "debug")]
+    fn take_effect_traces(&mut self) -> Vec<(usize, crate::observe::EffectTrace)> {
+        Store::take_effect_traces(self)
     }
 
     fn state(&self) -> &S {
@@ -373,6 +453,16 @@ impl<S, A: Action, E, M: Middleware<S, A>> RuntimeStore<S, A, E>
 
     fn try_dispatch(&mut self, action: A) -> Result<ReducerResult<E>, DispatchError> {
         StoreWithMiddleware::try_dispatch(self, action)
+    }
+
+    #[cfg(feature = "debug")]
+    fn set_dispatch_parent(&mut self, parent: Option<crate::observe::TaskTrace>) {
+        StoreWithMiddleware::set_dispatch_parent(self, parent);
+    }
+
+    #[cfg(feature = "debug")]
+    fn take_effect_traces(&mut self) -> Vec<(usize, crate::observe::EffectTrace)> {
+        StoreWithMiddleware::take_effect_traces(self)
     }
 
     fn state(&self) -> &S {
@@ -445,7 +535,10 @@ where
         let (action_broadcast, _) = tokio::sync::broadcast::channel(64);
 
         #[cfg(feature = "tasks")]
-        let tasks = TaskManager::new(shell.action_tx.clone());
+        #[allow(unused_mut)]
+        let mut tasks = TaskManager::new(shell.action_tx.clone());
+        #[cfg(all(feature = "debug", feature = "tasks"))]
+        tasks.set_trace_sender(shell.traced_tx.clone());
         #[cfg(feature = "subscriptions")]
         let subscriptions = Subscriptions::new(shell.action_tx.clone());
 
@@ -531,6 +624,11 @@ where
         self.shell.action_tx_clone()
     }
 
+    /// Access the owned store, for observer installation or custom configuration.
+    pub fn store_mut(&mut self) -> &mut St {
+        &mut self.store
+    }
+
     /// Access the current state.
     pub fn state(&self) -> &S {
         self.store.state()
@@ -600,11 +698,31 @@ where
         handle_effect: &mut impl FnMut(E, &mut EffectContext<A>),
     ) -> bool {
         self.broadcast_action(&action);
-        match self.store.try_dispatch(action) {
+        let result = self.store.try_dispatch(action);
+        #[cfg(feature = "debug")]
+        #[allow(unused_variables, unused_mut)]
+        let mut traces = self.store.take_effect_traces().into_iter().peekable();
+        match result {
             Ok(result) => {
                 if result.has_effects() {
-                    let mut ctx = self.effect_context();
-                    for effect in result.effects {
+                    #[allow(unused_variables)]
+                    #[cfg_attr(
+                        not(all(feature = "debug", feature = "tasks")),
+                        allow(clippy::unused_enumerate_index)
+                    )]
+                    for (effect_index, effect) in result.effects.into_iter().enumerate() {
+                        #[cfg(all(feature = "debug", feature = "tasks"))]
+                        let trace = if traces
+                            .peek()
+                            .is_some_and(|(index, _)| *index == effect_index)
+                        {
+                            traces.next().map(|(_, trace)| trace)
+                        } else {
+                            None
+                        };
+                        #[cfg(all(feature = "debug", feature = "tasks"))]
+                        self.tasks.set_effect_trace(trace);
+                        let mut ctx = self.effect_context();
                         handle_effect(effect, &mut ctx);
                     }
                 }
@@ -679,6 +797,9 @@ where
                 }
 
                 Some(action) = runtime.shell.action_rx.recv(), if !runtime.shell.debug_processing_paused() => {
+                    #[cfg(feature = "debug")]
+                    runtime.store.set_dispatch_parent(action.parent);
+                    let action = action.action;
                     if should_quit(&action) {
                         break;
                     }
@@ -746,6 +867,9 @@ where
                 }
 
                 Some(action) = runtime.shell.action_rx.recv(), if !runtime.shell.debug_processing_paused() => {
+                    #[cfg(feature = "debug")]
+                    runtime.store.set_dispatch_parent(action.parent);
+                    let action = action.action;
                     if should_quit(&action) {
                         break;
                     }
@@ -793,6 +917,14 @@ impl<'a, A: Action> EffectContext<'a, A> {
     #[cfg(feature = "subscriptions")]
     pub fn subscriptions(&mut self) -> &mut Subscriptions<A> {
         self.subscriptions
+    }
+}
+
+// The effect scope must end even when a handler panics and the caller catches it.
+#[cfg(all(feature = "debug", feature = "tasks"))]
+impl<A: Action> Drop for EffectContext<'_, A> {
+    fn drop(&mut self) {
+        self.tasks.set_effect_trace(None);
     }
 }
 

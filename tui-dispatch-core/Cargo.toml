@@ -67,3 +67,8 @@ required-features = ["subscriptions"]
 [[bench]]
 name = "debug_dispatch"
 harness = false
+
+[[bench]]
+name = "causal_delivery"
+harness = false
+required-features = ["tasks"]

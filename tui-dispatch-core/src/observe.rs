@@ -1,6 +1,7 @@
 //! Optional dispatch observation, independent of rendering and serialization.
 
 use crate::{Action, DispatchError};
+use std::sync::Arc;
 
 /// Result at an individual action's dispatch boundary.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,6 +38,43 @@ pub trait DispatchObserver<S, A: Action>: Send + Sync {
         true
     }
 
+    /// Begin a root dispatch, optionally carrying managed task ancestry.
+    fn begin_dispatch(&mut self, _parent: Option<TaskTrace>) {}
+
+    /// Observe the effects emitted by the most recently observed action.
+    /// Called even when disabled in middleware chains to preserve effect positions.
+    fn observe_effects(&mut self, _count: usize) {}
+
+    /// Drain effect contexts in flattened reducer-result order.
+    fn take_effect_traces(&mut self) -> Vec<(usize, EffectTrace)> {
+        Vec::new()
+    }
+
     /// Inspect one dispatch boundary. State and action are borrowed, not cloned.
     fn observe(&mut self, action: &A, state: &S, observation: DispatchObservation);
+}
+
+/// Passive, serialization-free task tracing supplied by an observer.
+pub trait TaskObserver: Send + Sync {
+    /// Allocate an identity for a task actually spawned by an effect handler.
+    /// Returning `None` disables tracing for this task.
+    fn task_started(&self, parent_effect: u64, key: &str) -> Option<u64>;
+}
+
+/// Effect ancestry captured at its reducer boundary, before middleware children.
+#[derive(Clone)]
+pub struct EffectTrace {
+    /// Observer-local effect identity.
+    pub id: u64,
+    /// Observer responsible for tasks spawned by this effect.
+    pub observer: Arc<dyn TaskObserver>,
+}
+
+/// Task ancestry carried alongside its completion action, never inferred from payloads.
+#[derive(Clone)]
+pub struct TaskTrace {
+    /// Observer-local task identity.
+    pub id: u64,
+    /// Identity of the tracing observer (also scopes IDs to one collection generation).
+    pub observer: Arc<dyn TaskObserver>,
 }

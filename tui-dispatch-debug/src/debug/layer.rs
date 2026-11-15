@@ -714,7 +714,7 @@ impl<A: Action> DebugLayer<A> {
             } else if !self.freeze.enabled {
                 #[cfg(feature = "tasks")]
                 if let Some(handle) = &self.task_handle {
-                    for action in handle.resume() {
+                    for action in handle.resume_preserving_trace() {
                         let _ = action_tx.send(action);
                     }
                 }
@@ -2159,7 +2159,7 @@ impl<A: Action> DebugLayer<A> {
             let task_queued = if self.remote_processing_paused() {
                 vec![]
             } else if let Some(ref handle) = self.task_handle {
-                handle.resume()
+                handle.resume_preserving_trace()
             } else {
                 vec![]
             };

@@ -83,7 +83,34 @@ impl From<String> for TaskKey {
 #[derive(Clone)]
 pub struct TaskPauseHandle<A> {
     paused: Arc<AtomicBool>,
-    queued_actions: Arc<Mutex<Vec<A>>>,
+    queued_actions: Arc<Mutex<Vec<QueuedAction<A>>>>,
+    action_tx: mpsc::UnboundedSender<A>,
+}
+
+struct QueuedAction<A> {
+    action: A,
+    #[cfg(feature = "debug")]
+    trace: Option<TaskDeliveryTrace<A>>,
+}
+
+#[cfg(feature = "debug")]
+struct TaskDeliveryTrace<A> {
+    parent: crate::observe::TaskTrace,
+    tx: mpsc::UnboundedSender<crate::runtime::RuntimeAction<A>>,
+}
+
+impl<A> QueuedAction<A> {
+    fn send(self, tx: &mpsc::UnboundedSender<A>) {
+        #[cfg(feature = "debug")]
+        if let Some(trace) = self.trace {
+            let _ = trace.tx.send(crate::runtime::RuntimeAction {
+                action: self.action,
+                parent: Some(trace.parent),
+            });
+            return;
+        }
+        let _ = tx.send(self.action);
+    }
 }
 
 impl<A> TaskPauseHandle<A> {
@@ -102,6 +129,37 @@ impl<A> TaskPauseHandle<A> {
         let mut queue = self.queued_actions.lock().unwrap();
         self.paused.store(false, Ordering::SeqCst);
         std::mem::take(&mut *queue)
+            .into_iter()
+            .map(|queued| queued.action)
+            .collect()
+    }
+
+    /// Resume and send queued completions to their original runtime channels.
+    /// Unlike manually re-enqueuing [`Self::resume`] results, this preserves tracing.
+    pub fn resume_and_send(&self) {
+        let mut queue = self.queued_actions.lock().unwrap();
+        self.paused.store(false, Ordering::SeqCst);
+        for queued in queue.drain(..) {
+            queued.send(&self.action_tx);
+        }
+    }
+
+    /// Resume and deliver traced completions to their runtime, returning plain
+    /// actions for a debugger to combine with its own frozen action queue.
+    /// Use [`Self::resume_and_send`] when all completions should be sent directly.
+    #[cfg(feature = "debug")]
+    pub fn resume_preserving_trace(&self) -> Vec<A> {
+        let mut queue = self.queued_actions.lock().unwrap();
+        self.paused.store(false, Ordering::SeqCst);
+        let mut actions = Vec::new();
+        for queued in queue.drain(..) {
+            if queued.trace.is_some() {
+                queued.send(&self.action_tx);
+            } else {
+                actions.push(queued.action);
+            }
+        }
+        actions
     }
 
     /// Check if the task manager is paused.
@@ -111,14 +169,14 @@ impl<A> TaskPauseHandle<A> {
 }
 
 impl<A> TaskPauseHandle<A> {
-    fn deliver(&self, action: A, tx: &mpsc::UnboundedSender<A>) {
+    fn deliver(&self, action: QueuedAction<A>) {
         // Pause, resume/drain, and delivery share this lock. In particular,
         // a completion cannot enqueue behind a resume that already drained.
         let mut queue = self.queued_actions.lock().unwrap();
         if self.paused.load(Ordering::SeqCst) {
             queue.push(action);
         } else {
-            let _ = tx.send(action);
+            action.send(&self.action_tx);
         }
     }
 }
@@ -144,7 +202,11 @@ pub struct TaskManager<A> {
     /// Whether the task manager is paused (actions are queued instead of sent)
     paused: Arc<AtomicBool>,
     /// Actions queued while paused
-    queued_actions: Arc<Mutex<Vec<A>>>,
+    queued_actions: Arc<Mutex<Vec<QueuedAction<A>>>>,
+    #[cfg(feature = "debug")]
+    effect_trace: Option<crate::observe::EffectTrace>,
+    #[cfg(feature = "debug")]
+    trace_tx: Option<mpsc::UnboundedSender<crate::runtime::RuntimeAction<A>>>,
 }
 
 impl<A> TaskManager<A>
@@ -164,6 +226,10 @@ where
             before_delivery: None,
             paused: Arc::new(AtomicBool::new(false)),
             queued_actions: Arc::new(Mutex::new(Vec::new())),
+            #[cfg(feature = "debug")]
+            effect_trace: None,
+            #[cfg(feature = "debug")]
+            trace_tx: None,
         }
     }
 
@@ -184,6 +250,41 @@ where
         let mut queue = self.queued_actions.lock().unwrap();
         self.paused.store(false, Ordering::SeqCst);
         std::mem::take(&mut *queue)
+            .into_iter()
+            .map(|queued| queued.action)
+            .collect()
+    }
+
+    /// Resume and deliver queued completions, preserving causal metadata.
+    pub fn resume_and_send(&self) {
+        self.pause_handle().resume_and_send();
+    }
+
+    #[cfg(feature = "debug")]
+    pub(crate) fn set_trace_sender(
+        &mut self,
+        tx: mpsc::UnboundedSender<crate::runtime::RuntimeAction<A>>,
+    ) {
+        self.trace_tx = Some(tx);
+    }
+
+    #[cfg(feature = "debug")]
+    pub(crate) fn set_effect_trace(&mut self, trace: Option<crate::observe::EffectTrace>) {
+        self.effect_trace = trace;
+    }
+
+    #[cfg(feature = "debug")]
+    fn trace_task(&self, key: &TaskKey) -> Option<TaskDeliveryTrace<A>> {
+        let effect = self.effect_trace.as_ref()?;
+        let tx = self.trace_tx.as_ref()?.clone();
+        let id = effect.observer.task_started(effect.id, key.name())?;
+        Some(TaskDeliveryTrace {
+            parent: crate::observe::TaskTrace {
+                id,
+                observer: effect.observer.clone(),
+            },
+            tx,
+        })
     }
 
     /// Check if the task manager is paused.
@@ -199,6 +300,7 @@ where
         TaskPauseHandle {
             paused: self.paused.clone(),
             queued_actions: self.queued_actions.clone(),
+            action_tx: self.action_tx.clone(),
         }
     }
 
@@ -238,7 +340,8 @@ where
         // Cancel existing task with this key
         self.cancel(&key);
 
-        let tx = self.action_tx.clone();
+        #[cfg(feature = "debug")]
+        let trace = self.trace_task(&key);
         let delivery = self.pause_handle();
         #[cfg(test)]
         let before_delivery = self.before_delivery.clone();
@@ -248,7 +351,11 @@ where
             if let Some(hook) = before_delivery {
                 hook(delivery.is_paused());
             }
-            delivery.deliver(action, &tx);
+            delivery.deliver(QueuedAction {
+                action,
+                #[cfg(feature = "debug")]
+                trace,
+            });
         });
 
         self.tasks.insert(key, handle.abort_handle());
@@ -288,7 +395,8 @@ where
         // Cancel existing task with this key
         self.cancel(&key);
 
-        let tx = self.action_tx.clone();
+        #[cfg(feature = "debug")]
+        let trace = self.trace_task(&key);
         let delivery = self.pause_handle();
         #[cfg(test)]
         let before_delivery = self.before_delivery.clone();
@@ -299,7 +407,11 @@ where
             if let Some(hook) = before_delivery {
                 hook(delivery.is_paused());
             }
-            delivery.deliver(action, &tx);
+            delivery.deliver(QueuedAction {
+                action,
+                #[cfg(feature = "debug")]
+                trace,
+            });
         });
 
         self.tasks.insert(key, handle.abort_handle());
@@ -319,6 +431,8 @@ where
     ///
     /// Useful for cleanup on shutdown.
     pub fn cancel_all(&mut self) {
+        #[cfg(feature = "debug")]
+        self.set_effect_trace(None);
         for (_, handle) in self.tasks.drain() {
             handle.abort();
         }

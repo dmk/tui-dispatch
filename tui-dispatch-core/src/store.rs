@@ -588,6 +588,8 @@ pub struct Store<S, A: Action, E = NoEffect> {
     reducer: Reducer<S, A, E>,
     #[cfg(feature = "debug")]
     observer: Option<Box<dyn DispatchObserver<S, A>>>,
+    #[cfg(feature = "debug")]
+    pub(crate) dispatch_parent: Option<crate::observe::TaskTrace>,
     _marker: PhantomData<(A, E)>,
 }
 
@@ -599,6 +601,8 @@ impl<S, A: Action, E> Store<S, A, E> {
             reducer,
             #[cfg(feature = "debug")]
             observer: None,
+            #[cfg(feature = "debug")]
+            dispatch_parent: None,
             _marker: PhantomData,
         }
     }
@@ -608,6 +612,8 @@ impl<S, A: Action, E> Store<S, A, E> {
     /// The reducer will be called with the current state and action.
     /// Returns the reducer result.
     pub fn dispatch(&mut self, action: A) -> ReducerResult<E> {
+        #[cfg(feature = "debug")]
+        self.begin_observation();
         #[cfg(feature = "debug")]
         if self
             .observer
@@ -624,6 +630,7 @@ impl<S, A: Action, E> Store<S, A, E> {
                     outcome: DispatchOutcome::Applied,
                 },
             );
+            self.observe_effects(result.effects.len());
             return result;
         }
         (self.reducer)(&mut self.state, action)
@@ -648,6 +655,29 @@ impl<S, A: Action, E> Store<S, A, E> {
                 observer.observe(action, &self.state, observation);
             }
         }
+    }
+
+    #[cfg(feature = "debug")]
+    fn begin_observation(&mut self) {
+        let parent = self.dispatch_parent.take();
+        if let Some(observer) = &mut self.observer {
+            observer.begin_dispatch(parent);
+        }
+    }
+
+    #[cfg(feature = "debug")]
+    fn observe_effects(&mut self, count: usize) {
+        if let Some(observer) = &mut self.observer {
+            observer.observe_effects(count);
+        }
+    }
+
+    #[cfg(feature = "debug")]
+    pub(crate) fn take_effect_traces(&mut self) -> Vec<(usize, crate::observe::EffectTrace)> {
+        self.observer
+            .as_mut()
+            .map(|observer| observer.take_effect_traces())
+            .unwrap_or_default()
     }
 
     /// Get a reference to the current state
@@ -700,6 +730,16 @@ impl<S, A: Action, E, M: Middleware<S, A>> StoreWithMiddleware<S, A, E, M> {
         self.store.clear_observer();
     }
 
+    #[cfg(feature = "debug")]
+    pub(crate) fn set_dispatch_parent(&mut self, parent: Option<crate::observe::TaskTrace>) {
+        self.store.dispatch_parent = parent;
+    }
+
+    #[cfg(feature = "debug")]
+    pub(crate) fn take_effect_traces(&mut self) -> Vec<(usize, crate::observe::EffectTrace)> {
+        self.store.take_effect_traces()
+    }
+
     /// Override middleware dispatch limits.
     pub fn with_dispatch_limits(mut self, limits: DispatchLimits) -> Self {
         debug_assert_valid_dispatch_limits(limits);
@@ -735,6 +775,8 @@ impl<S, A: Action, E, M: Middleware<S, A>> StoreWithMiddleware<S, A, E, M> {
     /// Action budget accounting includes attempted dispatches that are later cancelled by
     /// `Middleware::before`.
     pub fn try_dispatch(&mut self, action: A) -> Result<ReducerResult<E>, DispatchError> {
+        #[cfg(feature = "debug")]
+        self.store.begin_observation();
         let mut driver = StoreDispatchDriver {
             store: &mut self.store,
             middleware: &mut self.middleware,
@@ -798,6 +840,8 @@ impl<S, A: Action, E, M: Middleware<S, A>> MiddlewareDispatchDriver<A>
                 outcome,
             },
         );
+        self.store
+            .observe_effects(result.map_or(0, |result| result.effects.len()));
     }
 
     fn cancelled_output(&mut self) -> Self::Output {
