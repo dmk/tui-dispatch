@@ -1,0 +1,185 @@
+use super::*;
+
+async fn press(session: &mut Session, key: &str) {
+    session.step(Step::Press(key.into())).await.unwrap();
+}
+
+async fn complete(session: &mut Session, request: u64, names: &[&str], pages: usize) {
+    session
+        .step(Step::Complete {
+            request,
+            items: names.iter().map(|name| (*name).into()).collect(),
+            pages,
+            error: None,
+        })
+        .await
+        .unwrap();
+}
+
+fn screen(session: &Session) -> ratatui::buffer::Buffer {
+    session.drawn.borrow().buffer.clone().unwrap()
+}
+
+fn text(session: &Session) -> String {
+    let buffer = screen(session);
+    buffer
+        .content()
+        .chunks(usize::from(buffer.area.width))
+        .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+#[tokio::test]
+async fn keyboard_search_restores_the_highlight_and_scrolled_viewport_on_page_two() {
+    let mut session = Session::start(88, 9, false).await.unwrap();
+    for key in ["t", "u", "i", "enter"] {
+        press(&mut session, key).await;
+    }
+    assert_eq!(session.snapshot().query, "tui");
+    assert!(text(&session).contains("Loading matches"));
+    complete(&mut session, 1, &["page-one"], 2).await;
+    press(&mut session, "pagedown").await;
+    let second_page = ["crate-a", "crate-b", "crate-c", "crate-d", "crate-e"];
+    complete(&mut session, 2, &second_page, 2).await;
+    assert_eq!(session.snapshot().selected.as_deref(), Some("crate-a"));
+    for _ in 0..4 {
+        press(&mut session, "down").await;
+    }
+    let before = screen(&session);
+    assert!(!text(&session).contains("crate-a"));
+    assert!(text(&session).contains("> crate-e"));
+    press(&mut session, "enter").await;
+    assert_eq!(session.snapshot().screen, "details");
+    assert!(text(&session).contains("Fixture description for crate-e"));
+    assert!(text(&session).contains("License: MIT"));
+    for _ in 0..4 {
+        press(&mut session, "down").await;
+    }
+    assert!(text(&session).contains("ratatui 0.30"));
+    press(&mut session, "esc").await;
+    assert_eq!(session.snapshot().selected.as_deref(), Some("crate-e"));
+    assert_eq!(session.snapshot().page, 2);
+    assert_eq!(screen(&session), before);
+    press(&mut session, "pageup").await;
+    complete(&mut session, 3, &["page-one"], 2).await;
+    assert_eq!(session.snapshot().page, 1);
+    session.finish().await.unwrap();
+}
+
+#[tokio::test]
+async fn empty_search_and_failed_refresh_can_be_retried_with_stable_selection() {
+    let mut session = Session::start(88, 16, false).await.unwrap();
+    session.step(Step::Paste("nothing".into())).await.unwrap();
+    press(&mut session, "enter").await;
+    complete(&mut session, 1, &[], 1).await;
+    assert!(text(&session).contains("No matching crates"));
+    press(&mut session, "/").await;
+    assert_eq!(session.snapshot().screen, "search");
+    press(&mut session, "ctrl+a").await;
+    press(&mut session, "ctrl+k").await;
+    session.step(Step::Paste("widgets".into())).await.unwrap();
+    press(&mut session, "enter").await;
+    assert_eq!(session.snapshot().query, "widgets");
+    complete(&mut session, 2, &["first", "chosen", "last"], 1).await;
+    press(&mut session, "down").await;
+    press(&mut session, "f5").await;
+    session
+        .step(Step::Complete {
+            request: 3,
+            items: vec![],
+            pages: 1,
+            error: Some("backend offline".into()),
+        })
+        .await
+        .unwrap();
+    assert!(text(&session).contains("Refresh failed: backend offline"));
+    assert!(text(&session).contains("> chosen"));
+    press(&mut session, "f5").await;
+    assert!(text(&session).contains("Refreshing this page"));
+    complete(&mut session, 4, &["chosen", "new", "first"], 1).await;
+    assert_eq!(session.snapshot().selected.as_deref(), Some("chosen"));
+    assert!(session.snapshot().error.is_none());
+    assert!(text(&session).contains("> chosen"));
+    session.finish().await.unwrap();
+}
+
+#[tokio::test]
+async fn opening_the_palette_selects_the_first_enabled_command_each_time() {
+    let mut session = Session::start(88, 20, false).await.unwrap();
+    session.step(Step::Search("tui".into())).await.unwrap();
+    complete(&mut session, 1, &["crate-a"], 1).await;
+
+    press(&mut session, "ctrl+p").await;
+    assert!(text(&session).contains("> Open crate"));
+    press(&mut session, "enter").await;
+    assert_eq!(session.snapshot().screen, "details");
+    press(&mut session, "esc").await;
+
+    press(&mut session, "ctrl+p").await;
+    session.step(Step::Paste("back".into())).await.unwrap();
+    assert!(text(&session).contains("[unavailable] Back / cancel"));
+    press(&mut session, "esc").await;
+    press(&mut session, "ctrl+p").await;
+    assert!(text(&session).contains("> Open crate"));
+    press(&mut session, "enter").await;
+    assert_eq!(session.snapshot().screen, "details");
+    session.finish().await.unwrap();
+}
+
+#[tokio::test]
+async fn details_keep_the_open_record_when_a_refresh_replaces_the_page() {
+    let mut session = Session::start(88, 20, false).await.unwrap();
+    session.step(Step::Search("tui".into())).await.unwrap();
+    complete(&mut session, 1, &["original"], 1).await;
+    press(&mut session, "f5").await;
+    press(&mut session, "enter").await;
+    complete(&mut session, 2, &["replacement"], 1).await;
+
+    assert_eq!(session.snapshot().screen, "details");
+    assert!(text(&session).contains("Fixture description for original"));
+    press(&mut session, "esc").await;
+    assert_eq!(session.snapshot().screen, "results");
+    assert_eq!(session.snapshot().selected.as_deref(), Some("replacement"));
+    session.finish().await.unwrap();
+}
+
+#[tokio::test]
+async fn modal_escape_and_rebinding_share_the_live_registry() {
+    let mut session = Session::start(88, 20, false).await.unwrap();
+    // Ctrl+P is a shortcut even with the text input focused.
+    press(&mut session, "ctrl+p").await;
+    assert!(text(&session).contains("Command Palette"));
+    press(&mut session, "esc").await;
+    session.step(Step::Paste("tui".into())).await.unwrap();
+    press(&mut session, "enter").await;
+    assert_eq!(session.snapshot().query, "tui");
+    complete(&mut session, 1, &["crate-a"], 1).await;
+    press(&mut session, "f5").await;
+    press(&mut session, "ctrl+p").await;
+    session.step(Step::Paste("refresh".into())).await.unwrap();
+    session
+        .step(Step::Rebind {
+            command: "refresh".into(),
+            keys: vec!["f6".into()],
+        })
+        .await
+        .unwrap();
+    assert!(text(&session).contains("Refresh  f6"));
+    assert!(!text(&session).contains("Refresh  f5"));
+    press(&mut session, "esc").await;
+    assert!(session.snapshot().loading);
+    assert!(text(&session).contains("F6 Refresh"));
+    press(&mut session, "f5").await;
+    assert!(session.snapshot().cancelled_requests.is_empty());
+    press(&mut session, "ctrl+p").await;
+    session.step(Step::Paste("refresh".into())).await.unwrap();
+    press(&mut session, "enter").await;
+    assert!(!session.snapshot().palette_open);
+    assert_eq!(session.snapshot().cancelled_requests, [2]);
+    press(&mut session, "esc").await;
+    press(&mut session, "f6").await;
+    assert!(session.snapshot().loading);
+    assert_eq!(session.snapshot().cancelled_requests, [2, 3]);
+    session.finish().await.unwrap();
+}

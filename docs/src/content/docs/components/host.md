@@ -168,6 +168,7 @@ Important host operations:
 - `bind(...)`
 - `unbind(...)`
 - `unmount(...)`
+- `reset_mounted(...)` to recreate one widget through its factory while keeping its handle and binding
 - `reset_local_state(...)`
 - `mounted_components(...)`
 

@@ -308,9 +308,17 @@ assigns it to an app command. Outside the modal, the global handler reads curren
 shortcuts from the same registry as help and the palette. The palette captures
 keys when it receives input as the modal or focused component.
 
-After rebinding, the next input or draw uses the new keys and keeps the query
-and selected command if it still matches. If that command stops matching, the
-first remaining result is selected. Use `host.render(palette, frame, area, state)`
+For a dialog that dims the app behind it, add
+`with_modal_style(ModalStyle::with_bg_and_border(bg, border))` when mounting
+the palette. Draw it after the rest of the frame so the backdrop covers the
+underlying view.
+
+The mounted palette initially highlights the first enabled command. After
+rebinding, the next input or draw uses the new keys and keeps the query and
+selected command if it still matches. If that command stops matching, it selects
+the first enabled match, falling back to the first match when all are disabled.
+Call `host.reset_mounted(palette)` on open to start with a fresh selection and
+query each time. Use `host.render(palette, frame, area, state)`
 while it is open. Rebinding from elsewhere in the app takes effect on the next
 frame, so request a redraw if the app would otherwise wait for input.
 

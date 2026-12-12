@@ -1,0 +1,25 @@
+[package]
+name = "crate-scout"
+description = "Offline Rust crate browser using tui-dispatch"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+
+[features]
+default = ["observation", "scenario"]
+observation = ["tui-dispatch/debug"]
+scenario = []
+
+[dependencies]
+tui-dispatch = { path = "../../tui-dispatch", default-features = false, features = ["tasks", "serde"] }
+tui-dispatch-components.workspace = true
+crossterm.workspace = true
+ratatui = { workspace = true, features = ["unstable-rendered-line-info"] }
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+
+[[bench]]
+name = "workflow"
+harness = false
+required-features = ["scenario"]

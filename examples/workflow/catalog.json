@@ -1,0 +1,359 @@
+[
+  {
+    "name": "crossterm",
+    "version": "0.29.0",
+    "description": "A crossplatform terminal library for manipulating terminals.",
+    "license": "MIT",
+    "features": [
+      "bracketed-paste",
+      "default",
+      "derive-more",
+      "event-stream",
+      "events",
+      "osc52",
+      "serde",
+      "use-dev-tty",
+      "windows"
+    ],
+    "dependencies": [
+      "base64 0.22 (optional)",
+      "bitflags 2.9",
+      "crossterm_winapi 0.9.1 (optional)",
+      "derive_more 2.0.0 (optional)",
+      "document-features 0.2.11",
+      "filedescriptor 0.8 (optional)",
+      "futures-core 0.3 (optional)",
+      "libc 0.2 (optional)",
+      "mio 1.0 (optional)",
+      "parking_lot 0.12",
+      "rustix 1",
+      "serde 1.0 (optional)",
+      "signal-hook 0.3.17 (optional)",
+      "signal-hook-mio 0.2.4 (optional)",
+      "winapi 0.3.9 (optional)"
+    ]
+  },
+  {
+    "name": "ratatui",
+    "version": "0.30.2",
+    "description": "A library that's all about cooking up terminal user interfaces",
+    "license": "MIT",
+    "features": [
+      "all-widgets",
+      "crossterm",
+      "crossterm_0_28",
+      "crossterm_0_29",
+      "default",
+      "layout-cache",
+      "macros",
+      "palette",
+      "portable-atomic",
+      "scrolling-regions",
+      "serde",
+      "std",
+      "termina",
+      "termion",
+      "termwiz",
+      "underline-color",
+      "unstable",
+      "unstable-backend-writer",
+      "unstable-rendered-line-info",
+      "unstable-widget-ref",
+      "widget-calendar"
+    ],
+    "dependencies": [
+      "document-features 0.2 (optional)",
+      "instability 0.3",
+      "palette 0.7.6 (optional)",
+      "ratatui-core 0.1.2",
+      "ratatui-crossterm 0.1.2 (optional)",
+      "ratatui-macros 0.7.2 (optional)",
+      "ratatui-termina 0.1.0 (optional)",
+      "ratatui-termion 0.1.2 (optional)",
+      "ratatui-termwiz 0.1.2 (optional)",
+      "ratatui-widgets 0.3.2",
+      "serde 1 (optional)"
+    ]
+  },
+  {
+    "name": "ratatui-core",
+    "version": "0.1.2",
+    "description": "Core types and traits for the Ratatui Terminal UI library.\n    Widget libraries should use this crate. Applications should use the main Ratatui crate.",
+    "license": "MIT",
+    "features": [
+      "anstyle",
+      "default",
+      "layout-cache",
+      "palette",
+      "portable-atomic",
+      "scrolling-regions",
+      "serde",
+      "std",
+      "underline-color"
+    ],
+    "dependencies": [
+      "anstyle 1 (optional)",
+      "bitflags 2.12",
+      "compact_str 0.9",
+      "critical-section 1.2 (optional)",
+      "document-features 0.2 (optional)",
+      "hashbrown 0.17",
+      "itertools 0.14",
+      "kasuari 0.4",
+      "lru 0.18",
+      "palette 0.7.6 (optional)",
+      "serde 1 (optional)",
+      "strum 0.28",
+      "thiserror 2",
+      "unicode-segmentation 1",
+      "unicode-truncate 2",
+      "unicode-width >=0.2.0"
+    ]
+  },
+  {
+    "name": "ratatui-crossterm",
+    "version": "0.1.2",
+    "description": "Crossterm backend for the Ratatui Terminal UI library.",
+    "license": "MIT",
+    "features": [
+      "crossterm_0_28",
+      "crossterm_0_29",
+      "default",
+      "scrolling-regions",
+      "serde",
+      "underline-color",
+      "unstable",
+      "unstable-backend-writer"
+    ],
+    "dependencies": [
+      "cfg-if 1.0.1",
+      "crossterm 0.28 (optional)",
+      "crossterm 0.29 (optional)",
+      "document-features 0.2 (optional)",
+      "instability 0.3",
+      "ratatui-core 0.1.2"
+    ]
+  },
+  {
+    "name": "ratatui-macros",
+    "version": "0.7.2",
+    "description": "Macros for Ratatui",
+    "license": "MIT",
+    "features": [],
+    "dependencies": [
+      "ratatui-core 0.1.2",
+      "ratatui-widgets 0.3.2"
+    ]
+  },
+  {
+    "name": "ratatui-termwiz",
+    "version": "0.1.2",
+    "description": "Termwiz backend for the Ratatui Terminal UI library.",
+    "license": "MIT",
+    "features": [
+      "default",
+      "scrolling-regions",
+      "serde",
+      "underline-color"
+    ],
+    "dependencies": [
+      "document-features 0.2 (optional)",
+      "ratatui-core 0.1.2",
+      "termwiz 0.23"
+    ]
+  },
+  {
+    "name": "ratatui-termina",
+    "version": "0.1.0",
+    "description": "Termina backend for the Ratatui Terminal UI library.",
+    "license": "MIT",
+    "features": [
+      "default",
+      "scrolling-regions",
+      "serde",
+      "underline-color",
+      "unstable",
+      "unstable-backend-writer"
+    ],
+    "dependencies": [
+      "document-features 0.2 (optional)",
+      "instability 0.3",
+      "ratatui-core 0.1.2",
+      "termina 0.3"
+    ]
+  },
+  {
+    "name": "ratatui-textarea",
+    "version": "0.9.4",
+    "description": "ratatui-textarea is a simple yet powerful text editor widget for ratatui.\nMulti-line text editor can be easily put as part of your TUI application.",
+    "license": "MIT",
+    "features": [
+      "arbitrary",
+      "crossterm",
+      "default",
+      "portable-atomic",
+      "search",
+      "serde",
+      "termion",
+      "termwiz"
+    ],
+    "dependencies": [
+      "arbitrary 1 (optional)",
+      "portable-atomic 1 (optional)",
+      "ratatui-core 0.1.1",
+      "ratatui-crossterm 0.1.1 (optional)",
+      "ratatui-termion 0.1.0 (optional)",
+      "ratatui-termwiz 0.1.1 (optional)",
+      "ratatui-widgets 0.3.1",
+      "regex 1 (optional)",
+      "serde 1 (optional)",
+      "unicode-segmentation 1.10.1",
+      "unicode-width 0.2.0"
+    ]
+  },
+  {
+    "name": "ratatui-widgets",
+    "version": "0.3.2",
+    "description": "A collection of Ratatui widgets for building terminal user interfaces using Ratatui.",
+    "license": "MIT",
+    "features": [
+      "all-widgets",
+      "calendar",
+      "default",
+      "serde",
+      "std",
+      "unstable",
+      "unstable-rendered-line-info"
+    ],
+    "dependencies": [
+      "bitflags 2.12",
+      "document-features 0.2 (optional)",
+      "hashbrown 0.17",
+      "indoc 2",
+      "instability 0.3",
+      "itertools 0.14",
+      "line-clipping 0.3",
+      "ratatui-core 0.1.2",
+      "serde 1 (optional)",
+      "strum 0.28",
+      "time 0.3.47 (optional)",
+      "unicode-segmentation 1",
+      "unicode-width >=0.2.0"
+    ]
+  },
+  {
+    "name": "tui-dispatch",
+    "version": "0.7.1",
+    "description": "Centralized state management for Rust TUI apps",
+    "license": "MIT",
+    "features": [
+      "debug",
+      "default",
+      "json-schema",
+      "serde",
+      "subscriptions",
+      "tasks",
+      "testing-time",
+      "tracing"
+    ],
+    "dependencies": [
+      "tui-dispatch-core 0.7.1",
+      "tui-dispatch-debug 0.7.1 (optional)",
+      "tui-dispatch-macros 0.7.1"
+    ]
+  },
+  {
+    "name": "tui-dispatch-components",
+    "version": "0.7.1",
+    "description": "Pre-built UI components for tui-dispatch",
+    "license": "MIT",
+    "features": [
+      "default",
+      "subscriptions",
+      "tasks"
+    ],
+    "dependencies": [
+      "crossterm 0.29",
+      "ratatui 0.30",
+      "tinycrossterm 0.1.0",
+      "tokio 1",
+      "tui-dispatch-core 0.7.1"
+    ]
+  },
+  {
+    "name": "tui-dispatch-core",
+    "version": "0.7.1",
+    "description": "Core traits and types for tui-dispatch",
+    "license": "MIT",
+    "features": [
+      "debug",
+      "default",
+      "json-schema",
+      "serde",
+      "subscriptions",
+      "tasks",
+      "testing-time",
+      "tracing"
+    ],
+    "dependencies": [
+      "crossterm 0.29",
+      "ratatui 0.30",
+      "schemars 1 (optional)",
+      "serde 1.0 (optional)",
+      "tinycrossterm 0.1.0",
+      "tokio 1",
+      "tokio-stream 0.1 (optional)",
+      "tokio-util 0.7",
+      "tracing 0.1 (optional)"
+    ]
+  },
+  {
+    "name": "tui-dispatch-debug",
+    "version": "0.7.1",
+    "description": "Debugging utilities for tui-dispatch",
+    "license": "MIT",
+    "features": [
+      "default",
+      "json-schema",
+      "subscriptions",
+      "tasks"
+    ],
+    "dependencies": [
+      "base64 0.22",
+      "clap 4",
+      "crossterm 0.29",
+      "ratatui 0.30",
+      "ron 0.12",
+      "schemars 1 (optional)",
+      "serde 1.0",
+      "serde_json 1.0",
+      "tokio 1",
+      "tracing 0.1",
+      "tui-dispatch-components 0.7.1",
+      "tui-dispatch-core 0.7.1",
+      "tui-dispatch-shared 0.7.1"
+    ]
+  },
+  {
+    "name": "tui-dispatch-macros",
+    "version": "0.7.1",
+    "description": "Procedural macros for tui-dispatch",
+    "license": "MIT",
+    "features": [],
+    "dependencies": [
+      "darling 0.23",
+      "proc-macro2 1",
+      "quote 1",
+      "syn 2",
+      "tui-dispatch-shared 0.7.1"
+    ]
+  },
+  {
+    "name": "tui-dispatch-shared",
+    "version": "0.7.1",
+    "description": "Shared utilities for tui-dispatch",
+    "license": "MIT",
+    "features": [],
+    "dependencies": []
+  }
+]

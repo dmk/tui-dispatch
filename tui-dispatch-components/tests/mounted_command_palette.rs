@@ -1,7 +1,14 @@
 use std::{cell::RefCell, rc::Rc};
 
 use crossterm::event::KeyEventKind;
-use tui_dispatch_components::{commands, ComponentHost, MountedCommandPalette};
+use ratatui::{
+    layout::Rect,
+    style::{Color, Modifier, Style},
+    widgets::Paragraph,
+};
+use tui_dispatch_components::{
+    commands, BorderStyle, ComponentHost, ModalStyle, MountedCommandPalette, Padding,
+};
 use tui_dispatch_core::{
     testing::{key, RenderHarness},
     Action, BindingContext, Command, CommandRegistry, ConflictPolicy, EventBus, EventKind,
@@ -82,6 +89,43 @@ impl EventRoutingState<Id, Context> for State {
 
 fn props(state: &State) -> &State {
     state
+}
+
+#[test]
+fn modal_style_dims_the_underlay_and_paints_the_panel() {
+    let host = ComponentHost::<State, AppAction, Id, Context>::new();
+    let background = Color::Rgb(24, 38, 52);
+    let foreground = Color::Rgb(226, 235, 245);
+    let palette = host.mount::<MountedCommandPalette<State, AppAction>, _>(
+        move || {
+            let mut style = ModalStyle::with_bg_and_border(background, BorderStyle::all());
+            style.base.fg = Some(foreground);
+            style.base.padding = Padding::xy(2, 1);
+            MountedCommandPalette::new(Rc::default()).with_modal_style(style)
+        },
+        props,
+    );
+    let state = State {
+        open: true,
+        can_save: true,
+    };
+    let mut terminal = RenderHarness::new(40, 10);
+    let buffer = terminal.render(|frame| {
+        frame.render_widget(Paragraph::new("Underlay"), frame.area());
+        frame.render_widget(
+            Paragraph::new("Previous view").style(Style::new().add_modifier(Modifier::BOLD)),
+            Rect::new(6, 3, 20, 1),
+        );
+        host.render(palette, frame, Rect::new(5, 1, 30, 8), &state);
+    });
+    assert_eq!(buffer[(0, 0)].symbol(), "U");
+    assert!(buffer[(0, 0)].modifier.contains(Modifier::DIM));
+    assert_eq!(buffer[(5, 1)].fg, Color::Cyan);
+    assert_eq!(buffer[(6, 3)].symbol(), " ");
+    assert!(buffer[(6, 3)].modifier.is_empty());
+    assert_eq!(buffer[(6, 3)].bg, background);
+    assert_eq!(buffer[(8, 3)].symbol(), ">");
+    assert_eq!(buffer[(8, 3)].fg, foreground);
 }
 
 #[test]

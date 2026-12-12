@@ -12,6 +12,7 @@ members = [
     "examples/md-preview",
     "examples/github-lookup",
     "examples/minesweeper",
+    "examples/workflow",
 ]
 
 [workspace.package]

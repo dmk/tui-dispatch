@@ -28,6 +28,13 @@ A GitHub user lookup TUI. Good next step after Counter.
 
 [Read more →](/tui-dispatch/examples/github-lookup/)
 
+## Crate Scout
+
+Browse an offline Rust crate catalog with a mounted command palette, cancellable
+search and refresh effects, and headless scenarios that drive the same event loop.
+
+[Read more →](/tui-dispatch/examples/crate-scout/)
+
 ## Markdown Preview
 
 A markdown file viewer with debug overlay and feature flags.

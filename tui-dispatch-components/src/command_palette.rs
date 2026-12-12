@@ -5,7 +5,7 @@ use std::{cell::RefCell, rc::Rc};
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::{
     layout::Rect,
-    style::{Modifier, Style},
+    style::{Color, Modifier, Style},
     text::{Line, Span},
     widgets::{Block, Clear, Paragraph},
     Frame,
@@ -15,7 +15,7 @@ use tui_dispatch_core::{CommandInfo, CommandRegistry, EventKind, EventType, Hand
 use crate::text_input::single_line_paste;
 use crate::{
     commands, ComponentDebugEntry, ComponentDebugState, ComponentInput, InteractiveComponent,
-    SelectList, SelectListBehavior, SelectListRenderProps, SelectListStyle,
+    Modal, ModalStyle, SelectList, SelectListBehavior, SelectListRenderProps, SelectListStyle,
 };
 
 /// Result of forwarding an event to an open palette.
@@ -127,12 +127,14 @@ type CloseAction<S, A> = Box<dyn Fn(&S) -> A>;
 /// Keep the shared registry beside app state. Register or rebind commands between event
 /// deliveries or frames, and the palette picks up the changes on its next input or draw.
 /// Route input to this component by making it the modal or focused target while open.
+/// On first use, it highlights the first enabled command, or the first match if all are disabled.
 pub struct MountedCommandPalette<S, A> {
     registry: Rc<RefCell<CommandRegistry<S, A>>>,
     palette: Palette<usize>,
     ids: Vec<String>,
     revision: Option<u64>,
     on_close: Option<CloseAction<S, A>>,
+    modal_style: Option<ModalStyle>,
 }
 
 impl<S, A> MountedCommandPalette<S, A> {
@@ -143,6 +145,7 @@ impl<S, A> MountedCommandPalette<S, A> {
             ids: Vec::new(),
             revision: None,
             on_close: None,
+            modal_style: None,
         }
     }
 
@@ -150,6 +153,14 @@ impl<S, A> MountedCommandPalette<S, A> {
     /// The app can use this action to clear the modal or focus.
     pub fn with_close(mut self, on_close: impl Fn(&S) -> A + 'static) -> Self {
         self.on_close = Some(Box::new(on_close));
+        self
+    }
+
+    /// Use [`Modal`] to draw the palette over the current frame.
+    /// Set a background and border for an opaque, titled dialog. The app
+    /// controls focus, visibility, and dismissal through its event routing.
+    pub fn with_modal_style(mut self, style: ModalStyle) -> Self {
+        self.modal_style = Some(style);
         self
     }
 
@@ -166,7 +177,7 @@ impl<S, A> MountedCommandPalette<S, A> {
         self.palette
             .commands
             .resize_with(help.len(), Default::default);
-        for (index, command) in help.into_iter().enumerate() {
+        for (index, &command) in help.iter().enumerate() {
             let id = &mut self.ids[index];
             if *id != command.id {
                 id.clear();
@@ -179,7 +190,13 @@ impl<S, A> MountedCommandPalette<S, A> {
         self.palette.update_visible();
         self.palette.selected = previous
             .and_then(|index| self.palette.visible.binary_search(&index).ok())
-            .unwrap_or(0);
+            .unwrap_or_else(|| {
+                self.palette
+                    .visible
+                    .iter()
+                    .position(|&index| help[index].enabled)
+                    .unwrap_or_default()
+            });
         self.revision = Some(registry.revision());
         true
     }
@@ -254,12 +271,23 @@ impl<S: 'static, A: 'static, Ctx> InteractiveComponent<A, Ctx> for MountedComman
         let shared = Rc::clone(&self.registry);
         let registry = shared.borrow();
         self.sync(&registry, state);
-        self.palette.render(frame, area, &|&index| {
+        let render_item = |&index: &usize| {
             let command = registry
                 .command_info(&self.ids[index], state)
                 .expect("palette index references a registered command");
             render_command(&command)
-        });
+        };
+        if let Some(style) = &self.modal_style {
+            let title = Line::styled(
+                " Command Palette ",
+                Style::new().add_modifier(Modifier::BOLD),
+            );
+            let inner = Modal::render_chrome(frame, area, style, true, Some(title));
+            self.palette
+                .render_content(frame, inner, style.base.fg, &render_item);
+        } else {
+            self.palette.render(frame, area, &render_item);
+        }
     }
 }
 
@@ -399,6 +427,16 @@ impl<T: Copy> Palette<T> {
         let inner = block.inner(area);
         frame.render_widget(Clear, area);
         frame.render_widget(block, area);
+        self.render_content(frame, inner, None, render_item);
+    }
+
+    fn render_content(
+        &mut self,
+        frame: &mut Frame,
+        inner: Rect,
+        foreground: Option<Color>,
+        render_item: &dyn Fn(&T) -> Line<'static>,
+    ) {
         if inner.is_empty() {
             return;
         }
@@ -426,6 +464,8 @@ impl<T: Copy> Palette<T> {
             frame.render_widget(Paragraph::new("No matching commands"), results);
             return;
         }
+        let mut style = SelectListStyle::minimal();
+        style.base.fg = foreground.or(style.base.fg);
         self.list.render_viewport(
             frame,
             results,
@@ -434,7 +474,7 @@ impl<T: Copy> Palette<T> {
                 count: self.visible.len(),
                 selected: self.selected,
                 is_focused: true,
-                style: SelectListStyle::minimal(),
+                style,
                 behavior: SelectListBehavior::default(),
                 render_item,
             },

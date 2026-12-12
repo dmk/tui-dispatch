@@ -144,12 +144,17 @@ impl TextInput {
         );
     }
 
+    fn cursor_in(&self, value: &str) -> usize {
+        let mut cursor = self.cursor.min(value.len());
+        while !value.is_char_boundary(cursor) {
+            cursor -= 1;
+        }
+        cursor
+    }
+
     /// Clamp cursor to valid range for the given value
     fn clamp_cursor(&mut self, value: &str) {
-        self.cursor = self.cursor.min(value.len());
-        while !value.is_char_boundary(self.cursor) {
-            self.cursor -= 1;
-        }
+        self.cursor = self.cursor_in(value);
     }
 
     /// Move cursor left by one character
@@ -677,9 +682,6 @@ impl TextInput {
     ) {
         let style = &style;
 
-        // Ensure cursor is valid
-        self.clamp_cursor(value);
-
         // Fill background if color provided
         if let Some(bg) = style.base.bg {
             for y in area.y..area.y.saturating_add(area.height) {
@@ -735,7 +737,10 @@ impl TextInput {
         if is_focused {
             // Calculate cursor screen position (account for border and padding)
             let border_offset = if style.base.border.is_some() { 1 } else { 0 };
-            let cursor_x = content_area.x + border_offset + self.cursor as u16;
+            // A redraw can occur before the app applies an edit action. Clamp
+            // the displayed cursor without moving the cursor for that edit.
+            let offset = u16::try_from(self.cursor_in(value)).unwrap_or(u16::MAX);
+            let cursor_x = (content_area.x + border_offset).saturating_add(offset);
             let cursor_y = content_area.y + border_offset;
 
             // Only show cursor if within bounds

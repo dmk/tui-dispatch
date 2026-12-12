@@ -6,7 +6,14 @@
 use std::rc::Rc;
 
 use crossterm::event::KeyCode;
-use ratatui::{buffer::Buffer, layout::Rect, style::Color, widgets::Widget, Frame};
+use ratatui::{
+    buffer::Buffer,
+    layout::Rect,
+    style::{Color, Modifier, Style},
+    text::Line,
+    widgets::{Block, Widget},
+    Frame,
+};
 use tui_dispatch_core::{Component, EventKind};
 
 use crate::style::{BaseStyle, BorderStyle, ComponentStyle};
@@ -105,6 +112,57 @@ impl Modal {
     pub fn new() -> Self {
         Self
     }
+
+    pub(crate) fn render_chrome(
+        frame: &mut Frame,
+        area: Rect,
+        style: &ModalStyle,
+        is_focused: bool,
+        title: Option<Line<'_>>,
+    ) -> Rect {
+        let area = area.intersection(frame.area());
+        if area.is_empty() {
+            return area;
+        }
+
+        if style.dim_factor > 0.0 {
+            dim_buffer(frame.buffer_mut(), style.dim_factor);
+        }
+        if let Some(bg) = style.base.bg {
+            let fill = Style {
+                bg: Some(bg),
+                fg: style.base.fg,
+                ..Style::default()
+            };
+            frame.render_widget(PanelFill(fill), area);
+        }
+
+        let content_area = if let Some(border) = &style.base.border {
+            let mut block = Block::default()
+                .borders(border.borders)
+                .border_style(border.style_for_focus(is_focused));
+            if let Some(title) = title {
+                block = block.title(title);
+            }
+            frame.render_widget(block, area);
+            Rect {
+                x: area.x.saturating_add(1),
+                y: area.y.saturating_add(1),
+                width: area.width.saturating_sub(2),
+                height: area.height.saturating_sub(2),
+            }
+        } else {
+            area
+        };
+
+        let padding = style.base.padding;
+        Rect {
+            x: content_area.x.saturating_add(padding.left),
+            y: content_area.y.saturating_add(padding.top),
+            width: content_area.width.saturating_sub(padding.horizontal()),
+            height: content_area.height.saturating_sub(padding.vertical()),
+        }
+    }
 }
 
 impl<A> Component<A> for Modal {
@@ -134,57 +192,13 @@ impl<A> Component<A> for Modal {
         }
     }
 
-    #[allow(unused_mut)]
-    fn render(&mut self, frame: &mut Frame, _area: Rect, mut props: Self::Props<'_>) {
+    fn render(&mut self, frame: &mut Frame, _area: Rect, props: Self::Props<'_>) {
         if !props.is_open {
             return;
         }
 
-        let style = &props.style;
-        let area = props.area;
-
-        // Dim the background (everything rendered so far)
-        if style.dim_factor > 0.0 {
-            dim_buffer(frame.buffer_mut(), style.dim_factor);
-        }
-
-        // Fill modal area with background color
-        if let Some(bg) = style.base.bg {
-            frame.render_widget(BgFill(bg), area);
-        }
-
-        // Calculate content area (inside border and padding)
-        let mut content_area = area;
-
-        // Render border if configured
-        if let Some(border) = &style.base.border {
-            use ratatui::widgets::Block;
-            let block = Block::default()
-                .borders(border.borders)
-                .border_style(border.style_for_focus(props.is_focused));
-            frame.render_widget(block, area);
-
-            // Shrink content area for border
-            content_area = Rect {
-                x: content_area.x + 1,
-                y: content_area.y + 1,
-                width: content_area.width.saturating_sub(2),
-                height: content_area.height.saturating_sub(2),
-            };
-        }
-
-        // Apply padding
-        let inner_area = Rect {
-            x: content_area.x + style.base.padding.left,
-            y: content_area.y + style.base.padding.top,
-            width: content_area
-                .width
-                .saturating_sub(style.base.padding.horizontal()),
-            height: content_area
-                .height
-                .saturating_sub(style.base.padding.vertical()),
-        };
-
+        let inner_area =
+            Self::render_chrome(frame, props.area, &props.style, props.is_focused, None);
         (props.render_content)(frame, inner_area);
     }
 }
@@ -196,15 +210,15 @@ fn point_in_rect(area: Rect, x: u16, y: u16) -> bool {
         && y < area.y.saturating_add(area.height)
 }
 
-/// Simple widget that fills an area with a background color
-struct BgFill(Color);
+struct PanelFill(Style);
 
-impl Widget for BgFill {
+impl Widget for PanelFill {
     fn render(self, area: Rect, buf: &mut Buffer) {
         for y in area.y..area.y.saturating_add(area.height) {
             for x in area.x..area.x.saturating_add(area.width) {
-                buf[(x, y)].set_bg(self.0);
-                buf[(x, y)].set_symbol(" ");
+                let cell = &mut buf[(x, y)];
+                cell.reset();
+                cell.set_style(self.0);
             }
         }
     }
@@ -231,7 +245,12 @@ fn dim_buffer(buffer: &mut Buffer, factor: f32) {
         if contains_emoji(cell.symbol()) {
             cell.set_symbol(" ");
         }
-        cell.fg = dim_color(cell.fg, scale);
+        // The terminal's default foreground RGB is unknown.
+        match cell.fg {
+            Color::Reset if cell.symbol() != " " => cell.modifier.insert(Modifier::DIM),
+            Color::Reset => {}
+            color => cell.fg = dim_color(color, scale),
+        }
         cell.bg = dim_color(cell.bg, scale);
     }
 }

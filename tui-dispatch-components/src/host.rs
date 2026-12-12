@@ -433,6 +433,20 @@ where
             .render(frame, area, state, frame_epoch);
     }
 
+    /// Recreate one mounted component using its factory, keeping its handle and binding.
+    pub fn reset_mounted<C>(&self, mounted: Mounted<C>)
+    where
+        C: InteractiveComponent<A, Ctx> + 'static,
+    {
+        let mut inner = self.inner.borrow_mut();
+        inner.expect_type::<C>(mounted.raw);
+        inner
+            .mounted
+            .get_mut(&mounted.raw)
+            .expect("component handle points to an unmounted component")
+            .reset_local_state();
+    }
+
     pub fn reset_local_state(&self) {
         let mut inner = self.inner.borrow_mut();
         for entry in inner.mounted.values_mut() {
