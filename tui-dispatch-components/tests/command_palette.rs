@@ -86,3 +86,40 @@ fn terminal_key_input_filters_and_ignores_releases_and_repeated_activation() {
         CommandPaletteEvent::Close
     );
 }
+
+#[test]
+fn palette_draw_scrolls_with_selection_and_resets_to_the_start_on_search() {
+    let mut registry = CommandRegistry::<(), usize>::new();
+    for index in 0..8 {
+        registry
+            .register(Command::new(
+                format!("entry-{index}"),
+                format!("Entry {index}"),
+                move |_| index,
+            ))
+            .unwrap();
+    }
+    let mut palette = CommandPalette::from_registry(&registry, &());
+    let mut terminal = RenderHarness::new(30, 6);
+    for _ in 0..5 {
+        palette.handle_event(&EventKind::Key(key("down")), &());
+    }
+    let text = terminal.render_to_string_plain(|frame| palette.render(frame, frame.area()));
+    assert!(
+        text.contains("Entry 3") && text.contains("Entry 5"),
+        "{text}"
+    );
+    assert!(
+        !text.contains("Entry 2") && !text.contains("Entry 6"),
+        "{text}"
+    );
+    assert_eq!(palette.activate(&()), Some(5));
+
+    palette.search("entry");
+    let text = terminal.render_to_string_plain(|frame| palette.render(frame, frame.area()));
+    assert!(
+        text.contains("Entry 0") && text.contains("Entry 2"),
+        "{text}"
+    );
+    assert!(!text.contains("Entry 3"), "{text}");
+}

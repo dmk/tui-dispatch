@@ -263,8 +263,56 @@ the palette is open. Shortcuts and palette activation always evaluate the
 availability predicate against the state passed at invocation. Rebinding replaces
 the full shortcut list and rejects invalid keys or collisions with other commands.
 
-The registry owns global bindings. Apps can continue using `Keybindings<C>` for
-context-specific or component routing.
+### Mounted palette and live rebinding
+
+For an app using `ComponentHost`, keep an `Rc<RefCell<CommandRegistry<_, _>>>`
+alongside the host. Use current app state as the palette's props, and have
+`EventRoutingState::modal()` return its component ID while it is open. Use
+`binding_context()` to give it a palette-specific keymap. The reducer can close
+the palette in response to the action from `with_close()` or a selected command.
+
+```rust
+use std::{cell::RefCell, rc::Rc};
+use tui_dispatch::prelude::*;
+use tui_dispatch_components::{commands, MountedCommandPalette};
+
+fn palette_props(state: &AppState) -> &AppState {
+    state
+}
+
+let registry = Rc::new(RefCell::new(command_registry));
+let for_palette = Rc::clone(&registry);
+let palette = host.mount::<MountedCommandPalette<AppState, AppAction>, _>(
+    move || MountedCommandPalette::new(Rc::clone(&for_palette))
+        .with_close(|_| AppAction::ClosePalette),
+    palette_props,
+);
+host.bind(&mut bus, AppComponent::Palette, palette);
+bindings.try_add(Context::Palette, commands::NEXT, ["ctrl+j"], ConflictPolicy::Reject)?;
+
+let for_shortcuts = Rc::clone(&registry);
+bus.register_global(move |event, state| match event.kind {
+    EventKind::Key(key) if event.command.is_none() => for_shortcuts
+        .borrow()
+        .invoke_key(&key, state)
+        .map_or_else(HandlerResponse::ignored, HandlerResponse::action),
+    _ => HandlerResponse::ignored(),
+});
+
+registry.borrow_mut().rebind("save", ["f4"])?;
+```
+
+The custom `Keybindings<Context>` above supplies component bindings. The bus
+routes the modal first, so `ctrl+j` navigates the palette even if the registry
+assigns it to an app command. Outside the modal, the global handler reads current
+shortcuts from the same registry as help and the palette. The palette captures
+keys when it receives input as the modal or focused component.
+
+After rebinding, the next input or draw uses the new keys and keeps the query
+and selected command if it still matches. If that command stops matching, the
+first remaining result is selected. Use `host.render(palette, frame, area, state)`
+while it is open. Rebinding from elsewhere in the app takes effect on the next
+frame, so request a redraw if the app would otherwise wait for input.
 
 ## Integration Example
 

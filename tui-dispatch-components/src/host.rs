@@ -111,6 +111,18 @@ pub trait InteractiveComponent<A, Ctx = DefaultBindingContext>: ComponentDebugSt
         HandlerResponse::ignored()
     }
 
+    /// Handle a routed key with a binding, retaining its original key event.
+    /// The default forwards the resolved command to [`Self::update`].
+    fn update_bound_key(
+        &mut self,
+        _key: KeyEvent,
+        name: &str,
+        ctx: Ctx,
+        props: Self::Props<'_>,
+    ) -> HandlerResponse<A> {
+        self.update(ComponentInput::Command { name, ctx }, props)
+    }
+
     fn render(&mut self, frame: &mut Frame, area: Rect, props: Self::Props<'_>);
 }
 
@@ -206,7 +218,12 @@ trait ErasedMounted<S, A, Id, Ctx> {
     fn set_binding(&mut self, id: Option<Id>);
     fn last_area(&self) -> Option<Rect>;
     fn render_epoch(&self) -> u64;
-    fn update(&mut self, input: ComponentInput<'_, Ctx>, state: &S) -> HandlerResponse<A>;
+    fn update(
+        &mut self,
+        input: ComponentInput<'_, Ctx>,
+        bound_key: Option<KeyEvent>,
+        state: &S,
+    ) -> HandlerResponse<A>;
     fn render(&mut self, frame: &mut Frame, area: Rect, state: &S, frame_epoch: u64);
     fn reset_local_state(&mut self);
     fn debug_state(&self) -> Vec<ComponentDebugEntry>;
@@ -256,9 +273,19 @@ where
         self.last_render_epoch
     }
 
-    fn update(&mut self, input: ComponentInput<'_, Ctx>, state: &S) -> HandlerResponse<A> {
+    fn update(
+        &mut self,
+        input: ComponentInput<'_, Ctx>,
+        bound_key: Option<KeyEvent>,
+        state: &S,
+    ) -> HandlerResponse<A> {
         let props = self.props_factory.props(state);
-        self.component.update(input, props)
+        match (input, bound_key) {
+            (ComponentInput::Command { name, ctx }, Some(key)) => {
+                self.component.update_bound_key(key, name, ctx, props)
+            }
+            (input, _) => self.component.update(input, props),
+        }
     }
 
     fn render(&mut self, frame: &mut Frame, area: Rect, state: &S, frame_epoch: u64) {
@@ -363,13 +390,26 @@ where
     where
         C: InteractiveComponent<A, Ctx> + 'static,
     {
+        self.update_input(mounted, input, None, state)
+    }
+
+    fn update_input<C>(
+        &self,
+        mounted: Mounted<C>,
+        input: ComponentInput<'_, Ctx>,
+        bound_key: Option<KeyEvent>,
+        state: &S,
+    ) -> HandlerResponse<A>
+    where
+        C: InteractiveComponent<A, Ctx> + 'static,
+    {
         let mut inner = self.inner.borrow_mut();
         inner.expect_type::<C>(mounted.raw);
         inner
             .mounted
             .get_mut(&mounted.raw)
             .expect("component handle points to an unmounted component")
-            .update(input, state)
+            .update(input, bound_key, state)
     }
 
     pub fn render<C>(&self, mounted: Mounted<C>, frame: &mut Frame, area: Rect, state: &S)
@@ -467,7 +507,11 @@ where
 
         let host = self.clone();
         bus.register(id, move |event, state| {
-            host.update(mounted, event.into(), state)
+            let bound_key = match event.kind {
+                EventKind::Key(key) if event.command.is_some() => Some(key),
+                _ => None,
+            };
+            host.update_input(mounted, event.into(), bound_key, state)
         });
         bus.subscribe_many(id, C::subscriptions());
     }

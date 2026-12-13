@@ -1,0 +1,242 @@
+use std::{cell::RefCell, rc::Rc};
+
+use crossterm::event::KeyEventKind;
+use tui_dispatch_components::{commands, ComponentHost, MountedCommandPalette};
+use tui_dispatch_core::{
+    testing::{key, RenderHarness},
+    Action, BindingContext, Command, CommandRegistry, ConflictPolicy, EventBus, EventKind,
+    EventRoutingState, GlobalKeyPolicy, HandlerResponse, Keybindings, NumericComponentId as Id,
+};
+
+const PALETTE: Id = Id(1);
+const PAGE: Id = Id(2);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AppAction {
+    Open,
+    Save,
+    SaveAll,
+    ClosePalette,
+}
+
+impl Action for AppAction {
+    fn name(&self) -> &'static str {
+        match self {
+            Self::Open => "open",
+            Self::Save => "save",
+            Self::SaveAll => "save_all",
+            Self::ClosePalette => "close_palette",
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Context {
+    Page,
+    Palette,
+}
+
+impl BindingContext for Context {
+    fn name(&self) -> &'static str {
+        match self {
+            Self::Page => "page",
+            Self::Palette => "palette",
+        }
+    }
+
+    fn from_name(name: &str) -> Option<Self> {
+        Self::all().iter().copied().find(|ctx| ctx.name() == name)
+    }
+
+    fn all() -> &'static [Self] {
+        &[Self::Page, Self::Palette]
+    }
+}
+
+struct State {
+    open: bool,
+    can_save: bool,
+}
+
+impl EventRoutingState<Id, Context> for State {
+    fn focused(&self) -> Option<Id> {
+        Some(PAGE)
+    }
+
+    fn modal(&self) -> Option<Id> {
+        self.open.then_some(PALETTE)
+    }
+
+    fn binding_context(&self, id: Id) -> Context {
+        if id == PALETTE {
+            Context::Palette
+        } else {
+            Context::Page
+        }
+    }
+
+    fn default_context(&self) -> Context {
+        Context::Page
+    }
+}
+
+fn props(state: &State) -> &State {
+    state
+}
+
+#[test]
+fn mounted_palette_routes_local_commands_and_stays_in_sync_with_live_shortcuts() {
+    let mut registry = CommandRegistry::new();
+    registry
+        .register(Command::new("open", "Open", |_| AppAction::Open).keys(["ctrl+j", "s"]))
+        .unwrap();
+    registry
+        .register(Command::new("save", "Save", |_| AppAction::Save))
+        .unwrap();
+    registry
+        .register(
+            Command::new("save_all", "Save all", |_: &State| AppAction::SaveAll)
+                .keys(["f2"])
+                .enabled(|state| state.can_save),
+        )
+        .unwrap();
+
+    let registry = Rc::new(RefCell::new(registry));
+    let host = ComponentHost::<State, AppAction, Id, Context>::new();
+    let shared = Rc::clone(&registry);
+    let palette = host.mount::<MountedCommandPalette<State, AppAction>, _>(
+        move || {
+            MountedCommandPalette::new(Rc::clone(&shared)).with_close(|_| AppAction::ClosePalette)
+        },
+        props,
+    );
+    let mut bus = EventBus::new().with_global_key_policy(GlobalKeyPolicy::keys(vec![(
+        key("ctrl+j").code,
+        key("ctrl+j").modifiers,
+    )]));
+    host.bind(&mut bus, PALETTE, palette);
+    bus.register(PAGE, |_, _| HandlerResponse::ignored());
+    let shared = Rc::clone(&registry);
+    bus.register_global(move |event, state| {
+        let EventKind::Key(key) = event.kind else {
+            return HandlerResponse::ignored();
+        };
+        shared
+            .borrow()
+            .invoke_key(&key, state)
+            .map_or_else(HandlerResponse::ignored, HandlerResponse::action)
+    });
+
+    let mut bindings = Keybindings::new();
+    bindings.add_global("open", vec!["s".into()]);
+    for (command, key) in [
+        (commands::NEXT, "ctrl+j"),
+        (commands::CONFIRM, "tab"),
+        (commands::CANCEL, "f8"),
+    ] {
+        bindings
+            .try_add(Context::Palette, command, [key], ConflictPolicy::Reject)
+            .unwrap();
+    }
+
+    let mut state = State {
+        open: false,
+        can_save: true,
+    };
+    let mut route = |input: &str, state: &State| {
+        bus.handle_event(&EventKind::Key(key(input)), state, &bindings)
+    };
+    assert_eq!(route("ctrl+j", &state).actions, [AppAction::Open]);
+    assert_eq!(route("s", &state).actions, [AppAction::Open]);
+
+    state.open = true;
+    for input in ["s", "a", "ctrl+j"] {
+        let result = route(input, &state);
+        assert!(result.actions.is_empty());
+        assert!(result.needs_render);
+    }
+    registry.borrow_mut().rebind("save_all", ["f4"]).unwrap();
+    // Insertion changes the selected command's index while the palette stays open.
+    registry
+        .borrow_mut()
+        .register(Command::new("save-before", "Save copy", |_| {
+            AppAction::Save
+        }))
+        .unwrap();
+
+    let mut repeat = key("tab");
+    repeat.kind = KeyEventKind::Repeat;
+    assert!(bus
+        .handle_event(&EventKind::Key(repeat), &state, &bindings)
+        .actions
+        .is_empty());
+
+    let mut route = |input: &str, state: &State| {
+        bus.handle_event(&EventKind::Key(key(input)), state, &bindings)
+    };
+    // Drive activation before a draw and verify render uses the live availability later.
+    state.can_save = false;
+    assert!(route("tab", &state).actions.is_empty());
+    let mut terminal = RenderHarness::new(60, 8);
+    let mut draw = |state: &State| {
+        terminal.render_to_string_plain(|frame| host.render(palette, frame, frame.area(), state))
+    };
+    let text = draw(&state);
+    assert!(
+        text.contains("> sa") && text.contains("[unavailable] Save all  f4"),
+        "{text}"
+    );
+    assert!(!text.contains("Open") && !text.contains("f2"), "{text}");
+    state.can_save = true;
+    assert_eq!(route("tab", &state).actions, [AppAction::SaveAll]);
+    assert_eq!(
+        registry
+            .borrow()
+            .command_info("save_all", &state)
+            .unwrap()
+            .keys,
+        ["f4"]
+    );
+    assert_eq!(route("f8", &state).actions, [AppAction::ClosePalette]);
+    state.open = false;
+    assert!(!route("f2", &state).needs_render);
+    assert!(route("f2", &state).actions.is_empty());
+    assert_eq!(route("f4", &state).actions, [AppAction::SaveAll]);
+}
+
+#[test]
+fn rebinding_removes_a_shortcut_match_even_without_an_intervening_draw() {
+    let mut registry = CommandRegistry::new();
+    registry
+        .register(Command::new("save", "Save", |_| AppAction::Save).keys(["f2"]))
+        .unwrap();
+    let registry = Rc::new(RefCell::new(registry));
+    let host = ComponentHost::<State, AppAction, Id, Context>::new();
+    let shared = Rc::clone(&registry);
+    let palette = host.mount::<MountedCommandPalette<State, AppAction>, _>(
+        move || MountedCommandPalette::new(Rc::clone(&shared)),
+        props,
+    );
+    let mut bus = EventBus::new();
+    host.bind(&mut bus, PALETTE, palette);
+    let bindings = Keybindings::new();
+    let state = State {
+        open: true,
+        can_save: true,
+    };
+    let mut route = |input| bus.handle_event(&EventKind::Key(key(input)), &state, &bindings);
+    route("f");
+    route("2");
+    assert_eq!(route("enter").actions, [AppAction::Save]);
+
+    let mut replacement = CommandRegistry::new();
+    replacement
+        .register(Command::new("other", "Other", |_| AppAction::Open).keys(["f4"]))
+        .unwrap();
+    *registry.borrow_mut() = replacement;
+    let result = route("enter");
+    assert!(result.actions.is_empty());
+    assert!(result.needs_render);
+    registry.borrow_mut().rebind("other", ["f2"]).unwrap();
+    assert_eq!(route("enter").actions, [AppAction::Open]);
+}

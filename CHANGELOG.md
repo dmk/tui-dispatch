@@ -13,6 +13,10 @@
 
 - `ReducerResult::changed_with(...)` and `ReducerResult::changed_with_many(...)`; use the chainable `changed().with(...)` and `effects(...).mark_changed()` forms instead.
 
+### Added
+
+- `MountedCommandPalette` supports modal and focused EventBus routing, live command rebinding, and activation against current app state.
+
 ### Fixed
 
 - Tracing preserves FIFO dispatch order across external actions and task completions, including while stepping through a paused queue.

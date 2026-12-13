@@ -179,7 +179,18 @@ impl<Item> SelectList<Item> {
         area: Rect,
         props: SelectListRenderProps<'_, Item>,
     ) {
-        self.render_with(frame, area, props);
+        self.render_with(frame, area, props, false);
+    }
+
+    /// Render one-line items from a full list, formatting only rows in the viewport.
+    pub(crate) fn render_viewport(
+        &mut self,
+        frame: &mut Frame,
+        area: Rect,
+        props: SelectListRenderProps<'_, Item>,
+    ) {
+        debug_assert_eq!(props.count, props.items.len());
+        self.render_with(frame, area, props, true);
     }
 
     /// Ensure the selected index is visible within the viewport
@@ -259,6 +270,7 @@ impl<Item> SelectList<Item> {
         frame: &mut Frame,
         area: Rect,
         props: SelectListRenderProps<'_, Item>,
+        viewport_only: bool,
     ) {
         let style = &props.style;
 
@@ -319,13 +331,24 @@ impl<Item> SelectList<Item> {
             None
         };
 
+        let (items, selected, offset) = if viewport_only {
+            let start = self.scroll_offset.min(props.items.len());
+            let end = start.saturating_add(viewport_height).min(props.items.len());
+            (
+                &props.items[start..end],
+                render_selected.saturating_sub(start),
+                0,
+            )
+        } else {
+            (props.items, render_selected, self.scroll_offset)
+        };
+
         // Build list items with optional selection styling
-        let items: Vec<ListItem> = props
-            .items
+        let list_items: Vec<ListItem> = items
             .iter()
             .enumerate()
             .map(|(i, item)| {
-                let is_selected = i == render_selected;
+                let is_selected = i == selected;
                 let line = (props.render_item)(item);
 
                 // Apply selection styling unless disabled
@@ -368,16 +391,12 @@ impl<Item> SelectList<Item> {
         } else {
             style.selection.style.unwrap_or_default()
         };
-        let list = List::new(items).highlight_style(highlight_style);
+        let list = List::new(list_items).highlight_style(highlight_style);
 
         // Use ListState to handle scroll offset
-        let selected = if props.items.is_empty() {
-            None
-        } else {
-            Some(render_selected)
-        };
+        let selected = (!items.is_empty()).then_some(selected);
         let mut state = ListState::default().with_selected(selected);
-        *state.offset_mut() = self.scroll_offset;
+        *state.offset_mut() = offset;
 
         frame.render_stateful_widget(list, list_area, &mut state);
 
@@ -441,7 +460,7 @@ impl<Item, A> Component<A> for SelectList<Item> {
     }
 
     fn render(&mut self, frame: &mut Frame, area: Rect, props: Self::Props<'_>) {
-        self.render_with(
+        self.render_widget(
             frame,
             area,
             SelectListRenderProps {

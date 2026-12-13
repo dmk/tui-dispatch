@@ -1,12 +1,17 @@
 //! Application commands shared by shortcuts, help, and interactive menus.
 
-use std::{collections::BTreeMap, fmt};
+use std::{
+    collections::BTreeMap,
+    fmt,
+    sync::atomic::{AtomicU64, Ordering},
+};
 
 use crossterm::event::{KeyEvent, KeyEventKind};
 
 use crate::{ConflictPolicy, DefaultBindingContext, KeybindingErrors, Keybindings};
 
 type Availability<S> = Box<dyn Fn(&S) -> bool>;
+static NEXT_REVISION: AtomicU64 = AtomicU64::new(1);
 
 struct Definition<S, A> {
     description: String,
@@ -17,6 +22,15 @@ struct Definition<S, A> {
 impl<S, A> Definition<S, A> {
     fn is_enabled(&self, state: &S) -> bool {
         self.enabled.as_ref().is_none_or(|enabled| enabled(state))
+    }
+
+    fn info<'a>(&'a self, id: &'a str, keys: Option<&'a [String]>, state: &S) -> CommandInfo<'a> {
+        CommandInfo {
+            id,
+            description: &self.description,
+            keys: keys.unwrap_or_default(),
+            enabled: self.is_enabled(state),
+        }
     }
 }
 
@@ -103,6 +117,7 @@ impl std::error::Error for CommandRegistryError {
 pub struct CommandRegistry<S, A> {
     definitions: BTreeMap<String, Definition<S, A>>,
     bindings: Keybindings<DefaultBindingContext>,
+    revision: u64,
 }
 
 impl<S, A> Default for CommandRegistry<S, A> {
@@ -116,6 +131,7 @@ impl<S, A> CommandRegistry<S, A> {
         Self {
             definitions: BTreeMap::new(),
             bindings: Keybindings::new(),
+            revision: 0,
         }
     }
 
@@ -138,6 +154,7 @@ impl<S, A> CommandRegistry<S, A> {
                 .map_err(CommandRegistryError::Keybindings)?;
         }
         self.definitions.insert(id, definition);
+        self.revision = NEXT_REVISION.fetch_add(1, Ordering::Relaxed);
         Ok(())
     }
 
@@ -153,7 +170,15 @@ impl<S, A> CommandRegistry<S, A> {
         }
         self.bindings
             .try_add_global(id, keys, ConflictPolicy::Reject)
-            .map_err(CommandRegistryError::Keybindings)
+            .map_err(CommandRegistryError::Keybindings)?;
+        self.revision = NEXT_REVISION.fetch_add(1, Ordering::Relaxed);
+        Ok(())
+    }
+
+    /// A revision for invalidating cached command metadata after registration or rebinding.
+    /// Availability depends on app state and can change independently of this revision.
+    pub fn revision(&self) -> u64 {
+        self.revision
     }
 
     /// Borrow the same bindings used to generate help and invoke shortcuts.
@@ -166,13 +191,15 @@ impl<S, A> CommandRegistry<S, A> {
         let bindings = self.bindings.global_bindings();
         self.definitions
             .iter()
-            .map(|(id, definition)| CommandInfo {
-                id,
-                description: &definition.description,
-                keys: bindings.get(id).map(Vec::as_slice).unwrap_or_default(),
-                enabled: definition.is_enabled(state),
-            })
+            .map(|(id, definition)| definition.info(id, bindings.get(id).map(Vec::as_slice), state))
             .collect()
+    }
+
+    /// Look up one help entry with its current shortcuts and availability.
+    pub fn command_info(&self, id: &str, state: &S) -> Option<CommandInfo<'_>> {
+        let (id, definition) = self.definitions.get_key_value(id)?;
+        let keys = self.bindings.global_bindings().get(id).map(Vec::as_slice);
+        Some(definition.info(id, keys, state))
     }
 
     /// Check whether a registered command can run in the current state.

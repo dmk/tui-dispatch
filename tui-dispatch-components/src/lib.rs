@@ -66,7 +66,7 @@ pub mod style;
 mod text_input;
 mod tree_view;
 
-pub use command_palette::{CommandPalette, CommandPaletteEvent};
+pub use command_palette::{CommandPalette, CommandPaletteEvent, MountedCommandPalette};
 pub use host::{
     ComponentDebugEntry, ComponentDebugState, ComponentHost, ComponentInput, HostLifecycleError,
     InteractiveComponent, Mounted, MountedComponentInfo, PropsFactory,
@@ -118,8 +118,8 @@ pub mod prelude {
 
     pub use crate::{
         ComponentDebugEntry, ComponentDebugState, ComponentHost, ComponentInput,
-        HostLifecycleError, HostedRuntime, InteractiveComponent, Mounted, MountedComponentInfo,
-        PropsFactory, RuntimeHostExt,
+        HostLifecycleError, HostedRuntime, InteractiveComponent, Mounted, MountedCommandPalette,
+        MountedComponentInfo, PropsFactory, RuntimeHostExt,
     };
 
     pub use ratatui::style::{Color, Modifier, Style};

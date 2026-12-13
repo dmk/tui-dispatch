@@ -1,6 +1,8 @@
 //! Search and invoke application commands in a terminal UI.
 
-use crossterm::event::{KeyCode, KeyEventKind, KeyModifiers};
+use std::{cell::RefCell, rc::Rc};
+
+use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::{
     layout::Rect,
     style::{Modifier, Style},
@@ -8,9 +10,12 @@ use ratatui::{
     widgets::{Block, Clear, Paragraph},
     Frame,
 };
-use tui_dispatch_core::{CommandInfo, CommandRegistry, EventKind};
+use tui_dispatch_core::{CommandInfo, CommandRegistry, EventKind, EventType, HandlerResponse};
 
-use crate::{SelectList, SelectListBehavior, SelectListRenderProps, SelectListStyle};
+use crate::{
+    commands, ComponentDebugEntry, ComponentDebugState, ComponentInput, InteractiveComponent,
+    SelectList, SelectListBehavior, SelectListRenderProps, SelectListStyle,
+};
 
 /// Result of forwarding an event to an open palette.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,11 +35,7 @@ pub enum CommandPaletteEvent<A> {
 /// The palette borrows the registry while open. Its query and selection are local UI state.
 pub struct CommandPalette<'a, S, A> {
     registry: &'a CommandRegistry<S, A>,
-    commands: Vec<(CommandInfo<'a>, String)>,
-    visible: Vec<CommandInfo<'a>>,
-    query: String,
-    selected: usize,
-    list: SelectList<CommandInfo<'a>>,
+    palette: Palette<CommandInfo<'a>>,
 }
 
 impl<'a, S, A> CommandPalette<'a, S, A> {
@@ -47,11 +48,11 @@ impl<'a, S, A> CommandPalette<'a, S, A> {
             .collect();
         Self {
             registry,
-            commands,
-            visible,
-            query: String::new(),
-            selected: 0,
-            list: SelectList::new(),
+            palette: Palette {
+                commands,
+                visible,
+                ..Palette::default()
+            },
         }
     }
 
@@ -59,47 +60,30 @@ impl<'a, S, A> CommandPalette<'a, S, A> {
     /// must match, ignoring case. A new query selects the first match.
     pub fn search(&mut self, query: impl AsRef<str>) {
         let query = query.as_ref();
-        if self.query != query {
-            self.query.clear();
-            self.query.push_str(query);
-            self.query_changed();
+        if self.palette.query != query {
+            self.palette.query.clear();
+            self.palette.query.push_str(query);
+            self.palette.query_changed();
         }
-    }
-
-    fn query_changed(&mut self) {
-        self.update_visible();
-        self.selected = 0;
-    }
-
-    fn update_visible(&mut self) {
-        let query = self.query.to_lowercase();
-        self.visible.clear();
-        self.visible
-            .extend(self.commands.iter().filter_map(|(command, searchable)| {
-                query
-                    .split_whitespace()
-                    .all(|term| searchable.contains(term))
-                    .then_some(*command)
-            }));
     }
 
     /// Update the availability shown by the palette after app state changes.
     /// The query and selection are preserved.
     pub fn refresh(&mut self, state: &S) {
-        for (command, _) in &mut self.commands {
+        for (command, _) in &mut self.palette.commands {
             command.enabled = self.registry.is_enabled(command.id, state);
         }
-        self.update_visible();
+        self.palette.update_visible();
     }
 
     /// Matching commands in registry order.
     pub fn entries(&self) -> &[CommandInfo<'a>] {
-        &self.visible
+        &self.palette.visible
     }
 
     /// The currently highlighted command, if the query has a match.
     pub fn selected(&self) -> Option<&CommandInfo<'a>> {
-        self.visible.get(self.selected)
+        self.palette.selected()
     }
 
     /// Invoke the selected command. Availability is checked against `state` on every call.
@@ -113,37 +97,288 @@ impl<'a, S, A> CommandPalette<'a, S, A> {
         let EventKind::Key(key) = event else {
             return CommandPaletteEvent::Ignored;
         };
-        if key.kind == KeyEventKind::Release {
-            return CommandPaletteEvent::Handled;
-        }
-        match key.code {
-            KeyCode::Esc => return CommandPaletteEvent::Close,
-            KeyCode::Enter if key.kind == KeyEventKind::Press => {
+        match PaletteInput::from_key(*key) {
+            PaletteInput::Close => return CommandPaletteEvent::Close,
+            PaletteInput::Activate => {
                 if let Some(action) = self.activate(state) {
                     return CommandPaletteEvent::Activate(action);
                 }
             }
-            KeyCode::Up => self.selected = self.selected.saturating_sub(1),
-            KeyCode::Down => {
-                self.selected = (self.selected + 1).min(self.visible.len().saturating_sub(1));
+            input => {
+                self.palette.apply(input);
             }
-            KeyCode::Backspace if !self.query.is_empty() => {
-                self.query.pop();
-                self.query_changed();
-            }
-            KeyCode::Char(c)
-                if !c.is_control() && (key.modifiers & !KeyModifiers::SHIFT).is_empty() =>
-            {
-                self.query.push(c);
-                self.query_changed();
-            }
-            _ => {}
         }
         CommandPaletteEvent::Handled
     }
 
     /// Draw the palette over the supplied area. Use [`crate::centered_rect`] for a modal.
     pub fn render(&mut self, frame: &mut Frame, area: Rect) {
+        self.palette.render(frame, area, &render_command);
+    }
+}
+
+type CloseAction<S, A> = Box<dyn Fn(&S) -> A>;
+
+/// A persistent palette for [`crate::ComponentHost`] and [`tui_dispatch_core::EventBus`].
+///
+/// Keep the shared registry beside app state. Register or rebind commands between event
+/// deliveries or frames, and the palette picks up the changes on its next input or draw.
+/// Route input to this component by making it the modal or focused target while open.
+pub struct MountedCommandPalette<S, A> {
+    registry: Rc<RefCell<CommandRegistry<S, A>>>,
+    palette: Palette<usize>,
+    ids: Vec<String>,
+    revision: Option<u64>,
+    on_close: Option<CloseAction<S, A>>,
+}
+
+impl<S, A> MountedCommandPalette<S, A> {
+    pub fn new(registry: Rc<RefCell<CommandRegistry<S, A>>>) -> Self {
+        Self {
+            registry,
+            palette: Palette::default(),
+            ids: Vec::new(),
+            revision: None,
+            on_close: None,
+        }
+    }
+
+    /// Emit an app action on Escape or a routed [`commands::CANCEL`].
+    /// The app can use this action to clear the modal or focus.
+    pub fn with_close(mut self, on_close: impl Fn(&S) -> A + 'static) -> Self {
+        self.on_close = Some(Box::new(on_close));
+        self
+    }
+
+    fn sync(&mut self, registry: &CommandRegistry<S, A>, state: &S) -> bool {
+        if self.revision == Some(registry.revision()) {
+            return false;
+        }
+        let help = registry.help(state);
+        let previous = self.palette.selected().and_then(|&index| {
+            help.binary_search_by_key(&self.ids[index].as_str(), |command| command.id)
+                .ok()
+        });
+        self.ids.resize_with(help.len(), String::new);
+        self.palette
+            .commands
+            .resize_with(help.len(), Default::default);
+        for (index, command) in help.into_iter().enumerate() {
+            let id = &mut self.ids[index];
+            if *id != command.id {
+                id.clear();
+                id.push_str(command.id);
+            }
+            let entry = &mut self.palette.commands[index];
+            entry.0 = index;
+            set_search_text(&mut entry.1, command);
+        }
+        self.palette.update_visible();
+        self.palette.selected = previous
+            .and_then(|index| self.palette.visible.binary_search(&index).ok())
+            .unwrap_or(0);
+        self.revision = Some(registry.revision());
+        true
+    }
+
+    fn handle_input(&mut self, input: PaletteInput, state: &S) -> HandlerResponse<A> {
+        let shared = Rc::clone(&self.registry);
+        let registry = shared.borrow();
+        let needs_render = self.sync(&registry, state);
+        let mut response = HandlerResponse::ignored().with_consumed(true);
+        response.needs_render = needs_render;
+        match input {
+            PaletteInput::Close => {
+                // The app may update the shared registry from its close callback.
+                drop(registry);
+                if let Some(close) = &self.on_close {
+                    response.actions.push(close(state));
+                }
+            }
+            PaletteInput::Activate => {
+                if let Some(&index) = self.palette.selected() {
+                    response
+                        .actions
+                        .extend(registry.invoke(&self.ids[index], state));
+                }
+            }
+            input => response.needs_render |= self.palette.apply(input),
+        }
+        response
+    }
+}
+
+impl<S, A> ComponentDebugState for MountedCommandPalette<S, A> {
+    fn debug_state(&self) -> Vec<ComponentDebugEntry> {
+        vec![ComponentDebugEntry::new("query", &self.palette.query)]
+    }
+}
+
+impl<S: 'static, A: 'static, Ctx> InteractiveComponent<A, Ctx> for MountedCommandPalette<S, A> {
+    type Props<'a> = &'a S;
+
+    fn subscriptions() -> &'static [EventType] {
+        &[]
+    }
+
+    fn update(&mut self, input: ComponentInput<'_, Ctx>, state: &S) -> HandlerResponse<A> {
+        let input = match input {
+            ComponentInput::Key(key) => PaletteInput::from_key(key),
+            ComponentInput::Command { name, .. } => {
+                PaletteInput::from_command(name, KeyEventKind::Press).unwrap_or(PaletteInput::None)
+            }
+            _ => return HandlerResponse::ignored(),
+        };
+        self.handle_input(input, state)
+    }
+
+    fn update_bound_key(
+        &mut self,
+        key: KeyEvent,
+        name: &str,
+        _ctx: Ctx,
+        state: &S,
+    ) -> HandlerResponse<A> {
+        let input = PaletteInput::from_command(name, key.kind)
+            .unwrap_or_else(|| PaletteInput::from_key(key));
+        self.handle_input(input, state)
+    }
+
+    fn render(&mut self, frame: &mut Frame, area: Rect, state: &S) {
+        let shared = Rc::clone(&self.registry);
+        let registry = shared.borrow();
+        self.sync(&registry, state);
+        self.palette.render(frame, area, &|&index| {
+            let command = registry
+                .command_info(&self.ids[index], state)
+                .expect("palette index references a registered command");
+            render_command(&command)
+        });
+    }
+}
+
+enum PaletteInput {
+    None,
+    Close,
+    Activate,
+    Previous,
+    Next,
+    First,
+    Last,
+    Backspace,
+    Insert(char),
+}
+
+impl PaletteInput {
+    fn from_key(key: KeyEvent) -> Self {
+        if key.kind == KeyEventKind::Release {
+            return Self::None;
+        }
+        match key.code {
+            KeyCode::Esc => Self::Close,
+            KeyCode::Enter if key.kind == KeyEventKind::Press => Self::Activate,
+            KeyCode::Up => Self::Previous,
+            KeyCode::Down => Self::Next,
+            KeyCode::Backspace => Self::Backspace,
+            KeyCode::Char(c)
+                if !c.is_control() && (key.modifiers & !KeyModifiers::SHIFT).is_empty() =>
+            {
+                Self::Insert(c)
+            }
+            _ => Self::None,
+        }
+    }
+
+    fn from_command(name: &str, kind: KeyEventKind) -> Option<Self> {
+        Some(match name {
+            commands::PREV | commands::UP => Self::Previous,
+            commands::NEXT | commands::DOWN => Self::Next,
+            commands::FIRST | commands::HOME => Self::First,
+            commands::LAST | commands::END => Self::Last,
+            commands::CANCEL => Self::Close,
+            commands::SELECT | commands::CONFIRM | commands::SUBMIT => {
+                if kind == KeyEventKind::Press {
+                    Self::Activate
+                } else {
+                    Self::None
+                }
+            }
+            _ => return None,
+        })
+    }
+}
+
+struct Palette<T> {
+    commands: Vec<(T, String)>,
+    visible: Vec<T>,
+    query: String,
+    selected: usize,
+    list: SelectList<T>,
+}
+
+impl<T> Default for Palette<T> {
+    fn default() -> Self {
+        Self {
+            commands: Vec::new(),
+            visible: Vec::new(),
+            query: String::new(),
+            selected: 0,
+            list: SelectList::new(),
+        }
+    }
+}
+
+impl<T: Copy> Palette<T> {
+    fn query_changed(&mut self) {
+        self.update_visible();
+        self.selected = 0;
+    }
+
+    fn update_visible(&mut self) {
+        let query = self.query.to_lowercase();
+        let mut terms = query.split_whitespace();
+        self.visible.clear();
+        let Some(first_term) = terms.next() else {
+            self.visible
+                .extend(self.commands.iter().map(|&(command, _)| command));
+            return;
+        };
+        self.visible
+            .extend(self.commands.iter().filter_map(|(command, searchable)| {
+                (searchable.contains(first_term)
+                    && terms.clone().all(|term| searchable.contains(term)))
+                .then_some(*command)
+            }));
+    }
+
+    fn selected(&self) -> Option<&T> {
+        self.visible.get(self.selected)
+    }
+
+    fn apply(&mut self, input: PaletteInput) -> bool {
+        let previous = self.selected;
+        match input {
+            PaletteInput::Previous => self.selected = previous.saturating_sub(1),
+            PaletteInput::Next => {
+                self.selected = (previous + 1).min(self.visible.len().saturating_sub(1));
+            }
+            PaletteInput::First => self.selected = 0,
+            PaletteInput::Last => self.selected = self.visible.len().saturating_sub(1),
+            PaletteInput::Backspace if self.query.pop().is_some() => {
+                self.query_changed();
+                return true;
+            }
+            PaletteInput::Insert(c) => {
+                self.query.push(c);
+                self.query_changed();
+                return true;
+            }
+            _ => {}
+        }
+        self.selected != previous
+    }
+
+    fn render(&mut self, frame: &mut Frame, area: Rect, render_item: &dyn Fn(&T) -> Line<'static>) {
         let area = area.intersection(frame.area());
         let block = Block::bordered().title("Command Palette");
         let inner = block.inner(area);
@@ -176,7 +411,7 @@ impl<'a, S, A> CommandPalette<'a, S, A> {
             frame.render_widget(Paragraph::new("No matching commands"), results);
             return;
         }
-        self.list.render_widget(
+        self.list.render_viewport(
             frame,
             results,
             SelectListRenderProps {
@@ -186,7 +421,7 @@ impl<'a, S, A> CommandPalette<'a, S, A> {
                 is_focused: true,
                 style: SelectListStyle::minimal(),
                 behavior: SelectListBehavior::default(),
-                render_item: &render_command,
+                render_item,
             },
         );
     }
@@ -196,6 +431,18 @@ fn search_text(command: CommandInfo<'_>) -> String {
     let key_bytes: usize = command.keys.iter().map(|key| key.len() + 1).sum();
     let mut text =
         String::with_capacity(command.id.len() + 1 + command.description.len() + key_bytes);
+    write_search_text(&mut text, command);
+    text
+}
+
+fn set_search_text(text: &mut String, command: CommandInfo<'_>) {
+    let key_bytes: usize = command.keys.iter().map(|key| key.len() + 1).sum();
+    text.clear();
+    text.reserve_exact(command.id.len() + 1 + command.description.len() + key_bytes);
+    write_search_text(text, command);
+}
+
+fn write_search_text(text: &mut String, command: CommandInfo<'_>) {
     text.push_str(command.id);
     text.push('\n');
     text.push_str(command.description);
@@ -205,9 +452,8 @@ fn search_text(command: CommandInfo<'_>) -> String {
     }
     if text.is_ascii() {
         text.make_ascii_lowercase();
-        text
     } else {
-        text.to_lowercase()
+        *text = text.to_lowercase();
     }
 }
 
