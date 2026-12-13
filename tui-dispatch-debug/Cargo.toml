@@ -69,3 +69,8 @@ required-features = ["tasks"]
 [[bench]]
 name = "debug_controls"
 harness = false
+
+[[bench]]
+name = "dispatch_order"
+harness = false
+required-features = ["tasks"]

@@ -10,11 +10,9 @@ pub use self::bus::EventBusRouting;
 #[cfg(feature = "debug")]
 pub use self::core::DebugAdapter;
 pub use self::core::{
-    Direct, DispatchErrorPolicy, EffectContext, PollerConfig, RenderContext, Runtime, RuntimeStore,
+    Direct, DispatchErrorPolicy, EffectContext, PollerConfig, RenderContext, Runtime,
+    RuntimeActionSender, RuntimeStore,
 };
-
-#[cfg(all(feature = "debug", feature = "tasks"))]
-pub(crate) use self::core::RuntimeAction;
 
 #[cfg(feature = "debug")]
 pub use self::core::{ProcessingCommand, RestorePolicy};

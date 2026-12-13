@@ -393,7 +393,7 @@ where
         &mut self,
         event: &tui_dispatch_core::EventKind,
         state: &S,
-        action_tx: &tokio::sync::mpsc::UnboundedSender<A>,
+        action_tx: &tui_dispatch_core::RuntimeActionSender<A>,
     ) -> Option<bool> {
         let handled = self
             .handle_event_with_state(event, state)
@@ -425,7 +425,7 @@ where
     fn control_notify(&self) -> Option<std::sync::Arc<tokio::sync::Notify>> {
         self.remote_notify()
     }
-    fn process_controls(&mut self, action_tx: &tokio::sync::mpsc::UnboundedSender<A>) -> bool {
+    fn process_controls(&mut self, action_tx: &tui_dispatch_core::RuntimeActionSender<A>) -> bool {
         self.process_remote_controls(action_tx)
     }
     fn discard_pending(&mut self) {

@@ -42,7 +42,7 @@ use std::time::Duration;
 use tokio::sync::mpsc;
 use tokio::task::{AbortHandle, JoinHandle};
 
-use crate::Action;
+use crate::{Action, RuntimeActionSender};
 
 /// Identifies a task for cancellation and replacement.
 ///
@@ -84,32 +84,34 @@ impl From<String> for TaskKey {
 pub struct TaskPauseHandle<A> {
     paused: Arc<AtomicBool>,
     queued_actions: Arc<Mutex<Vec<QueuedAction<A>>>>,
-    action_tx: mpsc::UnboundedSender<A>,
+    action_tx: TaskSender<A>,
+}
+
+#[derive(Clone)]
+enum TaskSender<A> {
+    Standalone(mpsc::UnboundedSender<A>),
+    Runtime(RuntimeActionSender<A>),
 }
 
 struct QueuedAction<A> {
     action: A,
     #[cfg(feature = "debug")]
-    trace: Option<TaskDeliveryTrace<A>>,
+    parent: Option<crate::observe::TaskTrace>,
 }
 
-#[cfg(feature = "debug")]
-struct TaskDeliveryTrace<A> {
-    parent: crate::observe::TaskTrace,
-    tx: mpsc::UnboundedSender<crate::runtime::RuntimeAction<A>>,
-}
-
-impl<A> QueuedAction<A> {
-    fn send(self, tx: &mpsc::UnboundedSender<A>) {
-        #[cfg(feature = "debug")]
-        if let Some(trace) = self.trace {
-            let _ = trace.tx.send(crate::runtime::RuntimeAction {
-                action: self.action,
-                parent: Some(trace.parent),
-            });
-            return;
+impl<A> TaskSender<A> {
+    fn send(&self, completion: QueuedAction<A>) {
+        match self {
+            Self::Standalone(tx) => {
+                let _ = tx.send(completion.action);
+            }
+            #[cfg(feature = "debug")]
+            Self::Runtime(tx) => tx.send_completion(completion.action, completion.parent),
+            #[cfg(not(feature = "debug"))]
+            Self::Runtime(tx) => {
+                let _ = tx.send(completion.action);
+            }
         }
-        let _ = tx.send(self.action);
     }
 }
 
@@ -134,29 +136,43 @@ impl<A> TaskPauseHandle<A> {
             .collect()
     }
 
-    /// Resume and send queued completions to their original runtime channels.
+    /// Resume and send queued completions to their original action channel.
     /// Unlike manually re-enqueuing [`Self::resume`] results, this preserves tracing.
     pub fn resume_and_send(&self) {
         let mut queue = self.queued_actions.lock().unwrap();
         self.paused.store(false, Ordering::SeqCst);
         for queued in queue.drain(..) {
-            queued.send(&self.action_tx);
+            self.action_tx.send(queued);
         }
     }
 
-    /// Resume and deliver traced completions to their runtime, returning plain
-    /// actions for a debugger to combine with its own frozen action queue.
-    /// Use [`Self::resume_and_send`] when all completions should be sent directly.
+    /// Resume and send runtime completions with their original causal metadata.
+    /// For a standalone task manager, return the completions for manual dispatch.
     #[cfg(feature = "debug")]
     pub fn resume_preserving_trace(&self) -> Vec<A> {
+        self.resume_with_actions(Vec::new())
+    }
+
+    /// Resume after a debugger freeze, processing its queued actions first.
+    ///
+    /// Runtime-managed actions enter the root queue here, with completion
+    /// metadata intact. For a standalone task manager, return the combined
+    /// actions for the caller to dispatch.
+    #[cfg(feature = "debug")]
+    pub fn resume_with_actions(&self, mut actions: Vec<A>) -> Vec<A> {
         let mut queue = self.queued_actions.lock().unwrap();
         self.paused.store(false, Ordering::SeqCst);
-        let mut actions = Vec::new();
-        for queued in queue.drain(..) {
-            if queued.trace.is_some() {
-                queued.send(&self.action_tx);
-            } else {
-                actions.push(queued.action);
+        match &self.action_tx {
+            TaskSender::Runtime(tx) => {
+                for action in actions.drain(..) {
+                    let _ = tx.send(action);
+                }
+                for queued in queue.drain(..) {
+                    self.action_tx.send(queued);
+                }
+            }
+            TaskSender::Standalone(_) => {
+                actions.extend(queue.drain(..).map(|queued| queued.action))
             }
         }
         actions
@@ -176,7 +192,7 @@ impl<A> TaskPauseHandle<A> {
         if self.paused.load(Ordering::SeqCst) {
             queue.push(action);
         } else {
-            action.send(&self.action_tx);
+            self.action_tx.send(action);
         }
     }
 }
@@ -196,7 +212,7 @@ impl<A> TaskPauseHandle<A> {
 pub struct TaskManager<A> {
     pub(crate) spawner: crate::work::WorkSpawner,
     tasks: HashMap<TaskKey, AbortHandle>,
-    action_tx: mpsc::UnboundedSender<A>,
+    action_tx: TaskSender<A>,
     #[cfg(test)]
     before_delivery: Option<Arc<dyn Fn(bool) + Send + Sync>>,
     /// Whether the task manager is paused (actions are queued instead of sent)
@@ -205,8 +221,6 @@ pub struct TaskManager<A> {
     queued_actions: Arc<Mutex<Vec<QueuedAction<A>>>>,
     #[cfg(feature = "debug")]
     effect_trace: Option<crate::observe::EffectTrace>,
-    #[cfg(feature = "debug")]
-    trace_tx: Option<mpsc::UnboundedSender<crate::runtime::RuntimeAction<A>>>,
 }
 
 impl<A> TaskManager<A>
@@ -218,6 +232,14 @@ where
     /// The `action_tx` channel is used to send actions back to the main loop
     /// when tasks complete.
     pub fn new(action_tx: mpsc::UnboundedSender<A>) -> Self {
+        Self::with_sender(TaskSender::Standalone(action_tx))
+    }
+
+    pub(crate) fn for_runtime(action_tx: RuntimeActionSender<A>) -> Self {
+        Self::with_sender(TaskSender::Runtime(action_tx))
+    }
+
+    fn with_sender(action_tx: TaskSender<A>) -> Self {
         Self {
             tasks: HashMap::new(),
             action_tx,
@@ -228,8 +250,6 @@ where
             queued_actions: Arc::new(Mutex::new(Vec::new())),
             #[cfg(feature = "debug")]
             effect_trace: None,
-            #[cfg(feature = "debug")]
-            trace_tx: None,
         }
     }
 
@@ -261,29 +281,17 @@ where
     }
 
     #[cfg(feature = "debug")]
-    pub(crate) fn set_trace_sender(
-        &mut self,
-        tx: mpsc::UnboundedSender<crate::runtime::RuntimeAction<A>>,
-    ) {
-        self.trace_tx = Some(tx);
-    }
-
-    #[cfg(feature = "debug")]
     pub(crate) fn set_effect_trace(&mut self, trace: Option<crate::observe::EffectTrace>) {
         self.effect_trace = trace;
     }
 
     #[cfg(feature = "debug")]
-    fn trace_task(&self, key: &TaskKey) -> Option<TaskDeliveryTrace<A>> {
+    fn trace_task(&self, key: &TaskKey) -> Option<crate::observe::TaskTrace> {
         let effect = self.effect_trace.as_ref()?;
-        let tx = self.trace_tx.as_ref()?.clone();
         let id = effect.observer.task_started(effect.id, key.name())?;
-        Some(TaskDeliveryTrace {
-            parent: crate::observe::TaskTrace {
-                id,
-                observer: effect.observer.clone(),
-            },
-            tx,
+        Some(crate::observe::TaskTrace {
+            id,
+            observer: effect.observer.clone(),
         })
     }
 
@@ -341,7 +349,7 @@ where
         self.cancel(&key);
 
         #[cfg(feature = "debug")]
-        let trace = self.trace_task(&key);
+        let parent = self.trace_task(&key);
         let delivery = self.pause_handle();
         #[cfg(test)]
         let before_delivery = self.before_delivery.clone();
@@ -354,7 +362,7 @@ where
             delivery.deliver(QueuedAction {
                 action,
                 #[cfg(feature = "debug")]
-                trace,
+                parent,
             });
         });
 
@@ -396,7 +404,7 @@ where
         self.cancel(&key);
 
         #[cfg(feature = "debug")]
-        let trace = self.trace_task(&key);
+        let parent = self.trace_task(&key);
         let delivery = self.pause_handle();
         #[cfg(test)]
         let before_delivery = self.before_delivery.clone();
@@ -410,7 +418,7 @@ where
             delivery.deliver(QueuedAction {
                 action,
                 #[cfg(feature = "debug")]
-                trace,
+                parent,
             });
         });
 

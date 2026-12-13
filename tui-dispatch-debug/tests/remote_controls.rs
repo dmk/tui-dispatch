@@ -107,7 +107,7 @@ impl DebugAdapter<State, Action> for Probe {
         &mut self,
         event: &EventKind,
         state: &State,
-        tx: &mpsc::UnboundedSender<Action>,
+        tx: &tui_dispatch_core::RuntimeActionSender<Action>,
     ) -> Option<bool> {
         DebugAdapter::handle_event(&mut self.layer, event, state, tx)
     }
@@ -120,7 +120,7 @@ impl DebugAdapter<State, Action> for Probe {
     fn control_notify(&self) -> Option<Arc<tokio::sync::Notify>> {
         DebugAdapter::<State, Action>::control_notify(&self.layer)
     }
-    fn process_controls(&mut self, tx: &mpsc::UnboundedSender<Action>) -> bool {
+    fn process_controls(&mut self, tx: &tui_dispatch_core::RuntimeActionSender<Action>) -> bool {
         DebugAdapter::<State, Action>::process_controls(&mut self.layer, tx)
     }
     fn processing_paused(&self) -> bool {

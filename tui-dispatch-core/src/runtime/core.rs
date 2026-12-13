@@ -137,7 +137,7 @@ pub trait DebugAdapter<S, A>: 'static {
         &mut self,
         event: &EventKind,
         state: &S,
-        action_tx: &mpsc::UnboundedSender<A>,
+        action_tx: &RuntimeActionSender<A>,
     ) -> Option<bool>;
 
     fn log_action(&mut self, action: &A);
@@ -149,7 +149,7 @@ pub trait DebugAdapter<S, A>: 'static {
     }
 
     /// Apply pending debugger requests at a dispatch boundary. Return true to redraw.
-    fn process_controls(&mut self, _action_tx: &mpsc::UnboundedSender<A>) -> bool {
+    fn process_controls(&mut self, _action_tx: &RuntimeActionSender<A>) -> bool {
         false
     }
 
@@ -231,55 +231,60 @@ pub(crate) struct RuntimeAction<A> {
     pub(crate) parent: Option<crate::observe::TaskTrace>,
 }
 
-pub(crate) struct RuntimeActionReceiver<A> {
-    plain: mpsc::UnboundedReceiver<A>,
-    #[cfg(all(feature = "debug", feature = "tasks"))]
-    traced: mpsc::UnboundedReceiver<RuntimeAction<A>>,
+/// Cloneable sender for the runtime's unbounded root action queue.
+///
+/// External actions and task completions enter the same FIFO. Clones become
+/// disconnected if the runtime is dropped or debugger restoration replaces
+/// the queue.
+#[derive(Debug)]
+pub struct RuntimeActionSender<A>(mpsc::UnboundedSender<RuntimeAction<A>>);
+
+impl<A> Clone for RuntimeActionSender<A> {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
 }
 
-impl<A> RuntimeActionReceiver<A> {
-    pub(crate) async fn recv(&mut self) -> Option<RuntimeAction<A>> {
-        #[cfg(all(feature = "debug", feature = "tasks"))]
-        tokio::select! {
-            Some(action) = self.traced.recv() => Some(action),
-            action = self.plain.recv() => action.map(Self::plain),
-        }
-        #[cfg(not(all(feature = "debug", feature = "tasks")))]
-        self.plain.recv().await.map(Self::plain)
-    }
-
-    fn plain(action: A) -> RuntimeAction<A> {
-        RuntimeAction {
+impl<A> RuntimeActionSender<A> {
+    /// Enqueue an action, returning it if the receiver has disconnected.
+    pub fn send(&self, action: A) -> Result<(), mpsc::error::SendError<A>> {
+        self.send_action(RuntimeAction {
             action,
             #[cfg(feature = "debug")]
             parent: None,
-        }
+        })
     }
 
-    #[cfg(feature = "testing-time")]
-    pub(crate) fn try_recv(&mut self) -> Result<RuntimeAction<A>, mpsc::error::TryRecvError> {
-        #[cfg(all(feature = "debug", feature = "tasks"))]
-        if let Ok(action) = self.traced.try_recv() {
-            return Ok(action);
-        }
-        self.plain.try_recv().map(Self::plain)
+    #[cfg(all(feature = "tasks", feature = "debug"))]
+    pub(crate) fn send_completion(&self, action: A, parent: Option<crate::observe::TaskTrace>) {
+        let _ = self.send_action(RuntimeAction { action, parent });
     }
 
-    #[cfg(feature = "testing-time")]
-    pub(crate) fn is_empty(&self) -> bool {
-        #[cfg(all(feature = "debug", feature = "tasks"))]
-        if !self.traced.is_empty() {
-            return false;
-        }
-        self.plain.is_empty()
+    fn send_action(&self, action: RuntimeAction<A>) -> Result<(), mpsc::error::SendError<A>> {
+        self.0
+            .send(action)
+            .map_err(|error| mpsc::error::SendError(error.0.action))
+    }
+
+    /// Check whether the receiver has disconnected.
+    pub fn is_closed(&self) -> bool {
+        self.0.is_closed()
+    }
+
+    /// Wait until the receiver disconnects.
+    pub async fn closed(&self) {
+        self.0.closed().await;
+    }
+
+    /// Check whether two senders feed the same runtime queue.
+    pub fn same_channel(&self, other: &Self) -> bool {
+        self.0.same_channel(&other.0)
     }
 }
 
 pub(crate) struct RuntimeShell<S, A: Action> {
-    pub(crate) action_tx: mpsc::UnboundedSender<A>,
-    pub(crate) action_rx: RuntimeActionReceiver<A>,
-    #[cfg(all(feature = "debug", feature = "tasks"))]
-    pub(crate) traced_tx: mpsc::UnboundedSender<RuntimeAction<A>>,
+    pub(crate) action_tx: RuntimeActionSender<A>,
+    pub(crate) action_rx: mpsc::UnboundedReceiver<RuntimeAction<A>>,
     pub(crate) poller_config: PollerConfig,
     event_source: Option<Box<EventSourceFactory>>,
     #[cfg(test)]
@@ -298,17 +303,9 @@ pub(crate) struct RuntimeShell<S, A: Action> {
 impl<S: 'static, A: Action> RuntimeShell<S, A> {
     pub(crate) fn new() -> Self {
         let (action_tx, action_rx) = mpsc::unbounded_channel();
-        #[cfg(all(feature = "debug", feature = "tasks"))]
-        let (traced_tx, traced_rx) = mpsc::unbounded_channel();
         Self {
-            action_tx,
-            action_rx: RuntimeActionReceiver {
-                plain: action_rx,
-                #[cfg(all(feature = "debug", feature = "tasks"))]
-                traced: traced_rx,
-            },
-            #[cfg(all(feature = "debug", feature = "tasks"))]
-            traced_tx,
+            action_tx: RuntimeActionSender(action_tx),
+            action_rx,
             poller_config: PollerConfig::default(),
             event_source: None,
             #[cfg(test)]
@@ -327,10 +324,6 @@ impl<S: 'static, A: Action> RuntimeShell<S, A> {
 
     pub(crate) fn enqueue(&self, action: A) {
         let _ = self.action_tx.send(action);
-    }
-
-    pub(crate) fn action_tx_clone(&self) -> mpsc::UnboundedSender<A> {
-        self.action_tx.clone()
     }
 
     pub(crate) fn render_ctx(&self) -> RenderContext {
@@ -617,12 +610,9 @@ where
         let (action_broadcast, _) = tokio::sync::broadcast::channel(64);
 
         #[cfg(feature = "tasks")]
-        #[allow(unused_mut)]
-        let mut tasks = TaskManager::new(shell.action_tx.clone());
-        #[cfg(all(feature = "debug", feature = "tasks"))]
-        tasks.set_trace_sender(shell.traced_tx.clone());
+        let tasks = TaskManager::for_runtime(shell.action_tx.clone());
         #[cfg(feature = "subscriptions")]
-        let subscriptions = Subscriptions::new(shell.action_tx.clone());
+        let subscriptions = Subscriptions::for_runtime(shell.action_tx.clone());
 
         Self {
             store,
@@ -702,8 +692,8 @@ where
     }
 
     /// Clone the action sender.
-    pub fn action_tx(&self) -> mpsc::UnboundedSender<A> {
-        self.shell.action_tx_clone()
+    pub fn action_tx(&self) -> RuntimeActionSender<A> {
+        self.shell.action_tx.clone()
     }
 
     /// Access the owned store, for observer installation or custom configuration.
@@ -791,22 +781,18 @@ where
                 // Disconnect all old producers, including completions racing with
                 // cancellation. New work belongs to the restored state's queue.
                 let (tx, rx) = mpsc::unbounded_channel();
-                self.shell.action_tx = tx;
-                self.shell.action_rx.plain = rx;
+                self.shell.action_tx = RuntimeActionSender(tx);
+                self.shell.action_rx = rx;
                 #[cfg(feature = "tasks")]
                 {
-                    self.tasks = TaskManager::new(self.shell.action_tx.clone());
-                    let (tx, rx) = mpsc::unbounded_channel();
-                    self.shell.traced_tx = tx.clone();
-                    self.shell.action_rx.traced = rx;
-                    self.tasks.set_trace_sender(tx);
+                    self.tasks = TaskManager::for_runtime(self.shell.action_tx.clone());
                     if let Some(debug) = &mut self.shell.debug {
                         debug.reset_task_manager(&self.tasks);
                     }
                 }
                 #[cfg(feature = "subscriptions")]
                 {
-                    self.subscriptions = Subscriptions::new(self.shell.action_tx.clone());
+                    self.subscriptions = Subscriptions::for_runtime(self.shell.action_tx.clone());
                     if let Some(debug) = &mut self.shell.debug {
                         debug.reset_subscriptions(&self.subscriptions);
                     }
@@ -821,10 +807,7 @@ where
     /// Number of root actions awaiting processing (excluding manager-local queues).
     #[cfg(feature = "debug")]
     pub fn pending_action_count(&self) -> usize {
-        let count = self.shell.action_rx.plain.len();
-        #[cfg(feature = "tasks")]
-        let count = count + self.shell.action_rx.traced.len();
-        count
+        self.shell.action_rx.len()
     }
 
     pub(crate) fn process_debug_controls(&mut self) {
@@ -1062,7 +1045,7 @@ where
 
 /// Context passed to effect handlers.
 pub struct EffectContext<'a, A: Action> {
-    action_tx: &'a mpsc::UnboundedSender<A>,
+    action_tx: &'a RuntimeActionSender<A>,
     #[cfg(feature = "tasks")]
     tasks: &'a mut TaskManager<A>,
     #[cfg(feature = "subscriptions")]
@@ -1076,7 +1059,7 @@ impl<'a, A: Action> EffectContext<'a, A> {
     }
 
     /// Access the action sender.
-    pub fn action_tx(&self) -> &mpsc::UnboundedSender<A> {
+    pub fn action_tx(&self) -> &RuntimeActionSender<A> {
         self.action_tx
     }
 

@@ -221,7 +221,8 @@ pub use store::{
 
 // Runtime exports
 pub use runtime::{
-    DispatchErrorPolicy, EffectContext, PollerConfig, RenderContext, Runtime, RuntimeStore,
+    DispatchErrorPolicy, EffectContext, PollerConfig, RenderContext, Runtime, RuntimeActionSender,
+    RuntimeStore,
 };
 
 // Resource exports
@@ -281,7 +282,8 @@ pub mod prelude {
 
     // Runtime helpers
     pub use crate::runtime::{
-        DispatchErrorPolicy, EffectContext, PollerConfig, RenderContext, Runtime, RuntimeStore,
+        DispatchErrorPolicy, EffectContext, PollerConfig, RenderContext, Runtime,
+        RuntimeActionSender, RuntimeStore,
     };
     #[cfg(feature = "subscriptions")]
     pub use crate::subscriptions::{

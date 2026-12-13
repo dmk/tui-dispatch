@@ -136,7 +136,7 @@ where
     }
 
     /// Clone the action sender.
-    pub fn action_tx(&self) -> tokio::sync::mpsc::UnboundedSender<A> {
+    pub fn action_tx(&self) -> tui_dispatch_core::RuntimeActionSender<A> {
         self.runtime.action_tx()
     }
 

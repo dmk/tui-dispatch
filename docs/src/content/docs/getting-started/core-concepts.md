@@ -107,6 +107,16 @@ runtime.run(terminal, render, is_quit).await?;
 
 `run_with_hooks(...)` is the post-render integration seam wrappers consume when they need to touch the bus after each frame. `ComponentHost` users normally get this through `RuntimeHostExt::with_component_host(...)`.
 
+External sends, routed actions, effect emissions, task completions, and
+subscriptions share a FIFO once they enter the runtime queue. Debugger tracing
+preserves that order, and a debugger step consumes its next root action. A quit
+action takes its place in the queue and stops the loop when dequeued.
+
+`Runtime::action_tx()` returns a cloneable `RuntimeActionSender<A>` with a
+synchronous `send(action)`. Use that type for explicit sender annotations and
+custom `DebugAdapter` signatures. After debugger state restoration, get a fresh
+sender for the new queue.
+
 Apps can skip the runtime helpers entirely and drive `Store` from a custom loop — Layer 0 stays fully usable on its own.
 
 ### Effect

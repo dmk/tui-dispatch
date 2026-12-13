@@ -42,7 +42,7 @@ impl DebugAdapter<State, Msg> for Stepper {
         &mut self,
         _: &EventKind,
         _: &State,
-        _: &tokio::sync::mpsc::UnboundedSender<Msg>,
+        _: &tui_dispatch_core::RuntimeActionSender<Msg>,
     ) -> Option<bool> {
         None
     }

@@ -80,7 +80,7 @@ where
         &mut self,
         event: &EventKind,
         state: &S,
-        tx: &tokio::sync::mpsc::UnboundedSender<A>,
+        tx: &tui_dispatch_core::RuntimeActionSender<A>,
     ) -> Option<bool> {
         <DebugLayer<A> as DebugAdapter<S, A>>::handle_event(&mut self.layer, event, state, tx)
     }
@@ -93,7 +93,7 @@ where
     fn control_notify(&self) -> Option<Arc<Notify>> {
         Some(self.shared.notify.clone())
     }
-    fn process_controls(&mut self, tx: &tokio::sync::mpsc::UnboundedSender<A>) -> bool {
+    fn process_controls(&mut self, tx: &tui_dispatch_core::RuntimeActionSender<A>) -> bool {
         let _ = tx;
         self.layer.processing_control_redraw()
     }

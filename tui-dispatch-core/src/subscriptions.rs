@@ -33,7 +33,47 @@ use tokio::sync::{mpsc, watch};
 use tokio::task::JoinHandle;
 use tokio_stream::{Stream, StreamExt};
 
-use crate::{Action, ActionSender};
+use crate::action_channel::ActionPermit;
+use crate::{Action, ActionSender, RuntimeActionSender};
+
+#[derive(Clone)]
+enum SubscriptionSender<A> {
+    Channel(ActionSender<A>),
+    Runtime(RuntimeActionSender<A>),
+}
+
+impl<A> SubscriptionSender<A> {
+    fn unbounded_permit(&self) -> Option<Result<ActionPermit<'_, A>, ()>> {
+        match self {
+            Self::Channel(ActionSender::Bounded(_)) => None,
+            Self::Channel(ActionSender::Unbounded(tx)) => Some(
+                (!tx.is_closed())
+                    .then_some(ActionPermit::Unbounded(tx))
+                    .ok_or(()),
+            ),
+            Self::Runtime(tx) => Some(
+                (!tx.is_closed())
+                    .then_some(ActionPermit::Runtime(tx))
+                    .ok_or(()),
+            ),
+        }
+    }
+
+    async fn reserve(&self) -> Result<ActionPermit<'_, A>, ()> {
+        match self {
+            Self::Channel(tx) => tx.reserve().await,
+            Self::Runtime(tx) if !tx.is_closed() => Ok(ActionPermit::Runtime(tx)),
+            Self::Runtime(_) => Err(()),
+        }
+    }
+
+    async fn closed(&self) {
+        match self {
+            Self::Channel(tx) => tx.closed().await,
+            Self::Runtime(tx) => tx.closed().await,
+        }
+    }
+}
 
 /// Behavior when subscription delivery is paused.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -72,20 +112,23 @@ impl BatchConfig {
 // boundary even on a multi-thread runtime. Never hold that lock across an await
 // or user code. Watching changes also releases blocked Drop sends on pause.
 async fn deliver<A>(
-    tx: &ActionSender<A>,
+    tx: &SubscriptionSender<A>,
     paused: &mut watch::Receiver<bool>,
     policy: PausePolicy,
     action: A,
 ) -> bool {
     // Keep legacy unbounded forwarding allocation-free. This read lock makes
     // the pause check and enqueue atomic with respect to pause().
-    if let ActionSender::Unbounded(sender) = tx {
+    if let Some(permit) = tx.unbounded_permit() {
+        let Ok(permit) = permit else {
+            return false;
+        };
         let guard = paused.borrow();
         if !*guard {
-            return sender.send(action).is_ok();
+            return permit.send(action);
         }
         if policy == PausePolicy::Drop {
-            return !sender.is_closed();
+            return true;
         }
     }
     loop {
@@ -103,16 +146,18 @@ async fn deliver<A>(
                 let Ok(permit) = permit else { return false; };
                 let guard = paused.borrow();
                 if !*guard {
-                    permit.send(action);
-                    return true;
+                    return permit.send(action);
                 }
             }
         }
     }
 }
 
-async fn forward_stream<S, A>(stream: S, tx: ActionSender<A>, mut paused: watch::Receiver<bool>)
-where
+async fn forward_stream<S, A>(
+    stream: S,
+    tx: SubscriptionSender<A>,
+    mut paused: watch::Receiver<bool>,
+) where
     S: Stream<Item = A>,
 {
     tokio::pin!(stream);
@@ -130,7 +175,7 @@ where
 
 async fn forward_batched<S, A, F>(
     stream: S,
-    tx: ActionSender<A>,
+    tx: SubscriptionSender<A>,
     mut paused: watch::Receiver<bool>,
     batch: BatchConfig,
     policy: PausePolicy,
@@ -281,7 +326,7 @@ impl SubPauseHandle {
 pub struct Subscriptions<A> {
     pub(crate) spawner: crate::work::WorkSpawner,
     handles: HashMap<SubKey, JoinHandle<()>>,
-    action_tx: ActionSender<A>,
+    action_tx: SubscriptionSender<A>,
     /// Synchronizes pause boundaries with delivery and wakes buffered streams.
     paused: watch::Sender<bool>,
 }
@@ -300,6 +345,14 @@ where
     /// Create a manager with bounded or unbounded action delivery.
     /// Bounded channels stop polling sources while delivery waits for capacity.
     pub fn with_channel(action_tx: ActionSender<A>) -> Self {
+        Self::with_sender(SubscriptionSender::Channel(action_tx))
+    }
+
+    pub(crate) fn for_runtime(action_tx: RuntimeActionSender<A>) -> Self {
+        Self::with_sender(SubscriptionSender::Runtime(action_tx))
+    }
+
+    fn with_sender(action_tx: SubscriptionSender<A>) -> Self {
         Self {
             handles: HashMap::new(),
             action_tx,

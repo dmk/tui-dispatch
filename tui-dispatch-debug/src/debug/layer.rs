@@ -718,7 +718,7 @@ impl<A: Action> DebugLayer<A> {
 
     pub(super) fn process_remote_controls(
         &mut self,
-        action_tx: &tokio::sync::mpsc::UnboundedSender<A>,
+        action_tx: &tui_dispatch_core::RuntimeActionSender<A>,
     ) -> bool {
         let Some(paused) = self.remote.as_mut().and_then(|remote| remote.pending()) else {
             return false;
@@ -2146,22 +2146,16 @@ impl<A: Action> DebugLayer<A> {
 
     fn toggle(&mut self) -> Option<DebugSideEffect<A>> {
         if self.freeze.enabled {
-            // Disable: resume tasks/subs
+            let queued = self.freeze.take_queued();
+            #[cfg(feature = "tasks")]
+            let queued = match &self.task_handle {
+                Some(handle) => handle.resume_with_actions(queued),
+                None => queued,
+            };
             #[cfg(feature = "subscriptions")]
             if let Some(ref handle) = self.sub_handle {
                 handle.resume();
             }
-
-            #[cfg(feature = "tasks")]
-            let task_queued = if let Some(ref handle) = self.task_handle {
-                handle.resume_preserving_trace()
-            } else {
-                vec![]
-            };
-            #[cfg(not(feature = "tasks"))]
-            let task_queued: Vec<A> = vec![];
-
-            let queued = self.freeze.take_queued();
             self.freeze.disable();
             self.state_snapshot = None;
             self.state_tree_nodes.clear();
@@ -2172,14 +2166,10 @@ impl<A: Action> DebugLayer<A> {
             self.table_scroll.reset();
             self.detail_scroll.reset();
 
-            // Combine queued actions from freeze and task manager
-            let mut all_queued = queued;
-            all_queued.extend(task_queued);
-
-            if all_queued.is_empty() {
+            if queued.is_empty() {
                 None
             } else {
-                Some(DebugSideEffect::ProcessQueuedActions(all_queued))
+                Some(DebugSideEffect::ProcessQueuedActions(queued))
             }
         } else {
             // Enable: pause tasks/subs

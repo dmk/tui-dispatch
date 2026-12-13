@@ -85,17 +85,18 @@ impl<A> ActionSender<A> {
 pub(crate) enum ActionPermit<'a, A> {
     Bounded(mpsc::Permit<'a, A>),
     Unbounded(&'a mpsc::UnboundedSender<A>),
+    Runtime(&'a crate::RuntimeActionSender<A>),
 }
 
 impl<A> ActionPermit<'_, A> {
-    pub(crate) fn send(self, action: A) {
+    pub(crate) fn send(self, action: A) -> bool {
         match self {
             Self::Bounded(permit) => {
                 permit.send(action);
+                true
             }
-            Self::Unbounded(tx) => {
-                let _ = tx.send(action);
-            }
+            Self::Unbounded(tx) => tx.send(action).is_ok(),
+            Self::Runtime(tx) => tx.send(action).is_ok(),
         }
     }
 }

@@ -1,0 +1,110 @@
+before sha256=dbd8d10a01d2551393c1524d78269d95098a09f75e9618e95615cde8602a837a
+after sha256=f5ae92db08181e0050bb4db005459d5817ff87173a7058c421bbd2ffe1a8409a
+
+pair=1 revision=before
+debug=true testing-time=false mixed=true; one warmup + 99 samples; setup outside timer
+inflight=32: ns/chain median=445.31 min=420.56 max=597.66
+inflight=256: ns/chain median=496.91 min=462.08 max=550.29
+inflight=1024: ns/chain median=615.48 min=592.37 max=641.56
+
+pair=1 revision=after
+debug=true testing-time=false mixed=true; one warmup + 99 samples; setup outside timer
+inflight=32: ns/chain median=407.53 min=381.50 max=497.41
+inflight=256: ns/chain median=472.17 min=428.06 max=501.30
+inflight=1024: ns/chain median=590.45 min=574.75 max=608.03
+
+pair=2 revision=after
+debug=true testing-time=false mixed=true; one warmup + 99 samples; setup outside timer
+inflight=32: ns/chain median=423.19 min=394.53 max=563.78
+inflight=256: ns/chain median=455.24 min=418.46 max=481.12
+inflight=1024: ns/chain median=580.00 min=558.55 max=668.13
+
+pair=2 revision=before
+debug=true testing-time=false mixed=true; one warmup + 99 samples; setup outside timer
+inflight=32: ns/chain median=432.31 min=402.34 max=602.88
+inflight=256: ns/chain median=503.42 min=451.34 max=565.43
+inflight=1024: ns/chain median=618.08 min=598.92 max=637.41
+
+pair=3 revision=before
+debug=true testing-time=false mixed=true; one warmup + 99 samples; setup outside timer
+inflight=32: ns/chain median=537.75 min=509.12 max=639.31
+inflight=256: ns/chain median=538.25 min=510.25 max=584.47
+inflight=1024: ns/chain median=594.81 min=572.75 max=637.17
+
+pair=3 revision=after
+debug=true testing-time=false mixed=true; one warmup + 99 samples; setup outside timer
+inflight=32: ns/chain median=395.84 min=376.28 max=520.84
+inflight=256: ns/chain median=465.98 min=425.13 max=498.54
+inflight=1024: ns/chain median=577.72 min=562.79 max=602.01
+
+pair=4 revision=after
+debug=true testing-time=false mixed=true; one warmup + 99 samples; setup outside timer
+inflight=32: ns/chain median=430.97 min=403.62 max=578.12
+inflight=256: ns/chain median=471.68 min=430.34 max=499.19
+inflight=1024: ns/chain median=581.83 min=560.91 max=601.73
+
+pair=4 revision=before
+debug=true testing-time=false mixed=true; one warmup + 99 samples; setup outside timer
+inflight=32: ns/chain median=470.06 min=437.50 max=609.38
+inflight=256: ns/chain median=506.51 min=460.94 max=529.30
+inflight=1024: ns/chain median=621.05 min=602.46 max=643.15
+
+pair=5 revision=before
+debug=true testing-time=false mixed=true; one warmup + 99 samples; setup outside timer
+inflight=32: ns/chain median=434.91 min=404.94 max=486.97
+inflight=256: ns/chain median=497.56 min=452.96 max=565.92
+inflight=1024: ns/chain median=608.93 min=585.29 max=629.44
+
+pair=5 revision=after
+debug=true testing-time=false mixed=true; one warmup + 99 samples; setup outside timer
+inflight=32: ns/chain median=433.59 min=410.16 max=552.09
+inflight=256: ns/chain median=462.24 min=425.29 max=495.12
+inflight=1024: ns/chain median=582.56 min=558.72 max=603.84
+
+pair=6 revision=after
+debug=true testing-time=false mixed=true; one warmup + 99 samples; setup outside timer
+inflight=32: ns/chain median=441.41 min=414.06 max=638.03
+inflight=256: ns/chain median=479.49 min=432.62 max=521.16
+inflight=1024: ns/chain median=586.59 min=564.74 max=620.73
+
+pair=6 revision=before
+debug=true testing-time=false mixed=true; one warmup + 99 samples; setup outside timer
+inflight=32: ns/chain median=462.25 min=437.50 max=725.25
+inflight=256: ns/chain median=492.19 min=449.71 max=533.04
+inflight=1024: ns/chain median=613.00 min=592.41 max=656.09
+
+pair=7 revision=before
+debug=true testing-time=false mixed=true; one warmup + 99 samples; setup outside timer
+inflight=32: ns/chain median=434.91 min=411.47 max=519.53
+inflight=256: ns/chain median=500.98 min=455.73 max=547.20
+inflight=1024: ns/chain median=610.19 min=592.57 max=635.86
+
+pair=7 revision=after
+debug=true testing-time=false mixed=true; one warmup + 99 samples; setup outside timer
+inflight=32: ns/chain median=401.03 min=375.00 max=566.41
+inflight=256: ns/chain median=471.84 min=435.87 max=507.16
+inflight=1024: ns/chain median=582.60 min=568.16 max=602.78
+
+pair=8 revision=after
+debug=true testing-time=false mixed=true; one warmup + 99 samples; setup outside timer
+inflight=32: ns/chain median=411.44 min=377.62 max=666.69
+inflight=256: ns/chain median=481.93 min=442.54 max=511.88
+inflight=1024: ns/chain median=586.30 min=570.64 max=607.30
+
+pair=8 revision=before
+debug=true testing-time=false mixed=true; one warmup + 99 samples; setup outside timer
+inflight=32: ns/chain median=472.66 min=447.91 max=576.81
+inflight=256: ns/chain median=495.61 min=454.10 max=549.80
+inflight=1024: ns/chain median=616.74 min=599.45 max=633.10
+
+pair=9 revision=before
+debug=true testing-time=false mixed=true; one warmup + 99 samples; setup outside timer
+inflight=32: ns/chain median=432.31 min=410.16 max=516.94
+inflight=256: ns/chain median=499.35 min=456.54 max=535.48
+inflight=1024: ns/chain median=618.12 min=592.24 max=688.68
+
+pair=9 revision=after
+debug=true testing-time=false mixed=true; one warmup + 99 samples; setup outside timer
+inflight=32: ns/chain median=391.94 min=367.19 max=677.09
+inflight=256: ns/chain median=464.68 min=415.85 max=497.40
+inflight=1024: ns/chain median=574.91 min=560.22 max=596.64

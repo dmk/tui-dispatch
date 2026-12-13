@@ -25,7 +25,6 @@ use std::time::Duration;
 use ratatui::backend::TestBackend;
 use ratatui::layout::Rect;
 use ratatui::{Frame, Terminal};
-use tokio::sync::mpsc;
 
 use tui_dispatch_core::runtime::DebugAdapter;
 use tui_dispatch_core::{
@@ -145,7 +144,7 @@ impl DebugAdapter<TestState, TestAction> for MockDebug {
         &mut self,
         _event: &EventKind,
         _state: &TestState,
-        _action_tx: &mpsc::UnboundedSender<TestAction>,
+        _action_tx: &tui_dispatch_core::RuntimeActionSender<TestAction>,
     ) -> Option<bool> {
         self.calls.lock().unwrap().handled_events += 1;
         self.intercept_with
@@ -196,7 +195,7 @@ impl DebugAdapter<TestState, TestAction> for MinimalDebug {
         &mut self,
         _event: &EventKind,
         _state: &TestState,
-        _action_tx: &mpsc::UnboundedSender<TestAction>,
+        _action_tx: &tui_dispatch_core::RuntimeActionSender<TestAction>,
     ) -> Option<bool> {
         None
     }

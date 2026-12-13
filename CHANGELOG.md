@@ -6,12 +6,15 @@
 
 - `RenderContext`, `EventKind`, `DispatchError`, `RouteTarget`, `DispatchErrorPolicy`, and `ReducerResult` are now non-exhaustive. Downstream enum matches must include a wildcard arm, and `RenderContext` must be built with `RenderContext::new(...)` or `Default`.
 
+- Runtime action senders now use `RuntimeActionSender<A>`. Update explicit sender types and custom `DebugAdapter` method signatures. Inferred sender types and synchronous `send(action)` calls keep working.
+
 ### Deprecated
 
 - `ReducerResult::changed_with(...)` and `ReducerResult::changed_with_many(...)`; use the chainable `changed().with(...)` and `effects(...).mark_changed()` forms instead.
 
 ### Fixed
 
+- Tracing preserves FIFO dispatch order across external actions and task completions, including while stepping through a paused queue.
 - Derive macros now resolve renamed dependencies and support facade-free use: all five derives work with `tui-dispatch-core`, while direct `tui-dispatch-debug` users retain the full `DebugState` API.
 - Replay schema generation now uses explicit `#[action(awaitable)]` variant metadata instead of treating every action name containing `Did` as awaitable.
 
