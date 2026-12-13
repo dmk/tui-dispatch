@@ -1,0 +1,24 @@
+pair=1 side=before executable=/tmp/p12-core-before-out
+debug_feature=false
+plain: median=0.92 min=0.83 max=2.07 ns/dispatch
+middleware: median=20.85 min=20.70 max=24.73 ns/dispatch
+pair=1 side=after executable=/tmp/p12-core-after-out
+debug_feature=false
+plain: median=1.04 min=0.92 max=2.87 ns/dispatch
+middleware: median=20.71 min=19.35 max=24.59 ns/dispatch
+pair=2 side=after executable=/tmp/p12-core-after-out
+debug_feature=false
+plain: median=0.92 min=0.92 max=0.94 ns/dispatch
+middleware: median=20.75 min=20.65 max=20.99 ns/dispatch
+pair=2 side=before executable=/tmp/p12-core-before-out
+debug_feature=false
+plain: median=0.93 min=0.93 max=0.95 ns/dispatch
+middleware: median=19.70 min=19.30 max=20.52 ns/dispatch
+pair=3 side=before executable=/tmp/p12-core-before-out
+debug_feature=false
+plain: median=0.92 min=0.91 max=0.93 ns/dispatch
+middleware: median=22.40 min=20.72 max=24.31 ns/dispatch
+pair=3 side=after executable=/tmp/p12-core-after-out
+debug_feature=false
+plain: median=0.93 min=0.92 max=0.94 ns/dispatch
+middleware: median=19.44 min=19.26 max=19.58 ns/dispatch

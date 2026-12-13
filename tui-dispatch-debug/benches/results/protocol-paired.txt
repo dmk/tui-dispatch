@@ -1,0 +1,360 @@
+case=0,64,disabled features=default repeat=1 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=4.39 min=3.58 max=16.11
+case=0,64,disabled features=default repeat=1 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=4.23 min=2.60 max=14.81
+case=0,64,disabled features=default repeat=2 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=3.74 min=3.09 max=4.39
+case=0,64,disabled features=default repeat=2 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=6.02 min=3.75 max=16.28
+case=0,64,disabled features=default repeat=3 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=3.91 min=3.58 max=15.14
+case=0,64,disabled features=default repeat=3 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=6.18 min=4.39 max=14.32
+case=0,64,disabled features=default repeat=4 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=7.32 min=3.74 max=13.18
+case=0,64,disabled features=default repeat=4 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=7.32 min=3.74 max=15.14
+case=0,64,disabled features=default repeat=5 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=9.28 min=7.16 max=20.67
+case=0,64,disabled features=default repeat=5 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=5.05 min=3.09 max=14.98
+case=0,64,no-server features=default repeat=1 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=195.64 min=188.31 max=628.09
+case=0,64,no-server features=default repeat=1 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=481.93 min=228.84 max=631.18
+case=0,64,no-server features=default repeat=2 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=421.06 min=253.74 max=595.05
+case=0,64,no-server features=default repeat=2 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=260.58 min=209.15 max=591.14
+case=0,64,no-server features=default repeat=3 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=214.19 min=163.09 max=562.99
+case=0,64,no-server features=default repeat=3 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=402.34 min=205.40 max=523.76
+case=0,64,no-server features=default repeat=4 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=495.28 min=344.57 max=636.39
+case=0,64,no-server features=default repeat=4 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=419.43 min=206.21 max=580.24
+case=0,64,no-server features=default repeat=5 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=521.97 min=190.92 max=588.54
+case=0,64,no-server features=default repeat=5 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=502.93 min=184.57 max=562.17
+case=4096,64,disabled features=default repeat=1 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=73.41 min=25.88 max=181.15
+case=4096,64,disabled features=default repeat=1 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=95.05 min=23.76 max=159.67
+case=4096,64,disabled features=default repeat=2 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=125.65 min=61.04 max=139.16
+case=4096,64,disabled features=default repeat=2 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=83.50 min=53.22 max=124.35
+case=4096,64,disabled features=default repeat=3 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=111.65 min=60.87 max=132.65
+case=4096,64,disabled features=default repeat=3 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=57.95 min=28.48 max=109.38
+case=4096,64,disabled features=default repeat=4 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=36.30 min=30.92 max=172.36
+case=4096,64,disabled features=default repeat=4 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=112.63 min=24.41 max=178.22
+case=4096,64,disabled features=default repeat=5 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=72.10 min=19.70 max=170.25
+case=4096,64,disabled features=default repeat=5 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=84.63 min=20.34 max=144.53
+case=4096,64,no-server features=default repeat=1 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=914.55 min=347.33 max=973.31
+case=4096,64,no-server features=default repeat=1 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=687.34 min=548.83 max=828.78
+case=4096,64,no-server features=default repeat=2 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=584.80 min=398.44 max=755.04
+case=4096,64,no-server features=default repeat=2 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=579.43 min=328.94 max=838.05
+case=4096,64,no-server features=default repeat=3 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=777.51 min=363.61 max=887.21
+case=4096,64,no-server features=default repeat=3 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=703.61 min=409.02 max=913.90
+case=4096,64,no-server features=default repeat=4 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=861.66 min=475.91 max=1015.46
+case=4096,64,no-server features=default repeat=4 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=523.44 min=419.27 max=660.48
+case=4096,64,no-server features=default repeat=5 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=819.82 min=497.39 max=955.57
+case=4096,64,no-server features=default repeat=5 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=824.54 min=309.08 max=945.80
+case=65536,64,disabled features=default repeat=1 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=127.44 min=88.38 max=234.05
+case=65536,64,disabled features=default repeat=1 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=140.62 min=87.56 max=232.26
+case=65536,64,disabled features=default repeat=2 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=128.58 min=69.34 max=211.59
+case=65536,64,disabled features=default repeat=2 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=143.88 min=111.98 max=258.14
+case=65536,64,disabled features=default repeat=3 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=107.26 min=79.75 max=243.81
+case=65536,64,disabled features=default repeat=3 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=190.75 min=68.85 max=237.14
+case=65536,64,disabled features=default repeat=4 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=166.83 min=66.73 max=215.98
+case=65536,64,disabled features=default repeat=4 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=175.13 min=61.20 max=224.29
+case=65536,64,disabled features=default repeat=5 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=169.59 min=58.92 max=222.66
+case=65536,64,disabled features=default repeat=5 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=200.03 min=51.92 max=233.56
+case=65536,64,no-server features=default repeat=1 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=3524.25 min=2970.38 max=4219.40
+case=65536,64,no-server features=default repeat=1 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=2654.13 min=2445.64 max=3773.27
+case=65536,64,no-server features=default repeat=2 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=2934.41 min=2054.36 max=3799.64
+case=65536,64,no-server features=default repeat=2 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=2455.57 min=1566.08 max=2649.90
+case=65536,64,no-server features=default repeat=3 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=2094.56 min=1579.92 max=8038.25
+case=65536,64,no-server features=default repeat=3 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=2455.24 min=1984.70 max=2779.13
+case=65536,64,no-server features=default repeat=4 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=2900.06 min=2072.43 max=3126.79
+case=65536,64,no-server features=default repeat=4 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=2235.35 min=1618.49 max=2732.91
+case=65536,64,no-server features=default repeat=5 revision=before executable=/tmp/td-point11-before-default
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=2839.68 min=1663.90 max=3243.16
+case=65536,64,no-server features=default repeat=5 revision=after executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=2871.42 min=2257.16 max=3532.23
+case=0,64,disabled features=all repeat=1 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=9.60 min=3.91 max=15.62
+case=0,64,disabled features=all repeat=1 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=14.00 min=8.62 max=23.11
+case=0,64,disabled features=all repeat=2 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=6.02 min=3.09 max=21.64
+case=0,64,disabled features=all repeat=2 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=7.49 min=3.74 max=56.80
+case=0,64,disabled features=all repeat=3 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=5.21 min=4.39 max=9.44
+case=0,64,disabled features=all repeat=3 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=4.39 min=4.07 max=21.16
+case=0,64,disabled features=all repeat=4 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=14.32 min=3.58 max=22.79
+case=0,64,disabled features=all repeat=4 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=14.49 min=4.23 max=22.46
+case=0,64,disabled features=all repeat=5 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=7.81 min=5.05 max=14.98
+case=0,64,disabled features=all repeat=5 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=4.56 min=4.07 max=21.97
+case=0,64,no-server features=all repeat=1 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=473.47 min=256.02 max=539.06
+case=0,64,no-server features=all repeat=1 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=275.23 min=253.91 max=525.71
+case=0,64,no-server features=all repeat=2 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=524.58 min=224.77 max=613.28
+case=0,64,no-server features=all repeat=2 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=375.49 min=182.78 max=485.03
+case=0,64,no-server features=all repeat=3 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=311.85 min=280.11 max=479.66
+case=0,64,no-server features=all repeat=3 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=278.65 min=244.79 max=324.05
+case=0,64,no-server features=all repeat=4 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=220.38 min=182.46 max=245.12
+case=0,64,no-server features=all repeat=4 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=244.30 min=206.05 max=461.43
+case=0,64,no-server features=all repeat=5 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=282.88 min=197.92 max=412.60
+case=0,64,no-server features=all repeat=5 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=335.77 min=163.57 max=502.77
+case=4096,64,disabled features=all repeat=1 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=54.36 min=19.53 max=107.42
+case=4096,64,disabled features=all repeat=1 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=29.79 min=25.23 max=152.67
+case=4096,64,disabled features=all repeat=2 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=25.23 min=23.60 max=45.90
+case=4096,64,disabled features=all repeat=2 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=90.82 min=20.18 max=124.02
+case=4096,64,disabled features=all repeat=3 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=89.68 min=52.25 max=109.38
+case=4096,64,disabled features=all repeat=3 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=61.36 min=29.79 max=157.88
+case=4096,64,disabled features=all repeat=4 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=66.24 min=47.53 max=100.91
+case=4096,64,disabled features=all repeat=4 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=30.44 min=28.32 max=93.75
+case=4096,64,disabled features=all repeat=5 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=90.50 min=30.27 max=151.53
+case=4096,64,disabled features=all repeat=5 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=108.40 min=24.25 max=153.97
+case=4096,64,no-server features=all repeat=1 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=811.85 min=356.45 max=972.17
+case=4096,64,no-server features=all repeat=1 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=804.04 min=404.62 max=939.29
+case=4096,64,no-server features=all repeat=2 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=861.49 min=537.76 max=953.94
+case=4096,64,no-server features=all repeat=2 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=914.88 min=766.27 max=1106.93
+case=4096,64,no-server features=all repeat=3 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=809.41 min=342.12 max=1210.61
+case=4096,64,no-server features=all repeat=3 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=907.71 min=652.34 max=1044.43
+case=4096,64,no-server features=all repeat=4 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=796.39 min=336.26 max=1031.57
+case=4096,64,no-server features=all repeat=4 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=853.84 min=386.72 max=1236.00
+case=4096,64,no-server features=all repeat=5 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=868.16 min=350.42 max=1029.95
+case=4096,64,no-server features=all repeat=5 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=935.55 min=870.77 max=1218.91
+case=65536,64,disabled features=all repeat=1 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=131.02 min=60.06 max=158.04
+case=65536,64,disabled features=all repeat=1 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=178.39 min=92.29 max=216.31
+case=65536,64,disabled features=all repeat=2 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=192.71 min=128.58 max=214.19
+case=65536,64,disabled features=all repeat=2 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=107.75 min=81.22 max=153.48
+case=65536,64,disabled features=all repeat=3 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=99.77 min=72.59 max=219.56
+case=65536,64,disabled features=all repeat=3 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=100.75 min=60.55 max=216.14
+case=65536,64,disabled features=all repeat=4 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=145.83 min=62.34 max=221.52
+case=65536,64,disabled features=all repeat=4 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=211.10 min=57.29 max=229.00
+case=65536,64,disabled features=all repeat=5 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=104.00 min=57.13 max=188.15
+case=65536,64,disabled features=all repeat=5 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=138.84 min=57.29 max=200.68
+case=65536,64,no-server features=all repeat=1 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=2607.26 min=2028.48 max=7690.59
+case=65536,64,no-server features=all repeat=1 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=2275.23 min=1387.37 max=2695.64
+case=65536,64,no-server features=all repeat=2 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=2564.45 min=2074.38 max=3915.04
+case=65536,64,no-server features=all repeat=2 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=2521.32 min=2146.16 max=3203.61
+case=65536,64,no-server features=all repeat=3 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=2930.83 min=2411.79 max=3239.26
+case=65536,64,no-server features=all repeat=3 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=3414.88 min=2311.36 max=3999.18
+case=65536,64,no-server features=all repeat=4 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=3116.86 min=1534.83 max=3595.54
+case=65536,64,no-server features=all repeat=4 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=3368.49 min=2024.09 max=4385.42
+case=65536,64,no-server features=all repeat=5 revision=before executable=/tmp/td-point11-before-all
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=2154.62 min=1955.89 max=2642.25
+case=65536,64,no-server features=all repeat=5 revision=after executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=2050.13 min=1457.68 max=3556.15

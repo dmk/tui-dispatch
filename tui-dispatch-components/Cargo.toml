@@ -28,3 +28,7 @@ tinycrossterm = "0.1.0"
 tokio = { version = "1", default-features = false, features = ["sync", "macros", "io-util", "rt", "time"] }
 
 [dev-dependencies]
+
+[[bench]]
+name = "command_palette"
+harness = false

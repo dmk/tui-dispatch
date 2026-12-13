@@ -1,0 +1,684 @@
+case=0,64,disabled features=default repeat=1 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=4.88 min=4.07 max=16.28
+case=0,64,disabled features=default repeat=2 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=7.16 min=3.74 max=15.79
+case=0,64,disabled features=default repeat=3 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=4.23 min=2.77 max=21.32
+case=0,64,no-server features=default repeat=1 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=535.80 min=161.30 max=677.73
+case=0,64,no-server features=default repeat=2 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=551.76 min=162.93 max=639.32
+case=0,64,no-server features=default repeat=3 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=518.88 min=163.57 max=606.61
+case=0,64,reader features=default repeat=1 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=reader: dispatch_ns median=532.39 min=226.56 max=818.36
+  snapshot_us p50=138.42 p95=185.92 p99=212.79 bytes=12910
+  incremental=unchanged us p50=17.12 p95=23.79 p99=31.29 bytes=210..210
+  incremental=one-new us p50=16.33 p95=28.21 p99=42.75 bytes=410..410
+  incremental=gap us p50=94.33 p95=129.25 p99=136.29 bytes=13106..13106
+  incremental=reconnect us p50=21.38 p95=30.83 p99=46.88 bytes=210..210
+case=0,64,reader features=default repeat=2 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=reader: dispatch_ns median=299.64 min=227.54 max=539.06
+  snapshot_us p50=90.21 p95=174.21 p99=216.50 bytes=12910
+  incremental=unchanged us p50=11.58 p95=26.75 p99=54.21 bytes=210..210
+  incremental=one-new us p50=10.83 p95=16.50 p99=21.88 bytes=410..410
+  incremental=gap us p50=83.04 p95=100.92 p99=113.88 bytes=13106..13106
+  incremental=reconnect us p50=18.92 p95=70.12 p99=86.33 bytes=210..210
+case=0,64,reader features=default repeat=3 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=reader: dispatch_ns median=230.96 min=191.41 max=750.32
+  snapshot_us p50=78.96 p95=201.62 p99=280.46 bytes=12910
+  incremental=unchanged us p50=16.88 p95=34.92 p99=54.33 bytes=210..210
+  incremental=one-new us p50=10.92 p95=28.21 p99=38.17 bytes=410..410
+  incremental=gap us p50=87.04 p95=203.67 p99=245.29 bytes=13106..13106
+  incremental=reconnect us p50=20.79 p95=48.88 p99=84.96 bytes=210..210
+case=0,64,slow features=default repeat=1 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=slow: dispatch_ns median=389.32 min=182.78 max=512.70
+  snapshot_us p50=74.33 p95=92.92 p99=158.46 bytes=12910
+  incremental=unchanged us p50=10.83 p95=15.04 p99=22.50 bytes=210..210
+  incremental=one-new us p50=11.54 p95=12.42 p99=14.92 bytes=410..410
+  incremental=gap us p50=84.92 p95=105.25 p99=192.00 bytes=13106..13106
+  incremental=reconnect us p50=21.00 p95=30.50 p99=36.46 bytes=210..210
+case=0,64,slow features=default repeat=2 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=slow: dispatch_ns median=218.91 min=188.32 max=355.47
+  snapshot_us p50=81.04 p95=100.96 p99=220.21 bytes=12910
+  incremental=unchanged us p50=11.00 p95=15.50 p99=17.83 bytes=210..210
+  incremental=one-new us p50=12.08 p95=14.29 p99=15.54 bytes=410..410
+  incremental=gap us p50=82.75 p95=102.33 p99=153.21 bytes=13106..13106
+  incremental=reconnect us p50=21.54 p95=28.21 p99=34.33 bytes=210..210
+case=0,64,slow features=default repeat=3 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=slow: dispatch_ns median=217.61 min=196.61 max=392.74
+  snapshot_us p50=82.58 p95=108.21 p99=191.38 bytes=12910
+  incremental=unchanged us p50=10.83 p95=15.29 p99=17.38 bytes=210..210
+  incremental=one-new us p50=11.71 p95=14.17 p99=16.92 bytes=410..410
+  incremental=gap us p50=83.71 p95=98.83 p99=108.92 bytes=13106..13106
+  incremental=reconnect us p50=21.62 p95=28.12 p99=38.21 bytes=210..210
+case=0,64,delta-reader features=default repeat=1 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-reader: dispatch_ns median=330.89 min=169.27 max=358.40
+  snapshot_us p50=79.71 p95=89.54 p99=94.54 bytes=12910
+  incremental=unchanged us p50=11.08 p95=15.29 p99=19.25 bytes=210..210
+  incremental=one-new us p50=11.88 p95=13.96 p99=18.42 bytes=410..410
+  incremental=gap us p50=81.67 p95=95.21 p99=104.92 bytes=13106..13106
+  incremental=reconnect us p50=22.42 p95=28.96 p99=34.42 bytes=210..210
+case=0,64,delta-reader features=default repeat=2 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-reader: dispatch_ns median=332.20 min=168.46 max=489.91
+  snapshot_us p50=83.54 p95=90.04 p99=97.21 bytes=12910
+  incremental=unchanged us p50=11.04 p95=12.25 p99=23.17 bytes=210..210
+  incremental=one-new us p50=12.50 p95=16.79 p99=18.83 bytes=410..410
+  incremental=gap us p50=78.96 p95=93.50 p99=96.25 bytes=13106..13106
+  incremental=reconnect us p50=23.29 p95=28.83 p99=35.42 bytes=210..210
+case=0,64,delta-reader features=default repeat=3 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-reader: dispatch_ns median=240.39 min=177.57 max=413.25
+  snapshot_us p50=80.21 p95=88.12 p99=96.79 bytes=12910
+  incremental=unchanged us p50=11.17 p95=13.29 p99=22.58 bytes=210..210
+  incremental=one-new us p50=11.62 p95=13.17 p99=14.71 bytes=410..410
+  incremental=gap us p50=84.50 p95=93.83 p99=96.79 bytes=13106..13106
+  incremental=reconnect us p50=22.88 p95=28.46 p99=33.96 bytes=210..210
+case=0,64,delta-slow features=default repeat=1 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-slow: dispatch_ns median=344.56 min=167.80 max=378.91
+  snapshot_us p50=77.04 p95=88.25 p99=97.83 bytes=12910
+  incremental=unchanged us p50=11.38 p95=15.38 p99=25.50 bytes=210..210
+  incremental=one-new us p50=12.17 p95=15.17 p99=17.42 bytes=410..410
+  incremental=gap us p50=85.17 p95=88.71 p99=98.29 bytes=13106..13106
+  incremental=reconnect us p50=22.38 p95=28.88 p99=34.04 bytes=210..210
+case=0,64,delta-slow features=default repeat=2 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-slow: dispatch_ns median=287.76 min=189.78 max=356.61
+  snapshot_us p50=77.62 p95=86.25 p99=92.88 bytes=12910
+  incremental=unchanged us p50=9.54 p95=12.54 p99=17.54 bytes=210..210
+  incremental=one-new us p50=10.58 p95=12.67 p99=13.88 bytes=410..410
+  incremental=gap us p50=85.08 p95=89.04 p99=97.17 bytes=13106..13106
+  incremental=reconnect us p50=22.58 p95=28.62 p99=39.79 bytes=210..210
+case=0,64,delta-slow features=default repeat=3 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-slow: dispatch_ns median=220.38 min=187.66 max=426.43
+  snapshot_us p50=79.17 p95=90.04 p99=97.17 bytes=12910
+  incremental=unchanged us p50=11.08 p95=14.71 p99=16.71 bytes=210..210
+  incremental=one-new us p50=11.88 p95=14.29 p99=16.29 bytes=410..410
+  incremental=gap us p50=85.00 p95=94.96 p99=102.58 bytes=13106..13106
+  incremental=reconnect us p50=22.08 p95=28.00 p99=37.04 bytes=210..210
+case=4096,64,disabled features=default repeat=1 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=30.44 min=22.30 max=106.29
+case=4096,64,disabled features=default repeat=2 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=33.20 min=21.97 max=105.30
+case=4096,64,disabled features=default repeat=3 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=64.45 min=25.39 max=109.21
+case=4096,64,no-server features=default repeat=1 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=498.05 min=392.41 max=614.91
+case=4096,64,no-server features=default repeat=2 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=482.59 min=430.34 max=648.11
+case=4096,64,no-server features=default repeat=3 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=680.83 min=555.34 max=780.93
+case=4096,64,reader features=default repeat=1 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=reader: dispatch_ns median=748.54 min=668.29 max=868.00
+  snapshot_us p50=496.62 p95=757.08 p99=779.58 bytes=295534
+  incremental=unchanged us p50=11.29 p95=14.67 p99=17.21 bytes=4306..4306
+  incremental=one-new us p50=20.92 p95=25.67 p99=31.58 bytes=8858..8858
+  incremental=gap us p50=427.00 p95=456.12 p99=467.04 bytes=295730..295730
+  incremental=reconnect us p50=25.54 p95=39.17 p99=42.58 bytes=4306..4306
+case=4096,64,reader features=default repeat=2 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=reader: dispatch_ns median=474.45 min=369.30 max=778.32
+  snapshot_us p50=425.50 p95=465.29 p99=711.17 bytes=295534
+  incremental=unchanged us p50=13.25 p95=17.75 p99=21.33 bytes=4306..4306
+  incremental=one-new us p50=23.42 p95=27.08 p99=34.00 bytes=8858..8858
+  incremental=gap us p50=408.17 p95=448.46 p99=461.50 bytes=295730..295730
+  incremental=reconnect us p50=19.50 p95=27.17 p99=32.54 bytes=4306..4306
+case=4096,64,reader features=default repeat=3 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=reader: dispatch_ns median=458.17 min=356.93 max=618.82
+  snapshot_us p50=413.00 p95=468.88 p99=489.08 bytes=295534
+  incremental=unchanged us p50=12.96 p95=18.25 p99=21.96 bytes=4306..4306
+  incremental=one-new us p50=23.96 p95=35.92 p99=43.79 bytes=8858..8858
+  incremental=gap us p50=428.83 p95=479.33 p99=508.62 bytes=295730..295730
+  incremental=reconnect us p50=25.38 p95=34.00 p99=38.83 bytes=4306..4306
+case=4096,64,slow features=default repeat=1 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=slow: dispatch_ns median=377.28 min=346.52 max=549.16
+  snapshot_us p50=393.04 p95=492.58 p99=526.54 bytes=295534
+  incremental=unchanged us p50=10.88 p95=14.33 p99=22.46 bytes=4306..4306
+  incremental=one-new us p50=19.71 p95=38.83 p99=59.12 bytes=8858..8858
+  incremental=gap us p50=443.71 p95=687.21 p99=815.00 bytes=295730..295730
+  incremental=reconnect us p50=20.79 p95=48.96 p99=59.54 bytes=4306..4306
+case=4096,64,slow features=default repeat=2 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=slow: dispatch_ns median=386.55 min=340.66 max=430.99
+  snapshot_us p50=441.83 p95=503.42 p99=531.38 bytes=295534
+  incremental=unchanged us p50=13.33 p95=20.29 p99=26.00 bytes=4306..4306
+  incremental=one-new us p50=24.25 p95=34.96 p99=41.96 bytes=8858..8858
+  incremental=gap us p50=443.62 p95=486.58 p99=513.96 bytes=295730..295730
+  incremental=reconnect us p50=24.62 p95=33.79 p99=47.92 bytes=4306..4306
+case=4096,64,slow features=default repeat=3 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=slow: dispatch_ns median=420.73 min=350.26 max=565.27
+  snapshot_us p50=434.71 p95=481.75 p99=511.17 bytes=295534
+  incremental=unchanged us p50=13.25 p95=16.33 p99=17.46 bytes=4306..4306
+  incremental=one-new us p50=24.92 p95=34.54 p99=60.62 bytes=8858..8858
+  incremental=gap us p50=438.00 p95=468.50 p99=500.08 bytes=295730..295730
+  incremental=reconnect us p50=25.25 p95=36.79 p99=44.75 bytes=4306..4306
+case=4096,64,delta-reader features=default repeat=1 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-reader: dispatch_ns median=431.80 min=344.56 max=706.38
+  snapshot_us p50=439.58 p95=492.42 p99=543.12 bytes=295534
+  incremental=unchanged us p50=12.83 p95=16.71 p99=21.71 bytes=4306..4306
+  incremental=one-new us p50=23.92 p95=29.46 p99=36.62 bytes=8858..8858
+  incremental=gap us p50=438.54 p95=465.04 p99=476.08 bytes=295730..295730
+  incremental=reconnect us p50=25.00 p95=33.42 p99=38.75 bytes=4306..4306
+case=4096,64,delta-reader features=default repeat=2 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-reader: dispatch_ns median=422.85 min=362.63 max=618.98
+  snapshot_us p50=430.50 p95=494.92 p99=521.42 bytes=295534
+  incremental=unchanged us p50=13.96 p95=17.25 p99=18.21 bytes=4306..4306
+  incremental=one-new us p50=25.62 p95=35.25 p99=40.38 bytes=8858..8858
+  incremental=gap us p50=433.25 p95=479.75 p99=490.50 bytes=295730..295730
+  incremental=reconnect us p50=24.17 p95=30.25 p99=35.96 bytes=4306..4306
+case=4096,64,delta-reader features=default repeat=3 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-reader: dispatch_ns median=517.09 min=365.72 max=602.86
+  snapshot_us p50=423.21 p95=461.38 p99=463.67 bytes=295534
+  incremental=unchanged us p50=13.08 p95=19.17 p99=25.58 bytes=4306..4306
+  incremental=one-new us p50=23.33 p95=29.62 p99=38.96 bytes=8858..8858
+  incremental=gap us p50=432.42 p95=503.46 p99=592.21 bytes=295730..295730
+  incremental=reconnect us p50=24.58 p95=30.08 p99=36.83 bytes=4306..4306
+case=4096,64,delta-slow features=default repeat=1 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-slow: dispatch_ns median=425.78 min=319.99 max=604.17
+  snapshot_us p50=435.08 p95=517.29 p99=533.96 bytes=295534
+  incremental=unchanged us p50=13.29 p95=17.92 p99=29.00 bytes=4306..4306
+  incremental=one-new us p50=23.58 p95=30.33 p99=33.25 bytes=8858..8858
+  incremental=gap us p50=437.58 p95=487.21 p99=500.67 bytes=295730..295730
+  incremental=reconnect us p50=24.25 p95=32.42 p99=40.62 bytes=4306..4306
+case=4096,64,delta-slow features=default repeat=2 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-slow: dispatch_ns median=399.58 min=357.58 max=481.28
+  snapshot_us p50=437.33 p95=488.75 p99=517.75 bytes=295534
+  incremental=unchanged us p50=12.88 p95=19.54 p99=20.67 bytes=4306..4306
+  incremental=one-new us p50=23.25 p95=29.96 p99=35.00 bytes=8858..8858
+  incremental=gap us p50=435.92 p95=481.96 p99=513.71 bytes=295730..295730
+  incremental=reconnect us p50=25.08 p95=34.71 p99=38.79 bytes=4306..4306
+case=4096,64,delta-slow features=default repeat=3 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-slow: dispatch_ns median=384.93 min=345.38 max=601.73
+  snapshot_us p50=435.75 p95=477.71 p99=513.42 bytes=295534
+  incremental=unchanged us p50=13.62 p95=18.38 p99=24.29 bytes=4306..4306
+  incremental=one-new us p50=23.58 p95=30.50 p99=36.50 bytes=8858..8858
+  incremental=gap us p50=442.62 p95=494.25 p99=523.00 bytes=295730..295730
+  incremental=reconnect us p50=25.71 p95=39.04 p99=56.58 bytes=4306..4306
+case=65536,64,disabled features=default repeat=1 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=89.19 min=56.48 max=106.77
+case=65536,64,disabled features=default repeat=2 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=81.87 min=58.75 max=234.70
+case=65536,64,disabled features=default repeat=3 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=89.19 min=59.41 max=239.26
+case=65536,64,no-server features=default repeat=1 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=1583.98 min=1463.05 max=1869.63
+case=65536,64,no-server features=default repeat=2 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=1502.61 min=1427.73 max=1555.83
+case=65536,64,no-server features=default repeat=3 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=1588.21 min=1410.97 max=2220.05
+case=65536,64,reader features=default repeat=1 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=reader: dispatch_ns median=1643.07 min=1463.21 max=2638.34
+  snapshot_us p50=5527.79 p95=5749.67 p99=5826.25 bytes=4534894
+  incremental=unchanged us p50=90.92 p95=102.71 p99=104.62 bytes=65746..65746
+  incremental=one-new us p50=172.83 p95=194.08 p99=199.75 bytes=135578..135578
+  incremental=gap us p50=5776.83 p95=6090.21 p99=6175.62 bytes=4535090..4535090
+  incremental=reconnect us p50=112.67 p95=139.17 p99=163.08 bytes=65746..65746
+case=65536,64,reader features=default repeat=2 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=reader: dispatch_ns median=1448.24 min=1374.35 max=2311.04
+  snapshot_us p50=5569.42 p95=6179.79 p99=6243.33 bytes=4534894
+  incremental=unchanged us p50=93.42 p95=141.00 p99=217.25 bytes=65746..65746
+  incremental=one-new us p50=170.46 p95=340.67 p99=493.71 bytes=135578..135578
+  incremental=gap us p50=5593.04 p95=5884.46 p99=6026.17 bytes=4535090..4535090
+  incremental=reconnect us p50=107.62 p95=121.96 p99=124.88 bytes=65746..65746
+case=65536,64,reader features=default repeat=3 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=reader: dispatch_ns median=1743.65 min=1365.88 max=2377.61
+  snapshot_us p50=5575.04 p95=5749.04 p99=5835.92 bytes=4534894
+  incremental=unchanged us p50=90.54 p95=109.00 p99=115.79 bytes=65746..65746
+  incremental=one-new us p50=168.17 p95=187.08 p99=197.88 bytes=135578..135578
+  incremental=gap us p50=5563.79 p95=5866.58 p99=21309.38 bytes=4535090..4535090
+  incremental=reconnect us p50=101.46 p95=612.42 p99=2029.79 bytes=65746..65746
+case=65536,64,slow features=default repeat=1 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=slow: dispatch_ns median=1624.68 min=1445.47 max=5053.55
+  snapshot_us p50=5657.83 p95=6145.62 p99=6306.17 bytes=4534894
+  incremental=unchanged us p50=88.54 p95=101.42 p99=107.12 bytes=65746..65746
+  incremental=one-new us p50=167.08 p95=183.83 p99=186.25 bytes=135578..135578
+  incremental=gap us p50=5573.54 p95=5777.29 p99=5836.96 bytes=4535090..4535090
+  incremental=reconnect us p50=106.58 p95=119.67 p99=124.62 bytes=65746..65746
+case=65536,64,slow features=default repeat=2 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=slow: dispatch_ns median=1454.91 min=1365.23 max=1699.22
+  snapshot_us p50=5556.04 p95=6085.75 p99=6221.33 bytes=4534894
+  incremental=unchanged us p50=87.12 p95=112.96 p99=129.04 bytes=65746..65746
+  incremental=one-new us p50=167.71 p95=199.46 p99=342.00 bytes=135578..135578
+  incremental=gap us p50=5543.38 p95=5781.67 p99=5836.38 bytes=4535090..4535090
+  incremental=reconnect us p50=104.71 p95=121.96 p99=129.50 bytes=65746..65746
+case=65536,64,slow features=default repeat=3 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=slow: dispatch_ns median=1620.12 min=1357.09 max=1687.99
+  snapshot_us p50=5469.58 p95=5980.50 p99=6146.04 bytes=4534894
+  incremental=unchanged us p50=88.08 p95=102.42 p99=111.62 bytes=65746..65746
+  incremental=one-new us p50=167.88 p95=181.88 p99=189.42 bytes=135578..135578
+  incremental=gap us p50=5560.17 p95=5760.88 p99=5953.38 bytes=4535090..4535090
+  incremental=reconnect us p50=106.71 p95=119.79 p99=142.25 bytes=65746..65746
+case=65536,64,delta-reader features=default repeat=1 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-reader: dispatch_ns median=1415.20 min=1361.65 max=2640.62
+  snapshot_us p50=5554.96 p95=5744.54 p99=5784.83 bytes=4534894
+  incremental=unchanged us p50=92.75 p95=114.62 p99=141.79 bytes=65746..65746
+  incremental=one-new us p50=170.88 p95=188.12 p99=203.71 bytes=135578..135578
+  incremental=gap us p50=5604.96 p95=5787.88 p99=5825.04 bytes=4535090..4535090
+  incremental=reconnect us p50=104.54 p95=120.71 p99=126.79 bytes=65746..65746
+case=65536,64,delta-reader features=default repeat=2 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-reader: dispatch_ns median=1605.47 min=1388.83 max=2358.07
+  snapshot_us p50=5557.50 p95=5750.38 p99=5817.67 bytes=4534894
+  incremental=unchanged us p50=92.38 p95=115.29 p99=129.75 bytes=65746..65746
+  incremental=one-new us p50=170.92 p95=187.62 p99=189.96 bytes=135578..135578
+  incremental=gap us p50=5534.21 p95=5816.46 p99=5882.00 bytes=4535090..4535090
+  incremental=reconnect us p50=106.50 p95=120.71 p99=127.62 bytes=65746..65746
+case=65536,64,delta-reader features=default repeat=3 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-reader: dispatch_ns median=1440.27 min=1380.05 max=2512.53
+  snapshot_us p50=5794.79 p95=6185.08 p99=6342.12 bytes=4534894
+  incremental=unchanged us p50=89.92 p95=108.62 p99=111.00 bytes=65746..65746
+  incremental=one-new us p50=171.75 p95=186.04 p99=200.21 bytes=135578..135578
+  incremental=gap us p50=5586.71 p95=5746.50 p99=5803.29 bytes=4535090..4535090
+  incremental=reconnect us p50=105.25 p95=118.83 p99=121.46 bytes=65746..65746
+case=65536,64,delta-slow features=default repeat=1 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-slow: dispatch_ns median=1462.73 min=1336.91 max=1669.11
+  snapshot_us p50=5542.50 p95=5700.88 p99=5753.62 bytes=4534894
+  incremental=unchanged us p50=91.29 p95=103.92 p99=114.67 bytes=65746..65746
+  incremental=one-new us p50=169.42 p95=189.29 p99=194.75 bytes=135578..135578
+  incremental=gap us p50=5575.62 p95=5823.67 p99=6016.50 bytes=4535090..4535090
+  incremental=reconnect us p50=104.75 p95=124.00 p99=131.79 bytes=65746..65746
+case=65536,64,delta-slow features=default repeat=2 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-slow: dispatch_ns median=1461.10 min=1327.64 max=1672.36
+  snapshot_us p50=5639.58 p95=6521.92 p99=8153.79 bytes=4534894
+  incremental=unchanged us p50=83.71 p95=106.88 p99=119.88 bytes=65746..65746
+  incremental=one-new us p50=146.46 p95=169.17 p99=192.25 bytes=135578..135578
+  incremental=gap us p50=5621.17 p95=25089.38 p99=34145.42 bytes=4535090..4535090
+  incremental=reconnect us p50=94.79 p95=215.92 p99=270.92 bytes=65746..65746
+case=65536,64,delta-slow features=default repeat=3 executable=/tmp/td-protocol-final-default-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-slow: dispatch_ns median=1474.45 min=1397.46 max=1599.12
+  snapshot_us p50=10900.46 p95=16222.75 p99=34481.96 bytes=4534894
+  incremental=unchanged us p50=194.75 p95=459.29 p99=786.33 bytes=65746..65746
+  incremental=one-new us p50=352.50 p95=1283.00 p99=1899.88 bytes=135578..135578
+  incremental=gap us p50=13001.62 p95=24964.50 p99=31054.42 bytes=4535090..4535090
+  incremental=reconnect us p50=306.83 p95=2488.71 p99=4212.38 bytes=65746..65746
+case=0,64,disabled features=all repeat=1 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=6.35 min=2.93 max=9.44
+case=0,64,disabled features=all repeat=2 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=6.84 min=4.72 max=10.09
+case=0,64,disabled features=all repeat=3 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=9.28 min=6.84 max=11.23
+case=0,64,no-server features=all repeat=1 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=210.61 min=184.41 max=620.93
+case=0,64,no-server features=all repeat=2 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=467.29 min=205.89 max=546.39
+case=0,64,no-server features=all repeat=3 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=225.10 min=181.32 max=477.05
+case=0,64,reader features=all repeat=1 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=reader: dispatch_ns median=714.52 min=198.40 max=5374.02
+  snapshot_us p50=187.88 p95=388.50 p99=2361.00 bytes=12910
+  incremental=unchanged us p50=20.71 p95=35.04 p99=45.25 bytes=210..210
+  incremental=one-new us p50=26.21 p95=35.33 p99=39.71 bytes=410..410
+  incremental=gap us p50=190.71 p95=240.83 p99=338.17 bytes=13106..13106
+  incremental=reconnect us p50=47.46 p95=125.75 p99=136.46 bytes=210..210
+case=0,64,reader features=all repeat=2 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=reader: dispatch_ns median=655.11 min=507.81 max=841.15
+  snapshot_us p50=191.17 p95=285.42 p99=392.08 bytes=12910
+  incremental=unchanged us p50=22.83 p95=45.29 p99=104.08 bytes=210..210
+  incremental=one-new us p50=24.92 p95=33.92 p99=40.29 bytes=410..410
+  incremental=gap us p50=194.08 p95=247.63 p99=274.04 bytes=13106..13106
+  incremental=reconnect us p50=82.08 p95=154.96 p99=360.12 bytes=210..210
+case=0,64,reader features=all repeat=3 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=reader: dispatch_ns median=651.37 min=519.69 max=816.24
+  snapshot_us p50=186.25 p95=270.17 p99=565.33 bytes=12910
+  incremental=unchanged us p50=19.67 p95=39.75 p99=68.88 bytes=210..210
+  incremental=one-new us p50=24.25 p95=33.42 p99=39.25 bytes=410..410
+  incremental=gap us p50=175.04 p95=209.88 p99=251.67 bytes=13106..13106
+  incremental=reconnect us p50=45.88 p95=72.21 p99=93.21 bytes=210..210
+case=0,64,slow features=all repeat=1 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=slow: dispatch_ns median=473.47 min=216.31 max=590.33
+  snapshot_us p50=183.17 p95=232.17 p99=267.83 bytes=12910
+  incremental=unchanged us p50=19.38 p95=32.58 p99=48.71 bytes=210..210
+  incremental=one-new us p50=23.08 p95=38.71 p99=55.38 bytes=410..410
+  incremental=gap us p50=193.83 p95=251.21 p99=282.75 bytes=13106..13106
+  incremental=reconnect us p50=41.04 p95=57.12 p99=78.50 bytes=210..210
+case=0,64,slow features=all repeat=2 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=slow: dispatch_ns median=475.26 min=461.43 max=509.93
+  snapshot_us p50=184.42 p95=225.21 p99=260.67 bytes=12910
+  incremental=unchanged us p50=19.42 p95=32.00 p99=37.83 bytes=210..210
+  incremental=one-new us p50=23.17 p95=30.88 p99=36.96 bytes=410..410
+  incremental=gap us p50=191.88 p95=231.62 p99=266.42 bytes=13106..13106
+  incremental=reconnect us p50=41.46 p95=59.67 p99=63.29 bytes=210..210
+case=0,64,slow features=all repeat=3 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=slow: dispatch_ns median=478.19 min=205.24 max=627.93
+  snapshot_us p50=204.83 p95=6559.75 p99=10111.54 bytes=12910
+  incremental=unchanged us p50=19.38 p95=31.50 p99=60.50 bytes=210..210
+  incremental=one-new us p50=24.33 p95=37.54 p99=47.00 bytes=410..410
+  incremental=gap us p50=195.92 p95=275.54 p99=285.00 bytes=13106..13106
+  incremental=reconnect us p50=43.33 p95=91.38 p99=191.62 bytes=210..210
+case=0,64,delta-reader features=all repeat=1 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-reader: dispatch_ns median=565.92 min=478.68 max=810.55
+  snapshot_us p50=188.75 p95=245.38 p99=287.17 bytes=12910
+  incremental=unchanged us p50=19.17 p95=25.42 p99=31.54 bytes=210..210
+  incremental=one-new us p50=24.92 p95=40.04 p99=45.54 bytes=410..410
+  incremental=gap us p50=165.50 p95=358.71 p99=731.83 bytes=13106..13106
+  incremental=reconnect us p50=41.12 p95=360.62 p99=1687.29 bytes=210..210
+case=0,64,delta-reader features=all repeat=2 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-reader: dispatch_ns median=670.73 min=485.19 max=863.28
+  snapshot_us p50=186.42 p95=227.54 p99=313.38 bytes=12910
+  incremental=unchanged us p50=19.79 p95=41.00 p99=88.38 bytes=210..210
+  incremental=one-new us p50=23.71 p95=30.96 p99=39.67 bytes=410..410
+  incremental=gap us p50=199.08 p95=265.83 p99=330.42 bytes=13106..13106
+  incremental=reconnect us p50=44.96 p95=73.96 p99=101.79 bytes=210..210
+case=0,64,delta-reader features=all repeat=3 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-reader: dispatch_ns median=474.61 min=350.10 max=906.90
+  snapshot_us p50=170.00 p95=220.88 p99=363.79 bytes=12910
+  incremental=unchanged us p50=19.46 p95=33.29 p99=52.04 bytes=210..210
+  incremental=one-new us p50=22.96 p95=32.21 p99=55.83 bytes=410..410
+  incremental=gap us p50=188.83 p95=254.33 p99=342.67 bytes=13106..13106
+  incremental=reconnect us p50=41.42 p95=67.54 p99=87.38 bytes=210..210
+case=0,64,delta-slow features=all repeat=1 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-slow: dispatch_ns median=492.02 min=207.84 max=595.05
+  snapshot_us p50=173.04 p95=1981.17 p99=6944.33 bytes=12910
+  incremental=unchanged us p50=19.29 p95=1024.88 p99=2725.04 bytes=210..210
+  incremental=one-new us p50=22.83 p95=747.75 p99=1362.67 bytes=410..410
+  incremental=gap us p50=194.08 p95=1156.54 p99=8816.04 bytes=13106..13106
+  incremental=reconnect us p50=41.00 p95=56.08 p99=66.83 bytes=210..210
+case=0,64,delta-slow features=all repeat=2 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-slow: dispatch_ns median=208.66 min=202.31 max=499.84
+  snapshot_us p50=137.54 p95=235.00 p99=361.83 bytes=12910
+  incremental=unchanged us p50=9.67 p95=31.37 p99=45.17 bytes=210..210
+  incremental=one-new us p50=23.38 p95=34.29 p99=40.96 bytes=410..410
+  incremental=gap us p50=116.00 p95=225.00 p99=348.17 bytes=13106..13106
+  incremental=reconnect us p50=30.62 p95=68.33 p99=95.54 bytes=210..210
+case=0,64,delta-slow features=all repeat=3 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-slow: dispatch_ns median=469.07 min=208.66 max=555.18
+  snapshot_us p50=75.83 p95=1687.50 p99=4739.92 bytes=12910
+  incremental=unchanged us p50=18.42 p95=25.83 p99=46.67 bytes=210..210
+  incremental=one-new us p50=11.58 p95=31.96 p99=231.71 bytes=410..410
+  incremental=gap us p50=196.21 p95=2156.50 p99=3943.83 bytes=13106..13106
+  incremental=reconnect us p50=161.67 p95=6960.71 p99=9048.50 bytes=210..210
+case=4096,64,disabled features=all repeat=1 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=65.59 min=33.04 max=103.84
+case=4096,64,disabled features=all repeat=2 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=49.64 min=29.62 max=61.04
+case=4096,64,disabled features=all repeat=3 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=60.22 min=49.97 max=65.43
+case=4096,64,no-server features=all repeat=1 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=477.54 min=341.63 max=991.70
+case=4096,64,no-server features=all repeat=2 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=862.47 min=399.74 max=1556.97
+case=4096,64,no-server features=all repeat=3 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=830.89 min=412.92 max=1829.59
+case=4096,64,reader features=all repeat=1 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=reader: dispatch_ns median=891.93 min=466.80 max=4743.00
+  snapshot_us p50=781.58 p95=1145.88 p99=1230.33 bytes=295534
+  incremental=unchanged us p50=26.29 p95=37.42 p99=70.33 bytes=4306..4306
+  incremental=one-new us p50=44.17 p95=87.04 p99=146.00 bytes=8858..8858
+  incremental=gap us p50=781.54 p95=5080.83 p99=13469.79 bytes=295730..295730
+  incremental=reconnect us p50=56.83 p95=89.62 p99=108.79 bytes=4306..4306
+case=4096,64,reader features=all repeat=2 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=reader: dispatch_ns median=1087.24 min=883.14 max=2475.59
+  snapshot_us p50=851.38 p95=1513.75 p99=1951.83 bytes=295534
+  incremental=unchanged us p50=27.29 p95=42.71 p99=57.08 bytes=4306..4306
+  incremental=one-new us p50=48.96 p95=67.62 p99=72.46 bytes=8858..8858
+  incremental=gap us p50=946.08 p95=1174.38 p99=1315.17 bytes=295730..295730
+  incremental=reconnect us p50=49.08 p95=117.12 p99=290.33 bytes=4306..4306
+case=4096,64,reader features=all repeat=3 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=reader: dispatch_ns median=960.45 min=500.65 max=1489.91
+  snapshot_us p50=431.42 p95=868.67 p99=2679.00 bytes=295534
+  incremental=unchanged us p50=11.25 p95=32.96 p99=49.88 bytes=4306..4306
+  incremental=one-new us p50=19.04 p95=52.12 p99=86.25 bytes=8858..8858
+  incremental=gap us p50=415.21 p95=630.42 p99=779.33 bytes=295730..295730
+  incremental=reconnect us p50=22.83 p95=34.62 p99=43.54 bytes=4306..4306
+case=4096,64,slow features=all repeat=1 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=slow: dispatch_ns median=372.72 min=356.61 max=403.65
+  snapshot_us p50=386.71 p95=619.88 p99=780.04 bytes=295534
+  incremental=unchanged us p50=11.08 p95=23.92 p99=43.88 bytes=4306..4306
+  incremental=one-new us p50=18.12 p95=33.75 p99=65.58 bytes=8858..8858
+  incremental=gap us p50=694.04 p95=1084.04 p99=1289.04 bytes=295730..295730
+  incremental=reconnect us p50=51.25 p95=79.54 p99=87.50 bytes=4306..4306
+case=4096,64,slow features=all repeat=2 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=slow: dispatch_ns median=866.05 min=843.59 max=1136.56
+  snapshot_us p50=928.67 p95=1213.88 p99=1283.58 bytes=295534
+  incremental=unchanged us p50=26.42 p95=36.00 p99=45.83 bytes=4306..4306
+  incremental=one-new us p50=47.67 p95=65.38 p99=75.83 bytes=8858..8858
+  incremental=gap us p50=840.33 p95=1127.54 p99=1561.33 bytes=295730..295730
+  incremental=reconnect us p50=20.38 p95=33.04 p99=46.62 bytes=4306..4306
+case=4096,64,slow features=all repeat=3 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=slow: dispatch_ns median=391.11 min=357.42 max=796.22
+  snapshot_us p50=432.88 p95=503.75 p99=561.88 bytes=295534
+  incremental=unchanged us p50=12.79 p95=18.33 p99=27.67 bytes=4306..4306
+  incremental=one-new us p50=23.29 p95=28.12 p99=35.21 bytes=8858..8858
+  incremental=gap us p50=430.12 p95=458.17 p99=469.29 bytes=295730..295730
+  incremental=reconnect us p50=24.29 p95=33.17 p99=37.88 bytes=4306..4306
+case=4096,64,delta-reader features=all repeat=1 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-reader: dispatch_ns median=441.57 min=372.23 max=532.06
+  snapshot_us p50=414.21 p95=444.96 p99=473.00 bytes=295534
+  incremental=unchanged us p50=11.83 p95=15.25 p99=28.88 bytes=4306..4306
+  incremental=one-new us p50=22.71 p95=26.62 p99=35.21 bytes=8858..8858
+  incremental=gap us p50=413.96 p95=431.83 p99=448.42 bytes=295730..295730
+  incremental=reconnect us p50=23.50 p95=30.67 p99=36.17 bytes=4306..4306
+case=4096,64,delta-reader features=all repeat=2 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-reader: dispatch_ns median=388.02 min=352.21 max=487.79
+  snapshot_us p50=435.12 p95=459.71 p99=473.38 bytes=295534
+  incremental=unchanged us p50=12.92 p95=19.88 p99=29.00 bytes=4306..4306
+  incremental=one-new us p50=24.00 p95=28.29 p99=39.33 bytes=8858..8858
+  incremental=gap us p50=433.58 p95=461.33 p99=477.38 bytes=295730..295730
+  incremental=reconnect us p50=24.58 p95=29.62 p99=31.83 bytes=4306..4306
+case=4096,64,delta-reader features=all repeat=3 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-reader: dispatch_ns median=417.32 min=355.14 max=609.54
+  snapshot_us p50=425.25 p95=469.04 p99=486.29 bytes=295534
+  incremental=unchanged us p50=12.79 p95=17.00 p99=19.17 bytes=4306..4306
+  incremental=one-new us p50=23.38 p95=29.08 p99=44.00 bytes=8858..8858
+  incremental=gap us p50=422.46 p95=465.88 p99=499.83 bytes=295730..295730
+  incremental=reconnect us p50=23.96 p95=38.54 p99=63.00 bytes=4306..4306
+case=4096,64,delta-slow features=all repeat=1 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-slow: dispatch_ns median=366.70 min=362.47 max=379.23
+  snapshot_us p50=427.42 p95=497.62 p99=503.88 bytes=295534
+  incremental=unchanged us p50=12.67 p95=15.08 p99=18.38 bytes=4306..4306
+  incremental=one-new us p50=22.54 p95=28.96 p99=54.21 bytes=8858..8858
+  incremental=gap us p50=418.54 p95=449.62 p99=471.29 bytes=295730..295730
+  incremental=reconnect us p50=23.25 p95=29.12 p99=37.75 bytes=4306..4306
+case=4096,64,delta-slow features=all repeat=2 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-slow: dispatch_ns median=363.61 min=359.54 max=408.36
+  snapshot_us p50=415.33 p95=715.12 p99=828.83 bytes=295534
+  incremental=unchanged us p50=10.58 p95=23.92 p99=27.33 bytes=4306..4306
+  incremental=one-new us p50=18.67 p95=29.75 p99=48.50 bytes=8858..8858
+  incremental=gap us p50=378.83 p95=546.29 p99=606.67 bytes=295730..295730
+  incremental=reconnect us p50=21.46 p95=33.88 p99=35.88 bytes=4306..4306
+case=4096,64,delta-slow features=all repeat=3 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-slow: dispatch_ns median=380.05 min=354.33 max=404.46
+  snapshot_us p50=397.17 p95=884.92 p99=999.42 bytes=295534
+  incremental=unchanged us p50=10.75 p95=19.54 p99=22.42 bytes=4306..4306
+  incremental=one-new us p50=19.33 p95=38.38 p99=74.79 bytes=8858..8858
+  incremental=gap us p50=399.79 p95=981.00 p99=2231.38 bytes=295730..295730
+  incremental=reconnect us p50=20.00 p95=49.12 p99=67.00 bytes=4306..4306
+case=65536,64,disabled features=all repeat=1 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=67.38 min=58.75 max=82.03
+case=65536,64,disabled features=all repeat=2 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=151.53 min=58.92 max=165.37
+case=65536,64,disabled features=all repeat=3 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=72.59 min=60.71 max=181.96
+case=65536,64,no-server features=all repeat=1 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=1448.24 min=1361.49 max=1856.12
+case=65536,64,no-server features=all repeat=2 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=1449.71 min=1411.78 max=1677.25
+case=65536,64,no-server features=all repeat=3 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=1481.93 min=1391.93 max=1786.95
+case=65536,64,reader features=all repeat=1 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=reader: dispatch_ns median=1465.98 min=1403.64 max=2383.30
+  snapshot_us p50=5473.75 p95=6295.88 p99=8013.46 bytes=4534894
+  incremental=unchanged us p50=84.46 p95=108.29 p99=130.29 bytes=65746..65746
+  incremental=one-new us p50=164.50 p95=197.08 p99=204.04 bytes=135578..135578
+  incremental=gap us p50=5407.79 p95=6562.62 p99=7492.46 bytes=4535090..4535090
+  incremental=reconnect us p50=95.79 p95=160.50 p99=221.08 bytes=65746..65746
+case=65536,64,reader features=all repeat=2 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=reader: dispatch_ns median=3853.35 min=2189.94 max=5813.15
+  snapshot_us p50=5594.33 p95=12729.67 p99=13772.33 bytes=4534894
+  incremental=unchanged us p50=87.96 p95=106.46 p99=118.21 bytes=65746..65746
+  incremental=one-new us p50=167.75 p95=196.00 p99=223.46 bytes=135578..135578
+  incremental=gap us p50=5431.12 p95=10399.25 p99=11514.58 bytes=4535090..4535090
+  incremental=reconnect us p50=98.71 p95=118.83 p99=131.04 bytes=65746..65746
+case=65536,64,reader features=all repeat=3 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=reader: dispatch_ns median=1451.01 min=1376.95 max=3488.28
+  snapshot_us p50=5459.75 p95=5685.29 p99=5745.58 bytes=4534894
+  incremental=unchanged us p50=88.25 p95=104.71 p99=110.38 bytes=65746..65746
+  incremental=one-new us p50=167.62 p95=189.33 p99=218.79 bytes=135578..135578
+  incremental=gap us p50=5515.38 p95=10755.46 p99=13457.88 bytes=4535090..4535090
+  incremental=reconnect us p50=212.04 p95=290.38 p99=492.75 bytes=65746..65746
+case=65536,64,slow features=all repeat=1 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=slow: dispatch_ns median=1798.50 min=1444.50 max=5128.42
+  snapshot_us p50=5732.58 p95=11277.38 p99=11625.46 bytes=4534894
+  incremental=unchanged us p50=90.79 p95=127.04 p99=149.88 bytes=65746..65746
+  incremental=one-new us p50=172.42 p95=195.75 p99=233.25 bytes=135578..135578
+  incremental=gap us p50=5575.29 p95=6768.92 p99=12613.12 bytes=4535090..4535090
+  incremental=reconnect us p50=103.33 p95=122.33 p99=123.63 bytes=65746..65746
+case=65536,64,slow features=all repeat=2 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=slow: dispatch_ns median=1507.65 min=1367.68 max=1702.64
+  snapshot_us p50=5560.50 p95=5776.29 p99=5815.29 bytes=4534894
+  incremental=unchanged us p50=93.58 p95=110.38 p99=118.00 bytes=65746..65746
+  incremental=one-new us p50=172.33 p95=189.00 p99=199.04 bytes=135578..135578
+  incremental=gap us p50=5550.12 p95=5931.38 p99=6033.71 bytes=4535090..4535090
+  incremental=reconnect us p50=101.50 p95=114.38 p99=122.08 bytes=65746..65746
+case=65536,64,slow features=all repeat=3 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=slow: dispatch_ns median=1500.33 min=1382.98 max=1683.43
+  snapshot_us p50=5510.17 p95=6198.92 p99=8046.17 bytes=4534894
+  incremental=unchanged us p50=92.04 p95=104.38 p99=110.33 bytes=65746..65746
+  incremental=one-new us p50=174.17 p95=190.50 p99=201.00 bytes=135578..135578
+  incremental=gap us p50=5533.25 p95=5742.12 p99=5839.08 bytes=4535090..4535090
+  incremental=reconnect us p50=104.04 p95=118.71 p99=123.29 bytes=65746..65746
+case=65536,64,delta-reader features=all repeat=1 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-reader: dispatch_ns median=1631.84 min=1392.58 max=2402.51
+  snapshot_us p50=5555.96 p95=5866.42 p99=5931.29 bytes=4534894
+  incremental=unchanged us p50=88.00 p95=102.42 p99=112.21 bytes=65746..65746
+  incremental=one-new us p50=167.29 p95=184.08 p99=194.33 bytes=135578..135578
+  incremental=gap us p50=5492.71 p95=5796.58 p99=6229.46 bytes=4535090..4535090
+  incremental=reconnect us p50=103.17 p95=119.96 p99=124.92 bytes=65746..65746
+case=65536,64,delta-reader features=all repeat=2 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-reader: dispatch_ns median=1452.15 min=1349.45 max=2466.96
+  snapshot_us p50=5472.46 p95=5745.67 p99=6020.08 bytes=4534894
+  incremental=unchanged us p50=89.96 p95=102.71 p99=105.54 bytes=65746..65746
+  incremental=one-new us p50=168.50 p95=184.50 p99=192.12 bytes=135578..135578
+  incremental=gap us p50=5522.96 p95=5718.62 p99=5824.50 bytes=4535090..4535090
+  incremental=reconnect us p50=103.83 p95=115.67 p99=124.96 bytes=65746..65746
+case=65536,64,delta-reader features=all repeat=3 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-reader: dispatch_ns median=1465.82 min=1347.82 max=2365.40
+  snapshot_us p50=5417.21 p95=5611.75 p99=5734.29 bytes=4534894
+  incremental=unchanged us p50=90.88 p95=107.67 p99=116.04 bytes=65746..65746
+  incremental=one-new us p50=173.58 p95=189.62 p99=195.71 bytes=135578..135578
+  incremental=gap us p50=5479.79 p95=5688.42 p99=6038.17 bytes=4535090..4535090
+  incremental=reconnect us p50=103.38 p95=116.04 p99=118.21 bytes=65746..65746
+case=65536,64,delta-slow features=all repeat=1 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-slow: dispatch_ns median=1573.40 min=1380.37 max=1649.74
+  snapshot_us p50=5572.46 p95=5695.33 p99=5894.46 bytes=4534894
+  incremental=unchanged us p50=93.21 p95=108.58 p99=121.04 bytes=65746..65746
+  incremental=one-new us p50=175.71 p95=193.54 p99=201.71 bytes=135578..135578
+  incremental=gap us p50=5539.67 p95=5718.33 p99=5761.00 bytes=4535090..4535090
+  incremental=reconnect us p50=103.71 p95=121.42 p99=125.17 bytes=65746..65746
+case=65536,64,delta-slow features=all repeat=2 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-slow: dispatch_ns median=1503.91 min=1374.84 max=1671.71
+  snapshot_us p50=5567.79 p95=6005.62 p99=8087.92 bytes=4534894
+  incremental=unchanged us p50=92.25 p95=105.67 p99=110.62 bytes=65746..65746
+  incremental=one-new us p50=173.42 p95=196.08 p99=199.42 bytes=135578..135578
+  incremental=gap us p50=5587.17 p95=5779.79 p99=5800.00 bytes=4535090..4535090
+  incremental=reconnect us p50=103.00 p95=120.83 p99=130.12 bytes=65746..65746
+case=65536,64,delta-slow features=all repeat=3 executable=/tmp/td-protocol-final-all-debug_transport
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-slow: dispatch_ns median=1642.58 min=1475.75 max=2237.79
+  snapshot_us p50=5582.29 p95=6020.33 p99=6100.08 bytes=4534894
+  incremental=unchanged us p50=88.88 p95=104.58 p99=113.50 bytes=65746..65746
+  incremental=one-new us p50=169.42 p95=187.62 p99=190.92 bytes=135578..135578
+  incremental=gap us p50=5495.96 p95=5679.46 p99=5752.50 bytes=4535090..4535090
+  incremental=reconnect us p50=104.46 p95=121.08 p99=136.92 bytes=65746..65746

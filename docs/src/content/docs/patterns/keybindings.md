@@ -218,6 +218,54 @@ for (command, keys) in editor_bindings {
 }
 ```
 
+## Shared Commands and Command Palette
+
+Use `CommandRegistry` for app-wide commands that appear in shortcuts, help, and a
+palette. Register each command once with an ID, a description, and a factory
+that returns an action. A command can be available through the palette without
+having a shortcut.
+
+```rust
+use tui_dispatch::prelude::*;
+use tui_dispatch_components::{CommandPalette, CommandPaletteEvent};
+
+let mut commands = CommandRegistry::<AppState, AppAction>::new();
+commands.register(
+    Command::new("save", "Save changes", |_: &AppState| AppAction::Save)
+        .keys(["ctrl+s"])
+        .enabled(|state| state.has_unsaved_changes),
+)?;
+
+// Close any open palette before applying a keyboard preference.
+commands.rebind("save", ["f2"])?;
+
+// In the normal key handler, return this action to the runtime for dispatch.
+let action = commands.invoke_key(&key, state);
+
+// Use the current keys and availability when rendering help.
+let help = commands.help(state);
+
+// Create the palette when it opens and keep it while handling input and drawing.
+let mut palette = CommandPalette::from_registry(&commands, state);
+match palette.handle_event(&event, state) {
+    CommandPaletteEvent::Activate(action) => { /* dispatch action and close */ }
+    CommandPaletteEvent::Close => { /* close */ }
+    CommandPaletteEvent::Handled => { /* redraw */ }
+    CommandPaletteEvent::Ignored => { /* handle non-key events as usual */ }
+}
+palette.render(frame, area);
+```
+
+The palette searches descriptions, IDs, and configured key strings. Type to
+filter, use Up and Down to select, press Enter to invoke, or Escape to close.
+Call `palette.refresh(state)` when other events change application state while
+the palette is open. Shortcuts and palette activation always evaluate the
+availability predicate against the state passed at invocation. Rebinding replaces
+the full shortcut list and rejects invalid keys or collisions with other commands.
+
+The registry owns global bindings. Apps can continue using `Keybindings<C>` for
+context-specific or component routing.
+
 ## Integration Example
 
 Here's a complete example showing keybindings in a multi-pane app:

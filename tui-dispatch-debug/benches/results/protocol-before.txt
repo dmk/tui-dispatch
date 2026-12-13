@@ -1,0 +1,397 @@
+case=0,64,disabled repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.31s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=5.04 min=3.25 max=16.60
+case=0,64,disabled repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.07s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=9.28 min=3.25 max=22.95
+case=0,64,disabled repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.07s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=4.72 min=2.93 max=20.67
+case=0,64,no-server repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.07s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=234.70 min=191.89 max=364.09
+case=0,64,no-server repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.07s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=217.61 min=168.95 max=337.73
+case=0,64,no-server repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.14s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=236.98 min=169.92 max=379.39
+case=0,64,reader repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.07s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=reader: dispatch_ns median=414.22 min=327.80 max=604.49
+  snapshot_us p50=82.29 p95=108.92 p99=152.08 bytes=12910
+case=0,64,reader repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.07s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=reader: dispatch_ns median=358.23 min=197.92 max=418.79
+  snapshot_us p50=81.21 p95=100.25 p99=178.83 bytes=12910
+case=0,64,reader repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.07s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=reader: dispatch_ns median=359.21 min=223.47 max=374.67
+  snapshot_us p50=79.75 p95=107.83 p99=159.92 bytes=12910
+case=0,64,slow repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.07s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=slow: dispatch_ns median=327.80 min=173.01 max=380.70
+  snapshot_us p50=78.54 p95=94.04 p99=119.75 bytes=12910
+case=0,64,slow repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.07s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=slow: dispatch_ns median=239.91 min=213.87 max=365.88
+  snapshot_us p50=82.08 p95=98.21 p99=214.25 bytes=12910
+case=0,64,slow repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.07s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=slow: dispatch_ns median=233.24 min=190.11 max=507.48
+  snapshot_us p50=76.92 p95=91.50 p99=136.54 bytes=12910
+case=4096,64,disabled repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.07s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=107.42 min=19.86 max=110.68
+case=4096,64,disabled repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.07s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=31.41 min=19.04 max=201.66
+case=4096,64,disabled repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.07s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=31.57 min=22.14 max=63.15
+case=4096,64,no-server repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.07s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=392.09 min=306.80 max=539.39
+case=4096,64,no-server repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.08s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=391.28 min=311.85 max=549.64
+case=4096,64,no-server repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.07s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=411.62 min=309.73 max=584.31
+case=4096,64,reader repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.07s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=reader: dispatch_ns median=521.64 min=376.14 max=593.42
+  snapshot_us p50=421.67 p95=457.29 p99=484.42 bytes=295534
+case=4096,64,reader repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.07s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=reader: dispatch_ns median=521.81 min=370.61 max=578.12
+  snapshot_us p50=417.75 p95=479.58 p99=611.00 bytes=295534
+case=4096,64,reader repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.07s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=reader: dispatch_ns median=545.08 min=369.63 max=1319.34
+  snapshot_us p50=389.29 p95=576.17 p99=754.71 bytes=295534
+case=4096,64,slow repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.08s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=slow: dispatch_ns median=391.27 min=373.05 max=571.29
+  snapshot_us p50=391.75 p95=626.88 p99=932.54 bytes=295534
+case=4096,64,slow repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.07s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=slow: dispatch_ns median=391.60 min=341.64 max=587.73
+  snapshot_us p50=421.83 p95=459.42 p99=525.79 bytes=295534
+case=4096,64,slow repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=slow: dispatch_ns median=476.24 min=326.66 max=557.62
+  snapshot_us p50=416.17 p95=444.08 p99=468.25 bytes=295534
+case=65536,64,disabled repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=162.43 min=51.92 max=248.86
+case=65536,64,disabled repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=222.50 min=50.78 max=258.14
+case=65536,64,disabled repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=208.34 min=51.92 max=264.65
+case=65536,64,no-server repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=1603.84 min=1290.04 max=1682.29
+case=65536,64,no-server repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=1614.91 min=1284.18 max=1820.96
+case=65536,64,no-server repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=1570.47 min=1325.68 max=1777.51
+case=65536,64,reader repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=reader: dispatch_ns median=1597.17 min=1337.08 max=2215.82
+  snapshot_us p50=5282.54 p95=5499.71 p99=5551.38 bytes=4534894
+case=65536,64,reader repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=reader: dispatch_ns median=1966.31 min=1344.56 max=2577.96
+  snapshot_us p50=5292.33 p95=5508.79 p99=5595.42 bytes=4534894
+case=65536,64,reader repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=reader: dispatch_ns median=1388.02 min=1359.54 max=2267.41
+  snapshot_us p50=5315.17 p95=5491.50 p99=5570.88 bytes=4534894
+case=65536,64,slow repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=slow: dispatch_ns median=1600.10 min=1323.57 max=1686.85
+  snapshot_us p50=5303.79 p95=5492.88 p99=5690.21 bytes=4534894
+case=65536,64,slow repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.07s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=slow: dispatch_ns median=1585.61 min=1372.07 max=1740.88
+  snapshot_us p50=5301.38 p95=5478.58 p99=5532.67 bytes=4534894
+case=65536,64,slow repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-a8748942a9e90a18)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=slow: dispatch_ns median=1541.67 min=1292.97 max=1763.02
+  snapshot_us p50=5297.21 p95=5524.67 p99=5632.92 bytes=4534894
+case=0,64,disabled repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+   Compiling tui-dispatch-debug v0.7.1 (/Users/dmk/Work/fr/rust-tui/tui-dispatch/tui-dispatch-debug)
+    Finished `bench` profile [optimized] target(s) in 2.08s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=17.58 min=8.30 max=20.83
+case=0,64,disabled repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.08s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=13.83 min=2.93 max=15.95
+case=0,64,disabled repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=14.32 min=2.93 max=15.30
+case=0,64,no-server repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=374.67 min=177.25 max=462.24
+case=0,64,no-server repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=296.71 min=166.50 max=380.86
+case=0,64,no-server repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=332.36 min=184.57 max=359.70
+case=0,64,reader repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=reader: dispatch_ns median=306.80 min=199.06 max=468.26
+  snapshot_us p50=77.38 p95=87.38 p99=95.00 bytes=12910
+case=0,64,reader repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=reader: dispatch_ns median=369.63 min=192.38 max=515.46
+  snapshot_us p50=77.92 p95=85.92 p99=95.08 bytes=12910
+case=0,64,reader repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=reader: dispatch_ns median=357.59 min=262.21 max=506.19
+  snapshot_us p50=76.17 p95=81.21 p99=85.96 bytes=12910
+case=0,64,slow repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=slow: dispatch_ns median=298.18 min=194.98 max=371.42
+  snapshot_us p50=74.67 p95=85.46 p99=92.96 bytes=12910
+case=0,64,slow repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=slow: dispatch_ns median=346.36 min=183.75 max=364.42
+  snapshot_us p50=75.79 p95=85.79 p99=91.12 bytes=12910
+case=0,64,slow repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=slow: dispatch_ns median=348.31 min=188.80 max=377.28
+  snapshot_us p50=73.83 p95=82.75 p99=88.83 bytes=12910
+case=4096,64,disabled repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=91.96 min=18.07 max=115.23
+case=4096,64,disabled repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=92.45 min=18.23 max=113.77
+case=4096,64,disabled repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=92.29 min=21.32 max=132.16
+case=4096,64,no-server repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=456.05 min=311.52 max=536.13
+case=4096,64,no-server repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=474.28 min=333.66 max=616.86
+case=4096,64,no-server repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=448.08 min=331.70 max=514.16
+case=4096,64,reader repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=reader: dispatch_ns median=510.25 min=411.62 max=680.66
+  snapshot_us p50=419.08 p95=448.17 p99=453.75 bytes=295534
+case=4096,64,reader repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=reader: dispatch_ns median=473.79 min=354.82 max=591.47
+  snapshot_us p50=416.79 p95=459.42 p99=477.96 bytes=295534
+case=4096,64,reader repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=reader: dispatch_ns median=477.54 min=359.21 max=614.42
+  snapshot_us p50=418.96 p95=450.67 p99=461.67 bytes=295534
+case=4096,64,slow repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=slow: dispatch_ns median=521.97 min=313.32 max=564.12
+  snapshot_us p50=419.00 p95=451.25 p99=465.83 bytes=295534
+case=4096,64,slow repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=slow: dispatch_ns median=420.57 min=329.26 max=561.36
+  snapshot_us p50=417.25 p95=448.42 p99=478.00 bytes=295534
+case=4096,64,slow repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.07s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=slow: dispatch_ns median=411.46 min=330.89 max=582.20
+  snapshot_us p50=416.33 p95=443.00 p99=449.42 bytes=295534
+case=65536,64,disabled repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=101.56 min=50.95 max=310.06
+case=65536,64,disabled repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=247.07 min=66.25 max=310.22
+case=65536,64,disabled repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=249.19 min=51.27 max=264.16
+case=65536,64,no-server repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=1569.50 min=1302.57 max=1669.43
+case=65536,64,no-server repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=1546.71 min=1284.18 max=1609.70
+case=65536,64,no-server repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=1576.34 min=1351.07 max=1632.81
+case=65536,64,reader repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=reader: dispatch_ns median=1518.55 min=1355.14 max=2307.62
+  snapshot_us p50=5295.50 p95=5493.62 p99=5556.42 bytes=4534894
+case=65536,64,reader repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=reader: dispatch_ns median=1740.23 min=1308.92 max=2379.72
+  snapshot_us p50=5314.29 p95=5582.21 p99=5813.38 bytes=4534894
+case=65536,64,reader repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=reader: dispatch_ns median=1407.23 min=1310.71 max=2262.04
+  snapshot_us p50=5318.58 p95=5532.67 p99=5839.12 bytes=4534894
+case=65536,64,slow repeat=1 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=slow: dispatch_ns median=1570.96 min=1359.86 max=1663.09
+  snapshot_us p50=5319.04 p95=5552.04 p99=5573.08 bytes=4534894
+case=65536,64,slow repeat=2 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=slow: dispatch_ns median=1577.96 min=1347.17 max=1675.62
+  snapshot_us p50=5317.21 p95=5523.17 p99=5584.67 bytes=4534894
+case=65536,64,slow repeat=3 command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--all-features']
+    Finished `bench` profile [optimized] target(s) in 0.06s
+     Running benches/debug_transport.rs (target/release/deps/debug_transport-79af37adfd0ee798)
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=slow: dispatch_ns median=1590.17 min=1464.84 max=1746.26
+  snapshot_us p50=5314.38 p95=5504.62 p99=5545.29 bytes=4534894

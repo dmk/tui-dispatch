@@ -1,0 +1,193 @@
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=1 mode=disabled: dispatch_ns median=8.63 min=6.84 max=8.95
+state=0 payload=0 capacity=1 mode=no-server: dispatch_ns median=246.26 min=216.14 max=253.74
+state=0 payload=0 capacity=1 mode=idle: dispatch_ns median=236.82 min=228.35 max=254.72
+  snapshot_us p50=9.75 p95=12.92 p99=17.21 bytes=247
+  incremental=unchanged us p50=10.29 p95=11.50 p99=13.46 bytes=210..210
+  incremental=one-new us p50=11.50 p95=12.88 p99=14.33 bytes=410..410
+  incremental=gap us p50=11.33 p95=13.83 p99=17.08 bytes=443..443
+  incremental=reconnect us p50=21.42 p95=30.00 p99=35.38 bytes=210..210
+state=0 payload=0 capacity=1 mode=reader: dispatch_ns median=236.16 min=227.38 max=268.88
+  snapshot_us p50=9.88 p95=12.38 p99=22.54 bytes=247
+  incremental=unchanged us p50=10.29 p95=13.08 p99=23.96 bytes=210..210
+  incremental=one-new us p50=11.46 p95=12.46 p99=15.88 bytes=410..410
+  incremental=gap us p50=11.38 p95=13.42 p99=15.38 bytes=443..443
+  incremental=reconnect us p50=20.17 p95=28.25 p99=41.12 bytes=210..210
+state=0 payload=0 capacity=1 mode=slow: dispatch_ns median=239.75 min=222.82 max=251.79
+  snapshot_us p50=9.88 p95=12.21 p99=16.33 bytes=247
+  incremental=unchanged us p50=10.54 p95=11.21 p99=21.88 bytes=210..210
+  incremental=one-new us p50=11.67 p95=14.46 p99=20.50 bytes=410..410
+  incremental=gap us p50=11.33 p95=12.83 p99=15.21 bytes=443..443
+  incremental=reconnect us p50=21.42 p95=24.96 p99=33.88 bytes=210..210
+state=0 payload=0 capacity=1 mode=delta-reader: dispatch_ns median=239.75 min=226.89 max=257.00
+  snapshot_us p50=9.67 p95=12.12 p99=23.04 bytes=247
+  incremental=unchanged us p50=10.46 p95=12.38 p99=14.50 bytes=210..210
+  incremental=one-new us p50=11.62 p95=13.88 p99=14.54 bytes=410..410
+  incremental=gap us p50=11.29 p95=13.00 p99=14.21 bytes=443..443
+  incremental=reconnect us p50=21.04 p95=31.42 p99=35.17 bytes=210..210
+state=0 payload=0 capacity=1 mode=delta-slow: dispatch_ns median=220.86 min=211.10 max=237.14
+  snapshot_us p50=9.62 p95=12.79 p99=24.29 bytes=247
+  incremental=unchanged us p50=10.00 p95=10.54 p99=21.17 bytes=210..210
+  incremental=one-new us p50=11.42 p95=12.42 p99=14.42 bytes=410..410
+  incremental=gap us p50=11.29 p95=13.46 p99=16.54 bytes=443..443
+  incremental=reconnect us p50=20.17 p95=26.67 p99=31.21 bytes=210..210
+state=0 payload=0 capacity=64 mode=disabled: dispatch_ns median=8.46 min=6.68 max=8.79
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=657.23 min=501.14 max=718.10
+state=0 payload=0 capacity=64 mode=idle: dispatch_ns median=1341.80 min=787.93 max=1400.88
+  snapshot_us p50=162.00 p95=219.17 p99=403.29 bytes=12910
+  incremental=unchanged us p50=10.21 p95=11.08 p99=21.54 bytes=210..210
+  incremental=one-new us p50=11.33 p95=13.12 p99=15.88 bytes=410..410
+  incremental=gap us p50=85.62 p95=99.58 p99=102.58 bytes=13106..13106
+  incremental=reconnect us p50=20.38 p95=27.67 p99=34.21 bytes=210..210
+state=0 payload=0 capacity=64 mode=reader: dispatch_ns median=237.47 min=201.66 max=450.20
+  snapshot_us p50=82.71 p95=94.79 p99=105.54 bytes=12910
+  incremental=unchanged us p50=10.21 p95=11.12 p99=12.54 bytes=210..210
+  incremental=one-new us p50=11.54 p95=12.71 p99=14.08 bytes=410..410
+  incremental=gap us p50=83.67 p95=92.25 p99=107.25 bytes=13106..13106
+  incremental=reconnect us p50=20.50 p95=24.50 p99=32.58 bytes=210..210
+state=0 payload=0 capacity=64 mode=slow: dispatch_ns median=243.49 min=238.61 max=350.26
+  snapshot_us p50=81.62 p95=95.54 p99=116.83 bytes=12910
+  incremental=unchanged us p50=10.17 p95=11.21 p99=13.38 bytes=210..210
+  incremental=one-new us p50=11.54 p95=13.17 p99=16.08 bytes=410..410
+  incremental=gap us p50=84.12 p95=96.33 p99=99.25 bytes=13106..13106
+  incremental=reconnect us p50=20.42 p95=25.17 p99=34.88 bytes=210..210
+state=0 payload=0 capacity=64 mode=delta-reader: dispatch_ns median=236.66 min=231.29 max=344.73
+  snapshot_us p50=79.71 p95=87.25 p99=93.42 bytes=12910
+  incremental=unchanged us p50=10.54 p95=13.33 p99=21.38 bytes=210..210
+  incremental=one-new us p50=11.75 p95=14.33 p99=15.79 bytes=410..410
+  incremental=gap us p50=83.42 p95=98.17 p99=102.71 bytes=13106..13106
+  incremental=reconnect us p50=20.38 p95=25.67 p99=33.79 bytes=210..210
+state=0 payload=0 capacity=64 mode=delta-slow: dispatch_ns median=241.70 min=226.56 max=257.00
+  snapshot_us p50=73.54 p95=88.00 p99=94.79 bytes=12910
+  incremental=unchanged us p50=9.08 p95=23.08 p99=30.71 bytes=210..210
+  incremental=one-new us p50=11.29 p95=14.88 p99=23.75 bytes=410..410
+  incremental=gap us p50=83.96 p95=94.79 p99=99.67 bytes=13106..13106
+  incremental=reconnect us p50=21.00 p95=25.50 p99=32.92 bytes=210..210
+state=4096 payload=256 capacity=1 mode=disabled: dispatch_ns median=32.23 min=25.88 max=34.99
+state=4096 payload=256 capacity=1 mode=no-server: dispatch_ns median=365.89 min=351.89 max=380.86
+state=4096 payload=256 capacity=1 mode=idle: dispatch_ns median=365.88 min=358.40 max=372.56
+  snapshot_us p50=22.12 p95=27.92 p99=33.79 bytes=8695
+  incremental=unchanged us p50=12.75 p95=14.00 p99=17.04 bytes=4306..4306
+  incremental=one-new us p50=22.17 p95=26.67 p99=33.17 bytes=8858..8858
+  incremental=gap us p50=22.21 p95=26.46 p99=35.04 bytes=8891..8891
+  incremental=reconnect us p50=23.54 p95=28.46 p99=35.58 bytes=4306..4306
+state=4096 payload=256 capacity=1 mode=reader: dispatch_ns median=364.59 min=351.07 max=382.65
+  snapshot_us p50=22.08 p95=25.17 p99=32.62 bytes=8695
+  incremental=unchanged us p50=12.83 p95=14.42 p99=15.83 bytes=4306..4306
+  incremental=one-new us p50=22.21 p95=25.04 p99=34.75 bytes=8858..8858
+  incremental=gap us p50=22.58 p95=26.42 p99=33.04 bytes=8891..8891
+  incremental=reconnect us p50=23.08 p95=25.17 p99=34.21 bytes=4306..4306
+state=4096 payload=256 capacity=1 mode=slow: dispatch_ns median=368.49 min=358.56 max=522.14
+  snapshot_us p50=21.75 p95=27.71 p99=35.00 bytes=8695
+  incremental=unchanged us p50=12.79 p95=13.71 p99=17.08 bytes=4306..4306
+  incremental=one-new us p50=22.88 p95=27.08 p99=32.83 bytes=8858..8858
+  incremental=gap us p50=22.79 p95=26.58 p99=34.38 bytes=8891..8891
+  incremental=reconnect us p50=24.46 p95=31.63 p99=37.25 bytes=4306..4306
+state=4096 payload=256 capacity=1 mode=delta-reader: dispatch_ns median=370.61 min=361.49 max=390.95
+  snapshot_us p50=21.38 p95=24.50 p99=32.75 bytes=8695
+  incremental=unchanged us p50=12.92 p95=14.62 p99=25.33 bytes=4306..4306
+  incremental=one-new us p50=21.96 p95=25.96 p99=35.00 bytes=8858..8858
+  incremental=gap us p50=22.33 p95=24.08 p99=33.38 bytes=8891..8891
+  incremental=reconnect us p50=22.96 p95=26.75 p99=35.21 bytes=4306..4306
+state=4096 payload=256 capacity=1 mode=delta-slow: dispatch_ns median=389.48 min=360.51 max=414.06
+  snapshot_us p50=21.62 p95=25.42 p99=35.54 bytes=8695
+  incremental=unchanged us p50=12.38 p95=13.67 p99=14.83 bytes=4306..4306
+  incremental=one-new us p50=22.12 p95=26.62 p99=38.08 bytes=8858..8858
+  incremental=gap us p50=22.25 p95=27.17 p99=33.67 bytes=8891..8891
+  incremental=reconnect us p50=22.79 p95=25.88 p99=35.00 bytes=4306..4306
+state=4096 payload=256 capacity=64 mode=disabled: dispatch_ns median=32.88 min=26.70 max=35.97
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=418.46 min=391.77 max=1054.69
+state=4096 payload=256 capacity=64 mode=idle: dispatch_ns median=1231.12 min=1116.54 max=2326.66
+  snapshot_us p50=429.62 p95=992.33 p99=1137.04 bytes=295534
+  incremental=unchanged us p50=10.42 p95=14.08 p99=25.21 bytes=4306..4306
+  incremental=one-new us p50=21.71 p95=25.46 p99=30.12 bytes=8858..8858
+  incremental=gap us p50=419.50 p95=451.62 p99=506.17 bytes=295730..295730
+  incremental=reconnect us p50=23.33 p95=29.62 p99=33.42 bytes=4306..4306
+state=4096 payload=256 capacity=64 mode=reader: dispatch_ns median=407.55 min=389.49 max=592.77
+  snapshot_us p50=406.62 p95=432.04 p99=456.67 bytes=295534
+  incremental=unchanged us p50=10.25 p95=13.33 p99=21.33 bytes=4306..4306
+  incremental=one-new us p50=18.25 p95=24.62 p99=46.96 bytes=8858..8858
+  incremental=gap us p50=417.33 p95=450.79 p99=472.50 bytes=295730..295730
+  incremental=reconnect us p50=23.04 p95=28.92 p99=35.25 bytes=4306..4306
+state=4096 payload=256 capacity=64 mode=slow: dispatch_ns median=406.25 min=394.04 max=410.16
+  snapshot_us p50=416.71 p95=442.46 p99=474.54 bytes=295534
+  incremental=unchanged us p50=12.38 p95=19.79 p99=28.75 bytes=4306..4306
+  incremental=one-new us p50=22.21 p95=27.04 p99=34.33 bytes=8858..8858
+  incremental=gap us p50=421.08 p95=451.33 p99=460.42 bytes=295730..295730
+  incremental=reconnect us p50=23.42 p95=35.25 p99=39.38 bytes=4306..4306
+state=4096 payload=256 capacity=64 mode=delta-reader: dispatch_ns median=417.15 min=377.28 max=524.74
+  snapshot_us p50=417.79 p95=449.04 p99=462.42 bytes=295534
+  incremental=unchanged us p50=12.54 p95=13.79 p99=15.50 bytes=4306..4306
+  incremental=one-new us p50=22.17 p95=28.25 p99=34.46 bytes=8858..8858
+  incremental=gap us p50=419.75 p95=435.21 p99=450.04 bytes=295730..295730
+  incremental=reconnect us p50=23.08 p95=25.67 p99=30.83 bytes=4306..4306
+state=4096 payload=256 capacity=64 mode=delta-slow: dispatch_ns median=403.97 min=392.58 max=444.82
+  snapshot_us p50=413.88 p95=432.79 p99=459.25 bytes=295534
+  incremental=unchanged us p50=12.38 p95=14.29 p99=17.08 bytes=4306..4306
+  incremental=one-new us p50=22.12 p95=24.92 p99=33.67 bytes=8858..8858
+  incremental=gap us p50=421.54 p95=461.04 p99=573.96 bytes=295730..295730
+  incremental=reconnect us p50=23.00 p95=27.25 p99=34.08 bytes=4306..4306
+state=65536 payload=4096 capacity=1 mode=disabled: dispatch_ns median=69.34 min=61.04 max=81.05
+state=65536 payload=4096 capacity=1 mode=no-server: dispatch_ns median=1433.75 min=1393.39 max=1448.41
+state=65536 payload=4096 capacity=1 mode=idle: dispatch_ns median=1416.18 min=1389.97 max=1473.63
+  snapshot_us p50=161.54 p95=175.50 p99=184.33 bytes=135415
+  incremental=unchanged us p50=84.88 p95=100.62 p99=124.83 bytes=65746..65746
+  incremental=one-new us p50=162.62 p95=175.29 p99=184.38 bytes=135578..135578
+  incremental=gap us p50=164.17 p95=181.62 p99=197.12 bytes=135611..135611
+  incremental=reconnect us p50=95.42 p95=111.54 p99=114.29 bytes=65746..65746
+state=65536 payload=4096 capacity=1 mode=reader: dispatch_ns median=1163.74 min=1092.29 max=1304.52
+  snapshot_us p50=166.38 p95=189.92 p99=208.21 bytes=135415
+  incremental=unchanged us p50=88.00 p95=102.71 p99=121.71 bytes=65746..65746
+  incremental=one-new us p50=163.83 p95=187.58 p99=204.79 bytes=135578..135578
+  incremental=gap us p50=167.71 p95=186.38 p99=194.46 bytes=135611..135611
+  incremental=reconnect us p50=103.75 p95=118.08 p99=123.38 bytes=65746..65746
+state=65536 payload=4096 capacity=1 mode=slow: dispatch_ns median=1208.17 min=1133.63 max=1256.02
+  snapshot_us p50=159.96 p95=173.75 p99=176.25 bytes=135415
+  incremental=unchanged us p50=88.29 p95=103.12 p99=106.62 bytes=65746..65746
+  incremental=one-new us p50=166.12 p95=180.00 p99=182.54 bytes=135578..135578
+  incremental=gap us p50=161.38 p95=173.62 p99=176.21 bytes=135611..135611
+  incremental=reconnect us p50=103.46 p95=117.33 p99=118.96 bytes=65746..65746
+state=65536 payload=4096 capacity=1 mode=delta-reader: dispatch_ns median=1202.96 min=1059.25 max=1270.67
+  snapshot_us p50=160.71 p95=176.83 p99=179.83 bytes=135415
+  incremental=unchanged us p50=88.92 p95=101.88 p99=104.92 bytes=65746..65746
+  incremental=one-new us p50=163.04 p95=181.17 p99=186.67 bytes=135578..135578
+  incremental=gap us p50=163.38 p95=177.62 p99=183.42 bytes=135611..135611
+  incremental=reconnect us p50=103.67 p95=116.83 p99=120.58 bytes=65746..65746
+state=65536 payload=4096 capacity=1 mode=delta-slow: dispatch_ns median=1210.29 min=1030.27 max=1328.61
+  snapshot_us p50=158.33 p95=172.25 p99=176.88 bytes=135415
+  incremental=unchanged us p50=88.42 p95=101.25 p99=103.12 bytes=65746..65746
+  incremental=one-new us p50=166.50 p95=181.50 p99=186.71 bytes=135578..135578
+  incremental=gap us p50=162.50 p95=172.79 p99=177.88 bytes=135611..135611
+  incremental=reconnect us p50=104.08 p95=115.17 p99=118.33 bytes=65746..65746
+state=65536 payload=4096 capacity=64 mode=disabled: dispatch_ns median=246.58 min=54.53 max=298.83
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=1672.20 min=1425.46 max=1745.77
+state=65536 payload=4096 capacity=64 mode=idle: dispatch_ns median=2155.93 min=1549.64 max=2229.66
+  snapshot_us p50=5257.17 p95=5421.00 p99=6116.38 bytes=4534894
+  incremental=unchanged us p50=86.12 p95=98.75 p99=102.42 bytes=65746..65746
+  incremental=one-new us p50=163.08 p95=175.79 p99=178.71 bytes=135578..135578
+  incremental=gap us p50=5216.50 p95=5331.25 p99=5373.83 bytes=4535090..4535090
+  incremental=reconnect us p50=97.08 p95=111.71 p99=118.96 bytes=65746..65746
+state=65536 payload=4096 capacity=64 mode=reader: dispatch_ns median=1679.04 min=1414.71 max=2051.60
+  snapshot_us p50=5237.42 p95=5357.79 p99=5425.46 bytes=4534894
+  incremental=unchanged us p50=84.33 p95=99.46 p99=112.25 bytes=65746..65746
+  incremental=one-new us p50=163.21 p95=183.04 p99=196.71 bytes=135578..135578
+  incremental=gap us p50=5244.79 p95=5398.08 p99=5590.96 bytes=4535090..4535090
+  incremental=reconnect us p50=97.67 p95=116.33 p99=132.42 bytes=65746..65746
+state=65536 payload=4096 capacity=64 mode=slow: dispatch_ns median=1428.55 min=1384.77 max=1457.52
+  snapshot_us p50=5221.42 p95=5410.67 p99=5500.71 bytes=4534894
+  incremental=unchanged us p50=88.00 p95=100.25 p99=104.71 bytes=65746..65746
+  incremental=one-new us p50=163.75 p95=176.75 p99=185.21 bytes=135578..135578
+  incremental=gap us p50=5287.08 p95=5354.17 p99=5394.50 bytes=4535090..4535090
+  incremental=reconnect us p50=103.96 p95=117.79 p99=118.71 bytes=65746..65746
+state=65536 payload=4096 capacity=64 mode=delta-reader: dispatch_ns median=1455.08 min=1395.02 max=2296.55
+  snapshot_us p50=5242.67 p95=5362.21 p99=5415.88 bytes=4534894
+  incremental=unchanged us p50=84.71 p95=99.83 p99=110.75 bytes=65746..65746
+  incremental=one-new us p50=164.50 p95=179.33 p99=188.29 bytes=135578..135578
+  incremental=gap us p50=5208.62 p95=5309.17 p99=5387.58 bytes=4535090..4535090
+  incremental=reconnect us p50=96.54 p95=110.83 p99=114.04 bytes=65746..65746
+state=65536 payload=4096 capacity=64 mode=delta-slow: dispatch_ns median=1409.83 min=1376.46 max=1426.59
+  snapshot_us p50=5226.54 p95=5345.75 p99=5608.58 bytes=4534894
+  incremental=unchanged us p50=84.29 p95=97.50 p99=103.17 bytes=65746..65746
+  incremental=one-new us p50=163.67 p95=193.25 p99=228.08 bytes=135578..135578
+  incremental=gap us p50=5229.54 p95=5394.25 p99=5919.25 bytes=4535090..4535090
+  incremental=reconnect us p50=96.67 p95=112.67 p99=117.04 bytes=65746..65746

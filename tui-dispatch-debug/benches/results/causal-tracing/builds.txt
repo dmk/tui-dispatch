@@ -1,0 +1,13 @@
+cargo bench --offline --manifest-path /Users/dmk/Work/fr/rust-tui/tui-dispatch/Cargo.toml -p tui-dispatch-core --bench debug_dispatch --no-run --message-format=json --no-default-features
+cargo bench --offline --manifest-path /Users/dmk/Work/fr/rust-tui/tui-dispatch/Cargo.toml -p tui-dispatch-core --bench debug_dispatch --no-run --message-format=json --no-default-features --features debug
+cargo bench --offline --manifest-path /Users/dmk/Work/fr/rust-tui/tui-dispatch/Cargo.toml -p tui-dispatch-debug --bench debug_observation --no-run --message-format=json --no-default-features
+cargo bench --offline --manifest-path /Users/dmk/Work/fr/rust-tui/tui-dispatch/Cargo.toml -p tui-dispatch-debug --bench causal_tracing --no-run --message-format=json --no-default-features --features tasks
+cargo bench --offline --manifest-path /Users/dmk/Work/fr/rust-tui/tui-dispatch/Cargo.toml -p tui-dispatch-debug --bench causal_tracing --no-run --message-format=json --no-default-features --features tasks,subscriptions,json-schema
+cargo bench --offline --manifest-path /Users/dmk/Work/fr/rust-tui/tui-dispatch/Cargo.toml -p tui-dispatch-debug --bench causal_tracing --no-run --message-format=json --no-default-features --features tasks,testing-time
+cargo bench --offline --manifest-path /tmp/p12-before-tree/Cargo.toml -p tui-dispatch-debug --bench causal_tracing --no-run --message-format=json --no-default-features --features tasks,subscriptions,json-schema
+cargo bench --offline --manifest-path /tmp/p12-before-tree/Cargo.toml -p tui-dispatch-core --bench causal_delivery --no-run --message-format=json --no-default-features --features tasks
+cargo bench --offline --manifest-path /Users/dmk/Work/fr/rust-tui/tui-dispatch/Cargo.toml -p tui-dispatch-core --bench causal_delivery --no-run --message-format=json --no-default-features --features tasks
+cargo bench --offline --manifest-path /tmp/p12-before-tree/Cargo.toml -p tui-dispatch-core --bench causal_delivery --no-run --message-format=json --no-default-features --features tasks,debug
+cargo bench --offline --manifest-path /Users/dmk/Work/fr/rust-tui/tui-dispatch/Cargo.toml -p tui-dispatch-core --bench causal_delivery --no-run --message-format=json --no-default-features --features tasks,debug
+cargo bench --offline --manifest-path /tmp/p12-before-tree/Cargo.toml -p tui-dispatch-debug --bench debug_transport --no-run --message-format=json --no-default-features
+cargo bench --offline --manifest-path /Users/dmk/Work/fr/rust-tui/tui-dispatch/Cargo.toml -p tui-dispatch-debug --bench debug_transport --no-run --message-format=json --no-default-features

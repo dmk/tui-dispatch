@@ -1,0 +1,342 @@
+case=0,64,no-server pair=1 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=1107.26 min=551.43 max=1121.42
+case=0,64,no-server pair=1 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=1339.52 min=663.09 max=1346.36
+case=0,64,no-server pair=2 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=826.66 min=501.46 max=1347.01
+case=0,64,no-server pair=2 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=1115.07 min=553.88 max=1155.93
+case=0,64,no-server pair=3 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=845.70 min=553.55 max=1127.61
+case=0,64,no-server pair=3 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=no-server: dispatch_ns median=1341.96 min=666.50 max=1364.58
+case=0,64,delta-reader pair=1 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-reader: dispatch_ns median=928.88 min=707.36 max=1405.11
+  snapshot_us p50=159.79 p95=217.83 p99=382.96 bytes=12910
+  incremental=unchanged us p50=10.38 p95=14.67 p99=22.54 bytes=210..210
+  incremental=one-new us p50=11.38 p95=14.04 p99=16.08 bytes=410..410
+  incremental=gap us p50=80.58 p95=89.71 p99=97.12 bytes=13106..13106
+  incremental=reconnect us p50=20.17 p95=23.12 p99=25.00 bytes=210..210
+case=0,64,delta-reader pair=1 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-reader: dispatch_ns median=243.82 min=228.68 max=350.59
+  snapshot_us p50=79.75 p95=89.21 p99=91.71 bytes=12910
+  incremental=unchanged us p50=10.33 p95=12.08 p99=21.42 bytes=210..210
+  incremental=one-new us p50=11.54 p95=12.42 p99=13.88 bytes=410..410
+  incremental=gap us p50=81.96 p95=86.83 p99=94.12 bytes=13106..13106
+  incremental=reconnect us p50=20.08 p95=26.25 p99=32.00 bytes=210..210
+case=0,64,delta-reader pair=2 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-reader: dispatch_ns median=258.14 min=229.82 max=422.53
+  snapshot_us p50=80.67 p95=95.79 p99=123.83 bytes=12910
+  incremental=unchanged us p50=10.58 p95=15.21 p99=22.88 bytes=210..210
+  incremental=one-new us p50=11.54 p95=13.12 p99=14.25 bytes=410..410
+  incremental=gap us p50=93.17 p95=98.92 p99=101.96 bytes=13106..13106
+  incremental=reconnect us p50=22.08 p95=28.54 p99=36.96 bytes=210..210
+case=0,64,delta-reader pair=2 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-reader: dispatch_ns median=204.75 min=190.27 max=375.00
+  snapshot_us p50=80.92 p95=85.17 p99=91.00 bytes=12910
+  incremental=unchanged us p50=10.62 p95=12.21 p99=13.17 bytes=210..210
+  incremental=one-new us p50=11.75 p95=13.12 p99=14.71 bytes=410..410
+  incremental=gap us p50=83.88 p95=91.67 p99=95.75 bytes=13106..13106
+  incremental=reconnect us p50=20.67 p95=24.50 p99=25.79 bytes=210..210
+case=0,64,delta-reader pair=3 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-reader: dispatch_ns median=296.88 min=196.29 max=383.46
+  snapshot_us p50=79.75 p95=87.12 p99=94.33 bytes=12910
+  incremental=unchanged us p50=10.71 p95=13.71 p99=21.42 bytes=210..210
+  incremental=one-new us p50=11.83 p95=13.00 p99=14.12 bytes=410..410
+  incremental=gap us p50=82.46 p95=88.58 p99=98.21 bytes=13106..13106
+  incremental=reconnect us p50=20.96 p95=23.96 p99=30.12 bytes=210..210
+case=0,64,delta-reader pair=3 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-reader: dispatch_ns median=266.60 min=245.12 max=456.21
+  snapshot_us p50=79.83 p95=87.29 p99=96.17 bytes=12910
+  incremental=unchanged us p50=10.62 p95=12.17 p99=22.17 bytes=210..210
+  incremental=one-new us p50=11.92 p95=13.42 p99=15.62 bytes=410..410
+  incremental=gap us p50=82.79 p95=87.21 p99=92.88 bytes=13106..13106
+  incremental=reconnect us p50=20.92 p95=23.96 p99=26.67 bytes=210..210
+case=0,64,delta-slow pair=1 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-slow: dispatch_ns median=199.54 min=185.38 max=219.40
+  snapshot_us p50=77.96 p95=90.29 p99=97.42 bytes=12910
+  incremental=unchanged us p50=10.62 p95=12.29 p99=18.58 bytes=210..210
+  incremental=one-new us p50=11.83 p95=12.46 p99=14.58 bytes=410..410
+  incremental=gap us p50=80.75 p95=88.38 p99=102.46 bytes=13106..13106
+  incremental=reconnect us p50=21.00 p95=32.88 p99=46.62 bytes=210..210
+case=0,64,delta-slow pair=1 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-slow: dispatch_ns median=236.98 min=234.21 max=240.72
+  snapshot_us p50=80.46 p95=89.62 p99=94.46 bytes=12910
+  incremental=unchanged us p50=10.75 p95=12.38 p99=14.46 bytes=210..210
+  incremental=one-new us p50=11.88 p95=13.62 p99=15.75 bytes=410..410
+  incremental=gap us p50=83.04 p95=88.88 p99=94.25 bytes=13106..13106
+  incremental=reconnect us p50=20.96 p95=24.62 p99=35.58 bytes=210..210
+case=0,64,delta-slow pair=2 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-slow: dispatch_ns median=237.79 min=229.49 max=251.46
+  snapshot_us p50=80.96 p95=91.58 p99=96.58 bytes=12910
+  incremental=unchanged us p50=10.42 p95=11.62 p99=13.83 bytes=210..210
+  incremental=one-new us p50=11.58 p95=12.25 p99=13.88 bytes=410..410
+  incremental=gap us p50=83.08 p95=89.62 p99=95.58 bytes=13106..13106
+  incremental=reconnect us p50=20.12 p95=23.92 p99=25.33 bytes=210..210
+case=0,64,delta-slow pair=2 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-slow: dispatch_ns median=198.73 min=187.34 max=217.45
+  snapshot_us p50=78.54 p95=86.33 p99=92.38 bytes=12910
+  incremental=unchanged us p50=10.25 p95=12.67 p99=14.46 bytes=210..210
+  incremental=one-new us p50=11.58 p95=12.67 p99=13.75 bytes=410..410
+  incremental=gap us p50=80.92 p95=85.88 p99=98.29 bytes=13106..13106
+  incremental=reconnect us p50=20.21 p95=24.58 p99=31.63 bytes=210..210
+case=0,64,delta-slow pair=3 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-slow: dispatch_ns median=195.48 min=185.06 max=199.54
+  snapshot_us p50=79.29 p95=86.88 p99=94.33 bytes=12910
+  incremental=unchanged us p50=10.29 p95=11.88 p99=16.21 bytes=210..210
+  incremental=one-new us p50=11.54 p95=12.54 p99=14.04 bytes=410..410
+  incremental=gap us p50=81.42 p95=87.46 p99=95.21 bytes=13106..13106
+  incremental=reconnect us p50=19.83 p95=23.12 p99=26.33 bytes=210..210
+case=0,64,delta-slow pair=3 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-slow: dispatch_ns median=235.84 min=224.12 max=255.86
+  snapshot_us p50=80.12 p95=87.46 p99=97.79 bytes=12910
+  incremental=unchanged us p50=10.46 p95=13.12 p99=17.71 bytes=210..210
+  incremental=one-new us p50=11.58 p95=13.62 p99=15.21 bytes=410..410
+  incremental=gap us p50=81.79 p95=90.83 p99=96.96 bytes=13106..13106
+  incremental=reconnect us p50=20.12 p95=23.25 p99=25.79 bytes=210..210
+case=4096,64,no-server pair=1 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=352.38 min=335.77 max=356.28
+case=4096,64,no-server pair=1 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=395.67 min=384.28 max=425.29
+case=4096,64,no-server pair=2 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=394.70 min=382.16 max=403.32
+case=4096,64,no-server pair=2 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=359.38 min=339.84 max=374.02
+case=4096,64,no-server pair=3 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=934.25 min=391.11 max=1040.85
+case=4096,64,no-server pair=3 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=no-server: dispatch_ns median=1176.43 min=1069.34 max=2221.68
+case=4096,64,delta-reader pair=1 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-reader: dispatch_ns median=1325.85 min=1244.95 max=2400.23
+  snapshot_us p50=423.42 p95=974.33 p99=1094.04 bytes=295534
+  incremental=unchanged us p50=12.67 p95=17.25 p99=20.46 bytes=4306..4306
+  incremental=one-new us p50=21.71 p95=26.04 p99=33.08 bytes=8858..8858
+  incremental=gap us p50=422.75 p95=447.67 p99=458.62 bytes=295730..295730
+  incremental=reconnect us p50=22.92 p95=26.50 p99=36.29 bytes=4306..4306
+case=4096,64,delta-reader pair=1 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-reader: dispatch_ns median=491.86 min=392.09 max=523.11
+  snapshot_us p50=414.58 p95=427.04 p99=440.46 bytes=295534
+  incremental=unchanged us p50=12.58 p95=13.58 p99=15.25 bytes=4306..4306
+  incremental=one-new us p50=22.71 p95=26.46 p99=34.25 bytes=8858..8858
+  incremental=gap us p50=419.46 p95=437.04 p99=495.83 bytes=295730..295730
+  incremental=reconnect us p50=23.42 p95=28.46 p99=34.71 bytes=4306..4306
+case=4096,64,delta-reader pair=2 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-reader: dispatch_ns median=396.32 min=392.09 max=578.94
+  snapshot_us p50=419.79 p95=436.08 p99=444.88 bytes=295534
+  incremental=unchanged us p50=12.75 p95=15.29 p99=17.21 bytes=4306..4306
+  incremental=one-new us p50=22.46 p95=25.21 p99=34.83 bytes=8858..8858
+  incremental=gap us p50=423.54 p95=442.46 p99=462.62 bytes=295730..295730
+  incremental=reconnect us p50=23.08 p95=29.29 p99=36.75 bytes=4306..4306
+case=4096,64,delta-reader pair=2 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-reader: dispatch_ns median=361.82 min=353.19 max=507.81
+  snapshot_us p50=418.00 p95=432.04 p99=442.12 bytes=295534
+  incremental=unchanged us p50=12.71 p95=14.50 p99=16.83 bytes=4306..4306
+  incremental=one-new us p50=22.46 p95=26.25 p99=34.25 bytes=8858..8858
+  incremental=gap us p50=421.58 p95=438.58 p99=442.71 bytes=295730..295730
+  incremental=reconnect us p50=23.71 p95=28.04 p99=39.08 bytes=4306..4306
+case=4096,64,delta-reader pair=3 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-reader: dispatch_ns median=443.20 min=354.33 max=649.58
+  snapshot_us p50=417.38 p95=430.71 p99=432.92 bytes=295534
+  incremental=unchanged us p50=12.79 p95=13.75 p99=16.75 bytes=4306..4306
+  incremental=one-new us p50=22.54 p95=25.79 p99=33.71 bytes=8858..8858
+  incremental=gap us p50=414.92 p95=427.00 p99=447.04 bytes=295730..295730
+  incremental=reconnect us p50=22.12 p95=30.00 p99=32.88 bytes=4306..4306
+case=4096,64,delta-reader pair=3 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-reader: dispatch_ns median=490.89 min=392.09 max=523.28
+  snapshot_us p50=413.67 p95=431.04 p99=446.79 bytes=295534
+  incremental=unchanged us p50=12.96 p95=14.88 p99=17.58 bytes=4306..4306
+  incremental=one-new us p50=22.38 p95=26.67 p99=34.38 bytes=8858..8858
+  incremental=gap us p50=417.50 p95=433.25 p99=481.88 bytes=295730..295730
+  incremental=reconnect us p50=21.67 p95=28.79 p99=36.67 bytes=4306..4306
+case=4096,64,delta-slow pair=1 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-slow: dispatch_ns median=362.63 min=351.40 max=367.84
+  snapshot_us p50=413.04 p95=429.79 p99=446.79 bytes=295534
+  incremental=unchanged us p50=13.04 p95=14.83 p99=16.42 bytes=4306..4306
+  incremental=one-new us p50=22.38 p95=26.58 p99=30.88 bytes=8858..8858
+  incremental=gap us p50=411.83 p95=462.12 p99=581.50 bytes=295730..295730
+  incremental=reconnect us p50=20.75 p95=25.79 p99=41.88 bytes=4306..4306
+case=4096,64,delta-slow pair=1 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-slow: dispatch_ns median=398.44 min=386.72 max=405.93
+  snapshot_us p50=410.17 p95=457.46 p99=555.88 bytes=295534
+  incremental=unchanged us p50=12.50 p95=14.92 p99=16.92 bytes=4306..4306
+  incremental=one-new us p50=22.38 p95=24.92 p99=34.33 bytes=8858..8858
+  incremental=gap us p50=416.38 p95=444.29 p99=477.96 bytes=295730..295730
+  incremental=reconnect us p50=22.62 p95=28.46 p99=30.17 bytes=4306..4306
+case=4096,64,delta-slow pair=2 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-slow: dispatch_ns median=401.53 min=391.27 max=411.46
+  snapshot_us p50=409.42 p95=426.88 p99=437.38 bytes=295534
+  incremental=unchanged us p50=12.71 p95=15.92 p99=17.92 bytes=4306..4306
+  incremental=one-new us p50=22.17 p95=25.12 p99=32.33 bytes=8858..8858
+  incremental=gap us p50=415.29 p95=431.50 p99=454.46 bytes=295730..295730
+  incremental=reconnect us p50=23.08 p95=32.71 p99=48.33 bytes=4306..4306
+case=4096,64,delta-slow pair=2 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-slow: dispatch_ns median=355.63 min=345.70 max=361.49
+  snapshot_us p50=408.17 p95=421.46 p99=423.46 bytes=295534
+  incremental=unchanged us p50=12.62 p95=15.21 p99=17.38 bytes=4306..4306
+  incremental=one-new us p50=22.38 p95=27.75 p99=32.50 bytes=8858..8858
+  incremental=gap us p50=413.75 p95=427.46 p99=515.25 bytes=295730..295730
+  incremental=reconnect us p50=22.04 p95=27.25 p99=37.17 bytes=4306..4306
+case=4096,64,delta-slow pair=3 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-slow: dispatch_ns median=382.48 min=353.03 max=388.84
+  snapshot_us p50=416.92 p95=430.83 p99=444.79 bytes=295534
+  incremental=unchanged us p50=12.58 p95=15.38 p99=16.79 bytes=4306..4306
+  incremental=one-new us p50=21.79 p95=25.46 p99=32.38 bytes=8858..8858
+  incremental=gap us p50=420.42 p95=434.08 p99=444.21 bytes=295730..295730
+  incremental=reconnect us p50=21.25 p95=26.25 p99=31.96 bytes=4306..4306
+case=4096,64,delta-slow pair=3 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-slow: dispatch_ns median=399.90 min=391.27 max=411.95
+  snapshot_us p50=419.83 p95=435.50 p99=451.46 bytes=295534
+  incremental=unchanged us p50=12.75 p95=14.92 p99=16.29 bytes=4306..4306
+  incremental=one-new us p50=20.00 p95=24.88 p99=36.21 bytes=8858..8858
+  incremental=gap us p50=422.83 p95=441.83 p99=462.17 bytes=295730..295730
+  incremental=reconnect us p50=22.42 p95=33.38 p99=38.88 bytes=4306..4306
+case=65536,64,no-server pair=1 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=1350.26 min=1342.12 max=1458.66
+case=65536,64,no-server pair=1 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=1375.32 min=1365.56 max=1442.22
+case=65536,64,no-server pair=2 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=1362.63 min=1355.30 max=1430.99
+case=65536,64,no-server pair=2 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=1322.91 min=1315.11 max=1345.21
+case=65536,64,no-server pair=3 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=1332.19 min=1328.61 max=1370.77
+case=65536,64,no-server pair=3 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=no-server: dispatch_ns median=3285.48 min=1346.03 max=4730.14
+case=65536,64,delta-reader pair=1 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-reader: dispatch_ns median=1810.71 min=1332.52 max=2722.00
+  snapshot_us p50=5177.58 p95=5283.92 p99=5391.12 bytes=4534894
+  incremental=unchanged us p50=87.42 p95=97.88 p99=101.42 bytes=65746..65746
+  incremental=one-new us p50=149.25 p95=239.33 p99=265.75 bytes=135578..135578
+  incremental=gap us p50=5189.67 p95=5292.00 p99=5740.88 bytes=4535090..4535090
+  incremental=reconnect us p50=97.33 p95=111.71 p99=133.83 bytes=65746..65746
+case=65536,64,delta-reader pair=1 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-reader: dispatch_ns median=1412.43 min=1389.16 max=1977.05
+  snapshot_us p50=4586.42 p95=5626.96 p99=6819.00 bytes=4534894
+  incremental=unchanged us p50=71.50 p95=83.96 p99=104.33 bytes=65746..65746
+  incremental=one-new us p50=137.79 p95=150.33 p99=197.54 bytes=135578..135578
+  incremental=gap us p50=4608.00 p95=5611.54 p99=6299.33 bytes=4535090..4535090
+  incremental=reconnect us p50=126.58 p95=171.79 p99=212.83 bytes=65746..65746
+case=65536,64,delta-reader pair=2 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-reader: dispatch_ns median=1699.05 min=1465.82 max=4207.52
+  snapshot_us p50=4586.62 p95=5203.21 p99=6143.33 bytes=4534894
+  incremental=unchanged us p50=71.00 p95=83.71 p99=90.92 bytes=65746..65746
+  incremental=one-new us p50=137.17 p95=153.46 p99=161.79 bytes=135578..135578
+  incremental=gap us p50=4578.83 p95=4860.88 p99=5300.50 bytes=4535090..4535090
+  incremental=reconnect us p50=83.92 p95=97.42 p99=99.58 bytes=65746..65746
+case=65536,64,delta-reader pair=2 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-reader: dispatch_ns median=1794.27 min=1354.82 max=1915.69
+  snapshot_us p50=4574.79 p95=4778.33 p99=4979.33 bytes=4534894
+  incremental=unchanged us p50=70.71 p95=163.67 p99=229.21 bytes=65746..65746
+  incremental=one-new us p50=136.92 p95=149.00 p99=153.29 bytes=135578..135578
+  incremental=gap us p50=4557.29 p95=4813.75 p99=5276.50 bytes=4535090..4535090
+  incremental=reconnect us p50=84.12 p95=98.29 p99=108.79 bytes=65746..65746
+case=65536,64,delta-reader pair=3 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-reader: dispatch_ns median=1826.50 min=1341.31 max=1938.48
+  snapshot_us p50=4554.79 p95=4814.29 p99=4901.38 bytes=4534894
+  incremental=unchanged us p50=71.04 p95=83.12 p99=113.00 bytes=65746..65746
+  incremental=one-new us p50=136.42 p95=150.54 p99=173.04 bytes=135578..135578
+  incremental=gap us p50=4587.79 p95=5018.25 p99=5452.04 bytes=4535090..4535090
+  incremental=reconnect us p50=83.04 p95=95.54 p99=99.62 bytes=65746..65746
+case=65536,64,delta-reader pair=3 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-reader: dispatch_ns median=1402.34 min=1358.89 max=2218.10
+  snapshot_us p50=4560.54 p95=4786.04 p99=5070.50 bytes=4534894
+  incremental=unchanged us p50=69.83 p95=82.50 p99=99.42 bytes=65746..65746
+  incremental=one-new us p50=138.08 p95=171.58 p99=284.04 bytes=135578..135578
+  incremental=gap us p50=4580.12 p95=5081.88 p99=5530.42 bytes=4535090..4535090
+  incremental=reconnect us p50=82.00 p95=95.08 p99=101.29 bytes=65746..65746
+case=65536,64,delta-slow pair=1 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-slow: dispatch_ns median=1340.98 min=1337.08 max=1620.77
+  snapshot_us p50=4546.46 p95=4875.88 p99=5278.42 bytes=4534894
+  incremental=unchanged us p50=70.21 p95=100.08 p99=122.75 bytes=65746..65746
+  incremental=one-new us p50=136.71 p95=152.42 p99=196.96 bytes=135578..135578
+  incremental=gap us p50=4580.17 p95=4924.79 p99=5231.83 bytes=4535090..4535090
+  incremental=reconnect us p50=84.17 p95=97.71 p99=101.62 bytes=65746..65746
+case=65536,64,delta-slow pair=1 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-slow: dispatch_ns median=1375.49 min=1368.00 max=1444.34
+  snapshot_us p50=4564.83 p95=4827.50 p99=5173.33 bytes=4534894
+  incremental=unchanged us p50=71.58 p95=83.12 p99=88.50 bytes=65746..65746
+  incremental=one-new us p50=137.54 p95=156.75 p99=177.38 bytes=135578..135578
+  incremental=gap us p50=4574.29 p95=4846.88 p99=5265.96 bytes=4535090..4535090
+  incremental=reconnect us p50=83.08 p95=98.54 p99=171.00 bytes=65746..65746
+case=65536,64,delta-slow pair=2 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-slow: dispatch_ns median=1421.22 min=1403.00 max=1473.47
+  snapshot_us p50=4589.88 p95=5221.62 p99=5920.58 bytes=4534894
+  incremental=unchanged us p50=71.92 p95=113.67 p99=141.42 bytes=65746..65746
+  incremental=one-new us p50=137.58 p95=176.75 p99=224.29 bytes=135578..135578
+  incremental=gap us p50=4564.58 p95=5021.33 p99=5434.96 bytes=4535090..4535090
+  incremental=reconnect us p50=83.79 p95=95.12 p99=99.12 bytes=65746..65746
+case=65536,64,delta-slow pair=2 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-slow: dispatch_ns median=1377.28 min=1344.08 max=1415.20
+  snapshot_us p50=4534.92 p95=4920.79 p99=5341.88 bytes=4534894
+  incremental=unchanged us p50=69.58 p95=81.62 p99=119.67 bytes=65746..65746
+  incremental=one-new us p50=135.71 p95=148.79 p99=155.04 bytes=135578..135578
+  incremental=gap us p50=4555.25 p95=4898.75 p99=5381.79 bytes=4535090..4535090
+  incremental=reconnect us p50=82.58 p95=96.08 p99=99.67 bytes=65746..65746
+case=65536,64,delta-slow pair=3 side=before
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-slow: dispatch_ns median=1360.68 min=1342.77 max=1465.17
+  snapshot_us p50=4564.62 p95=4811.21 p99=5017.79 bytes=4534894
+  incremental=unchanged us p50=70.04 p95=83.25 p99=87.67 bytes=65746..65746
+  incremental=one-new us p50=137.62 p95=176.33 p99=199.29 bytes=135578..135578
+  incremental=gap us p50=4570.21 p95=4833.17 p99=5144.54 bytes=4535090..4535090
+  incremental=reconnect us p50=84.08 p95=97.00 p99=99.71 bytes=65746..65746
+case=65536,64,delta-slow pair=3 side=after
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-slow: dispatch_ns median=1374.02 min=1363.44 max=1500.49
+  snapshot_us p50=4552.79 p95=4827.17 p99=6481.50 bytes=4534894
+  incremental=unchanged us p50=71.17 p95=82.50 p99=93.42 bytes=65746..65746
+  incremental=one-new us p50=138.67 p95=162.04 p99=181.92 bytes=135578..135578
+  incremental=gap us p50=4596.33 p95=7202.12 p99=10028.04 bytes=4535090..4535090
+  incremental=reconnect us p50=83.42 p95=98.00 p99=124.54 bytes=65746..65746

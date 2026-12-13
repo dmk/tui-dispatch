@@ -1,0 +1,39 @@
+runtime state=0 enabled=false step=false ns/action median=198.0 min=178.8 max=210.2
+runtime state=0 enabled=false step=true ns/action median=214.8 min=205.1 max=224.5
+runtime state=0 enabled=true step=false ns/action median=337.7 min=334.3 max=349.9
+runtime state=0 enabled=true step=true ns/action median=363.1 min=354.1 max=395.2
+restore state=0 pending=0 tasks=true ns/restore median=333 min=292 max=792
+restore state=0 pending=32 tasks=true ns/restore median=833 min=750 max=1208
+restore state=0 pending=1024 tasks=true ns/restore median=15333 min=14084 max=18833
+runtime state=4096 enabled=false step=false ns/action median=238.9 min=229.5 max=254.1
+runtime state=4096 enabled=false step=true ns/action median=221.9 min=205.6 max=255.9
+runtime state=4096 enabled=true step=false ns/action median=451.4 min=433.0 max=475.2
+runtime state=4096 enabled=true step=true ns/action median=484.2 min=472.1 max=499.0
+restore state=4096 pending=0 tasks=true ns/restore median=375 min=333 max=583
+restore state=4096 pending=32 tasks=true ns/restore median=834 min=791 max=1041
+restore state=4096 pending=1024 tasks=true ns/restore median=15375 min=15084 max=15709
+runtime state=65536 enabled=false step=false ns/action median=245.4 min=237.5 max=254.7
+runtime state=65536 enabled=false step=true ns/action median=221.4 min=197.9 max=240.9
+runtime state=65536 enabled=true step=false ns/action median=1293.3 min=1283.9 max=1310.9
+runtime state=65536 enabled=true step=true ns/action median=1317.5 min=1307.9 max=1334.5
+restore state=65536 pending=0 tasks=true ns/restore median=459 min=458 max=833
+restore state=65536 pending=32 tasks=true ns/restore median=1000 min=875 max=1291
+restore state=65536 pending=1024 tasks=true ns/restore median=15959 min=15833 max=16500
+        0.09 real         0.06 user         0.00 sys
+             9830400  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 770  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                1611  involuntary context switches
+          1287504562  instructions retired
+           304731172  cycles elapsed
+             8831288  peak memory footprint

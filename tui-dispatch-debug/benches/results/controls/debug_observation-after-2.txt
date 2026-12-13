@@ -1,0 +1,16 @@
+9 x 256 dispatches; one warmup; reads clone full history; separate allocator probe
+state=0 payload=0 capacity=64 enabled=false read_every=0: median=7.00 min=6.84 max=7.32 ns/dispatch allocs/op=0.00 bytes/op=0 retained=504 peak=504
+state=0 payload=0 capacity=1 enabled=true read_every=0: median=213.54 min=212.89 max=214.52 ns/dispatch allocs/op=8.00 bytes/op=1292 retained=2884 peak=4176
+state=0 payload=0 capacity=64 enabled=true read_every=0: median=217.93 min=217.12 max=218.43 ns/dispatch allocs/op=8.00 bytes/op=1292 retained=100120 peak=101412
+state=0 payload=0 capacity=64 enabled=true read_every=1: median=11322.27 min=11233.07 max=11540.20 ns/dispatch allocs/op=457.00 bytes/op=96076 retained=100120 peak=194904
+state=0 payload=0 capacity=64 enabled=true read_every=256: median=262.21 min=260.91 max=263.51 ns/dispatch allocs/op=9.75 bytes/op=1662 retained=100120 peak=194904
+state=4096 payload=256 capacity=64 enabled=false read_every=0: median=23.93 min=23.93 max=24.09 ns/dispatch allocs/op=1.00 bytes/op=256 retained=4856 peak=5112
+state=4096 payload=256 capacity=1 enabled=true read_every=0: median=339.84 min=334.80 max=367.35 ns/dispatch allocs/op=12.00 bytes/op=6156 retained=11588 peak=17488
+state=4096 payload=256 capacity=64 enabled=true read_every=0: median=378.91 min=377.12 max=401.37 ns/dispatch allocs/op=12.00 bytes/op=6156 retained=383000 peak=388900
+state=4096 payload=256 capacity=64 enabled=true read_every=1: median=20055.66 min=19986.82 max=20222.66 ns/dispatch allocs/op=589.00 bytes/op=379468 retained=383000 peak=756312
+state=4096 payload=256 capacity=64 enabled=true read_every=256: median=461.43 min=458.82 max=466.96 ns/dispatch allocs/op=14.25 bytes/op=7614 retained=383000 peak=756312
+state=65536 payload=4096 capacity=64 enabled=false read_every=0: median=59.08 min=58.92 max=59.25 ns/dispatch allocs/op=1.00 bytes/op=4096 retained=70136 peak=74232
+state=65536 payload=4096 capacity=1 enabled=true read_every=0: median=1321.29 min=1314.12 max=1350.91 ns/dispatch allocs/op=12.00 bytes/op=79116 retained=142148 peak=217168
+state=65536 payload=4096 capacity=64 enabled=true read_every=0: median=1392.58 min=1385.42 max=1410.00 ns/dispatch allocs/op=12.00 bytes/op=79116 retained=4626200 peak=4701220
+state=65536 payload=4096 capacity=64 enabled=true read_every=1: median=86031.74 min=84292.81 max=88748.54 ns/dispatch allocs/op=589.00 bytes/op=4630348 retained=4626200 peak=9177432
+state=65536 payload=4096 capacity=64 enabled=true read_every=256: median=1802.90 min=1789.88 max=1825.20 ns/dispatch allocs/op=14.25 bytes/op=96894 retained=4626200 peak=9177432

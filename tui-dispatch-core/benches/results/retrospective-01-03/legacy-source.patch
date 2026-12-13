@@ -1,0 +1,49 @@
+--- a/tui-dispatch-core/src/runtime/core.rs
++++ b/tui-dispatch-core/src/runtime/core.rs
+@@ -13,7 +13,7 @@
+ use tokio::sync::mpsc;
+ use tokio_util::sync::CancellationToken;
+ 
+-use crate::bus::{process_raw_event, spawn_event_poller, EventOutcome, RawEvent};
++use crate::bus::{process_raw_event, EventOutcome, RawEvent};
+ use crate::event::EventKind;
+ use crate::store::{
+     DispatchError, Middleware, NoEffect, Reducer, ReducerResult, Store, StoreWithMiddleware,
+@@ -244,12 +244,7 @@
+     pub(crate) fn spawn_poller(&self) -> (mpsc::UnboundedReceiver<RawEvent>, CancellationToken) {
+         let (event_tx, event_rx) = mpsc::unbounded_channel::<RawEvent>();
+         let cancel_token = CancellationToken::new();
+-        let _handle = spawn_event_poller(
+-            event_tx,
+-            self.poller_config.poll_timeout,
+-            self.poller_config.loop_sleep,
+-            cancel_token.clone(),
+-        );
++        let _handle = crate::__retrospective::spawn(event_tx, cancel_token.clone());
+         #[cfg(test)]
+         if let Some(probe) = &self.poller_probe {
+             let _ = probe.send((cancel_token.clone(), _handle.abort_handle()));
+--- a/tui-dispatch-core/src/lib.rs
++++ b/tui-dispatch-core/src/lib.rs
+@@ -287,3 +287,6 @@
+         Frame,
+     };
+ }
++
++#[doc(hidden)]
++pub mod __retrospective;
+--- /dev/null
++++ b/tui-dispatch-core/src/__retrospective.rs
+@@ -0,0 +1,12 @@
++//! Benchmark-only input seam for the pre-item-03 archive.
++use std::sync::{Mutex, OnceLock};
++use tokio::sync::{mpsc::UnboundedSender, oneshot};
++use tokio_util::sync::CancellationToken;
++use crate::RawEvent;
++type Probe = oneshot::Sender<UnboundedSender<RawEvent>>;
++static PROBE: OnceLock<Mutex<Option<Probe>>> = OnceLock::new();
++pub fn set(probe: Probe) { *PROBE.get_or_init(|| Mutex::new(None)).lock().unwrap() = Some(probe); }
++pub fn spawn(tx: UnboundedSender<RawEvent>, cancel: CancellationToken) -> tokio::task::JoinHandle<()> {
++    PROBE.get().unwrap().lock().unwrap().take().unwrap().send(tx).unwrap();
++    tokio::spawn(async move { cancel.cancelled().await; })
++}

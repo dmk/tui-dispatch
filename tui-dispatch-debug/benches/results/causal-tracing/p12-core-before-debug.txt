@@ -1,0 +1,3 @@
+debug_feature=true
+plain: median=2.33 min=1.85 max=3.01 ns/dispatch
+middleware: median=20.99 min=20.88 max=23.14 ns/dispatch

@@ -1,0 +1,114 @@
+pair=1 side=before all chain cases in one process
+        0.06 real         0.04 user         0.00 sys
+            79544320  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                5023  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                1210  involuntary context switches
+           782933458  instructions retired
+           204123110  cycles elapsed
+            78561640  peak memory footprint
+pair=1 side=after all chain cases in one process
+        0.07 real         0.05 user         0.00 sys
+            79790080  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                5038  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                1221  involuntary context switches
+           853288375  instructions retired
+           220453384  cycles elapsed
+            78823784  peak memory footprint
+pair=2 side=before all chain cases in one process
+        0.06 real         0.04 user         0.00 sys
+            80756736  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                5097  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                1222  involuntary context switches
+           785594092  instructions retired
+           205823423  cycles elapsed
+            79774056  peak memory footprint
+pair=2 side=after all chain cases in one process
+        0.07 real         0.05 user         0.00 sys
+            83116032  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                5241  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                1238  involuntary context switches
+           855205799  instructions retired
+           226634116  cycles elapsed
+            82149736  peak memory footprint
+pair=3 side=before all chain cases in one process
+        0.06 real         0.04 user         0.00 sys
+            79560704  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                5024  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                1214  involuntary context switches
+           785044317  instructions retired
+           202843750  cycles elapsed
+            78578024  peak memory footprint
+pair=3 side=after all chain cases in one process
+        0.07 real         0.05 user         0.00 sys
+            79790080  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                5038  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                1215  involuntary context switches
+           853019295  instructions retired
+           221470275  cycles elapsed
+            78823784  peak memory footprint

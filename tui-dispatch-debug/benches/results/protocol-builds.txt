@@ -1,0 +1,11 @@
+command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--no-run', '--message-format=json']
+   Compiling tui-dispatch-debug v0.7.1 (/Users/dmk/Work/fr/rust-tui/tui-dispatch/tui-dispatch-debug)
+    Finished `bench` profile [optimized] target(s) in 2.92s
+command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport_memory', '--no-run', '--message-format=json']
+    Finished `bench` profile [optimized] target(s) in 0.08s
+command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport', '--no-run', '--message-format=json', '--all-features']
+   Compiling tui-dispatch-debug v0.7.1 (/Users/dmk/Work/fr/rust-tui/tui-dispatch/tui-dispatch-debug)
+    Finished `bench` profile [optimized] target(s) in 4.53s
+command=['cargo', 'bench', '--offline', '-p', 'tui-dispatch-debug', '--bench', 'debug_transport_memory', '--no-run', '--message-format=json', '--all-features']
+   Compiling tui-dispatch-debug v0.7.1 (/Users/dmk/Work/fr/rust-tui/tui-dispatch/tui-dispatch-debug)
+    Finished `bench` profile [optimized] target(s) in 1.67s

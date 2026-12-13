@@ -1,0 +1,972 @@
+case=0,64,delta-reader features=default repeat=1 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-default-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-reader: dispatch_ns median=494.46 min=317.71 max=928.06
+  snapshot_us p50=138.25 p95=192.67 p99=215.46 bytes=12910
+  incremental=unchanged us p50=15.08 p95=17.79 p99=23.04 bytes=210..210
+  incremental=one-new us p50=16.88 p95=22.83 p99=25.96 bytes=410..410
+  incremental=gap us p50=99.54 p95=130.04 p99=136.50 bytes=13106..13106
+  incremental=reconnect us p50=25.42 p95=32.88 p99=38.00 bytes=210..210
+owned_heap_peak=296418 live_after_runtime_drop=1868
+        0.27 real         0.03 user         0.01 sys
+             3031040  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 342  page reclaims
+                  14  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                3090  messages sent
+                3090  messages received
+                   0  signals received
+                   1  voluntary context switches
+                2262  involuntary context switches
+           492046292  instructions retired
+           131583855  cycles elapsed
+             1835320  peak memory footprint
+case=0,64,delta-reader features=default repeat=2 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-default-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-reader: dispatch_ns median=342.77 min=257.16 max=481.29
+  snapshot_us p50=101.50 p95=108.29 p99=112.33 bytes=12910
+  incremental=unchanged us p50=10.83 p95=13.62 p99=17.46 bytes=210..210
+  incremental=one-new us p50=12.38 p95=13.92 p99=14.50 bytes=410..410
+  incremental=gap us p50=88.21 p95=96.21 p99=98.29 bytes=13106..13106
+  incremental=reconnect us p50=21.42 p95=26.08 p99=34.58 bytes=210..210
+owned_heap_peak=296418 live_after_runtime_drop=1868
+        0.06 real         0.02 user         0.01 sys
+             3031040  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 355  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                3109  messages sent
+                3109  messages received
+                   0  signals received
+                   0  voluntary context switches
+                2241  involuntary context switches
+           487642064  instructions retired
+           113917546  cycles elapsed
+             1818912  peak memory footprint
+case=0,64,delta-reader features=default repeat=3 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-default-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-reader: dispatch_ns median=301.60 min=194.66 max=499.19
+  snapshot_us p50=85.96 p95=94.42 p99=105.00 bytes=12910
+  incremental=unchanged us p50=10.04 p95=14.75 p99=23.00 bytes=210..210
+  incremental=one-new us p50=11.25 p95=13.83 p99=14.88 bytes=410..410
+  incremental=gap us p50=81.33 p95=91.29 p99=99.42 bytes=13106..13106
+  incremental=reconnect us p50=20.29 p95=26.25 p99=42.21 bytes=210..210
+owned_heap_peak=318035 live_after_runtime_drop=1868
+        0.05 real         0.02 user         0.00 sys
+             3112960  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 360  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                3104  messages sent
+                3104  messages received
+                   0  signals received
+                   0  voluntary context switches
+                2251  involuntary context switches
+           487438201  instructions retired
+           115986838  cycles elapsed
+             1917240  peak memory footprint
+case=0,64,delta-slow features=default repeat=1 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-default-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-slow: dispatch_ns median=268.72 min=180.18 max=357.26
+  snapshot_us p50=81.12 p95=91.92 p99=96.12 bytes=12910
+  incremental=unchanged us p50=9.88 p95=13.08 p99=16.08 bytes=210..210
+  incremental=one-new us p50=11.08 p95=14.42 p99=18.54 bytes=410..410
+  incremental=gap us p50=79.54 p95=88.33 p99=94.58 bytes=13106..13106
+  incremental=reconnect us p50=22.67 p95=26.62 p99=29.71 bytes=210..210
+owned_heap_peak=296352 live_after_runtime_drop=1868
+        0.05 real         0.02 user         0.00 sys
+             3112960  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 360  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                3026  messages sent
+                3024  messages received
+                   0  signals received
+                   0  voluntary context switches
+                2219  involuntary context switches
+           468177650  instructions retired
+           110489331  cycles elapsed
+             1900832  peak memory footprint
+case=0,64,delta-slow features=default repeat=2 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-default-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-slow: dispatch_ns median=260.09 min=185.06 max=357.91
+  snapshot_us p50=79.71 p95=90.38 p99=94.75 bytes=12910
+  incremental=unchanged us p50=9.92 p95=12.25 p99=14.67 bytes=210..210
+  incremental=one-new us p50=10.79 p95=17.08 p99=21.46 bytes=410..410
+  incremental=gap us p50=80.96 p95=88.42 p99=97.00 bytes=13106..13106
+  incremental=reconnect us p50=22.50 p95=26.25 p99=36.21 bytes=210..210
+owned_heap_peak=296352 live_after_runtime_drop=1868
+        0.05 real         0.02 user         0.00 sys
+             3047424  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 356  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                3026  messages sent
+                3024  messages received
+                   0  signals received
+                   0  voluntary context switches
+                2226  involuntary context switches
+           468312066  instructions retired
+           111390090  cycles elapsed
+             1835296  peak memory footprint
+case=0,64,delta-slow features=default repeat=3 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-default-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-slow: dispatch_ns median=281.09 min=193.03 max=369.14
+  snapshot_us p50=79.50 p95=87.04 p99=94.71 bytes=12910
+  incremental=unchanged us p50=9.46 p95=11.21 p99=22.25 bytes=210..210
+  incremental=one-new us p50=10.62 p95=12.50 p99=17.71 bytes=410..410
+  incremental=gap us p50=80.96 p95=90.25 p99=96.92 bytes=13106..13106
+  incremental=reconnect us p50=22.75 p95=27.54 p99=37.00 bytes=210..210
+owned_heap_peak=296352 live_after_runtime_drop=1868
+        0.05 real         0.02 user         0.00 sys
+             3096576  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 359  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                3026  messages sent
+                3024  messages received
+                   0  signals received
+                   0  voluntary context switches
+                2216  involuntary context switches
+           468104203  instructions retired
+           109754441  cycles elapsed
+             1884448  peak memory footprint
+case=4096,64,delta-reader features=default repeat=1 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-default-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-reader: dispatch_ns median=472.17 min=451.17 max=568.20
+  snapshot_us p50=431.00 p95=461.21 p99=484.71 bytes=295534
+  incremental=unchanged us p50=13.42 p95=14.67 p99=17.50 bytes=4306..4306
+  incremental=one-new us p50=24.50 p95=28.29 p99=37.25 bytes=8858..8858
+  incremental=gap us p50=439.00 p95=506.92 p99=521.12 bytes=295730..295730
+  incremental=reconnect us p50=25.50 p95=32.08 p99=38.04 bytes=4306..4306
+owned_heap_peak=2424229 live_after_runtime_drop=1868
+        0.13 real         0.06 user         0.05 sys
+             4718592  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 458  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+               10664  messages sent
+               10662  messages received
+                   0  signals received
+                   0  voluntary context switches
+               16908  involuntary context switches
+          1476702305  instructions retired
+           402599174  cycles elapsed
+             3522872  peak memory footprint
+case=4096,64,delta-reader features=default repeat=2 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-default-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-reader: dispatch_ns median=492.03 min=406.25 max=634.44
+  snapshot_us p50=428.50 p95=448.67 p99=469.58 bytes=295534
+  incremental=unchanged us p50=12.79 p95=15.58 p99=17.83 bytes=4306..4306
+  incremental=one-new us p50=23.04 p95=27.46 p99=35.83 bytes=8858..8858
+  incremental=gap us p50=429.88 p95=451.08 p99=466.08 bytes=295730..295730
+  incremental=reconnect us p50=24.17 p95=34.67 p99=40.79 bytes=4306..4306
+owned_heap_peak=2424229 live_after_runtime_drop=1868
+        0.13 real         0.06 user         0.04 sys
+             4653056  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 454  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+               10658  messages sent
+               10658  messages received
+                   0  signals received
+                   0  voluntary context switches
+               16870  involuntary context switches
+          1476614148  instructions retired
+           383082667  cycles elapsed
+             3457336  peak memory footprint
+case=4096,64,delta-reader features=default repeat=3 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-default-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-reader: dispatch_ns median=466.63 min=366.54 max=548.83
+  snapshot_us p50=426.96 p95=453.83 p99=465.38 bytes=295534
+  incremental=unchanged us p50=12.71 p95=14.71 p99=18.79 bytes=4306..4306
+  incremental=one-new us p50=23.00 p95=31.37 p99=42.12 bytes=8858..8858
+  incremental=gap us p50=428.71 p95=458.04 p99=482.54 bytes=295730..295730
+  incremental=reconnect us p50=24.96 p95=33.54 p99=39.50 bytes=4306..4306
+owned_heap_peak=2424229 live_after_runtime_drop=1868
+        0.13 real         0.06 user         0.04 sys
+             4734976  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 459  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+               10655  messages sent
+               10653  messages received
+                   0  signals received
+                   0  voluntary context switches
+               16891  involuntary context switches
+          1476520578  instructions retired
+           385743582  cycles elapsed
+             3539256  peak memory footprint
+case=4096,64,delta-slow features=default repeat=1 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-default-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-slow: dispatch_ns median=460.78 min=349.77 max=540.69
+  snapshot_us p50=426.38 p95=457.92 p99=465.46 bytes=295534
+  incremental=unchanged us p50=13.08 p95=17.67 p99=22.42 bytes=4306..4306
+  incremental=one-new us p50=23.04 p95=27.12 p99=34.88 bytes=8858..8858
+  incremental=gap us p50=427.50 p95=445.29 p99=461.00 bytes=295730..295730
+  incremental=reconnect us p50=24.71 p95=30.79 p99=36.88 bytes=4306..4306
+owned_heap_peak=2424163 live_after_runtime_drop=1868
+        0.13 real         0.05 user         0.04 sys
+             4636672  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 453  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+               10196  messages sent
+               10194  messages received
+                   0  signals received
+                   0  voluntary context switches
+               16805  involuntary context switches
+          1420228435  instructions retired
+           371255277  cycles elapsed
+             3440952  peak memory footprint
+case=4096,64,delta-slow features=default repeat=2 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-default-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-slow: dispatch_ns median=451.34 min=376.79 max=474.45
+  snapshot_us p50=433.71 p95=454.12 p99=471.33 bytes=295534
+  incremental=unchanged us p50=13.08 p95=17.71 p99=20.33 bytes=4306..4306
+  incremental=one-new us p50=23.33 p95=27.79 p99=40.42 bytes=8858..8858
+  incremental=gap us p50=434.38 p95=453.04 p99=459.67 bytes=295730..295730
+  incremental=reconnect us p50=25.88 p95=33.17 p99=39.71 bytes=4306..4306
+owned_heap_peak=2424163 live_after_runtime_drop=1868
+        0.13 real         0.05 user         0.04 sys
+             4702208  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 457  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+               10196  messages sent
+               10194  messages received
+                   0  signals received
+                   0  voluntary context switches
+               16803  involuntary context switches
+          1419281966  instructions retired
+           380065965  cycles elapsed
+             3506488  peak memory footprint
+case=4096,64,delta-slow features=default repeat=3 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-default-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-slow: dispatch_ns median=474.45 min=335.61 max=531.09
+  snapshot_us p50=432.75 p95=460.25 p99=484.00 bytes=295534
+  incremental=unchanged us p50=12.96 p95=15.33 p99=18.04 bytes=4306..4306
+  incremental=one-new us p50=23.88 p95=26.83 p99=34.58 bytes=8858..8858
+  incremental=gap us p50=438.92 p95=457.83 p99=493.92 bytes=295730..295730
+  incremental=reconnect us p50=25.33 p95=36.33 p99=41.71 bytes=4306..4306
+owned_heap_peak=2424051 live_after_runtime_drop=1868
+        0.13 real         0.05 user         0.04 sys
+             4620288  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 452  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+               10196  messages sent
+               10194  messages received
+                   0  signals received
+                   0  voluntary context switches
+               16786  involuntary context switches
+          1418539664  instructions retired
+           382570853  cycles elapsed
+             3424568  peak memory footprint
+case=65536,64,delta-reader features=default repeat=1 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-default-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-reader: dispatch_ns median=1641.11 min=1362.14 max=2410.97
+  snapshot_us p50=5282.67 p95=5694.58 p99=5761.08 bytes=4534894
+  incremental=unchanged us p50=74.62 p95=91.17 p99=100.79 bytes=65746..65746
+  incremental=one-new us p50=142.71 p95=159.50 p99=175.88 bytes=135578..135578
+  incremental=gap us p50=5436.21 p95=5616.00 p99=5672.83 bytes=4535090..4535090
+  incremental=reconnect us p50=103.79 p95=120.25 p99=139.38 bytes=65746..65746
+owned_heap_peak=34806950 live_after_runtime_drop=1868
+        1.17 real         0.58 user         0.63 sys
+            34521088  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                2277  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+              121628  messages sent
+              121628  messages received
+                   0  signals received
+                   0  voluntary context switches
+              235548  involuntary context switches
+         15312895197  instructions retired
+          4472031420  cycles elapsed
+            33374592  peak memory footprint
+case=65536,64,delta-reader features=default repeat=2 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-default-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-reader: dispatch_ns median=2060.06 min=1368.81 max=2457.03
+  snapshot_us p50=5473.04 p95=5692.92 p99=5860.00 bytes=4534894
+  incremental=unchanged us p50=90.21 p95=102.21 p99=108.46 bytes=65746..65746
+  incremental=one-new us p50=167.33 p95=184.79 p99=187.58 bytes=135578..135578
+  incremental=gap us p50=5473.58 p95=5805.62 p99=6138.92 bytes=4535090..4535090
+  incremental=reconnect us p50=101.33 p95=116.75 p99=127.12 bytes=65746..65746
+owned_heap_peak=34806950 live_after_runtime_drop=1868
+        1.20 real         0.59 user         0.63 sys
+            34586624  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                2281  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+              122186  messages sent
+              122186  messages received
+                   0  signals received
+                   0  voluntary context switches
+              235238  involuntary context switches
+         15345835116  instructions retired
+          4343305163  cycles elapsed
+            33423720  peak memory footprint
+case=65536,64,delta-reader features=default repeat=3 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-default-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-reader: dispatch_ns median=1555.83 min=1339.84 max=2516.27
+  snapshot_us p50=5545.08 p95=5760.42 p99=5909.96 bytes=4534894
+  incremental=unchanged us p50=91.29 p95=104.54 p99=111.92 bytes=65746..65746
+  incremental=one-new us p50=172.21 p95=191.54 p99=212.29 bytes=135578..135578
+  incremental=gap us p50=5513.33 p95=5749.75 p99=5995.54 bytes=4535090..4535090
+  incremental=reconnect us p50=91.42 p95=112.83 p99=124.42 bytes=65746..65746
+owned_heap_peak=34806950 live_after_runtime_drop=1868
+        1.21 real         0.59 user         0.63 sys
+            39075840  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                2555  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+              121632  messages sent
+              121631  messages received
+                   0  signals received
+                   0  voluntary context switches
+              235308  involuntary context switches
+         15330543120  instructions retired
+          4370187291  cycles elapsed
+            37929344  peak memory footprint
+case=65536,64,delta-slow features=default repeat=1 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-default-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-slow: dispatch_ns median=1438.64 min=1370.45 max=1570.64
+  snapshot_us p50=5536.38 p95=5671.21 p99=5711.75 bytes=4534894
+  incremental=unchanged us p50=92.33 p95=105.46 p99=113.54 bytes=65746..65746
+  incremental=one-new us p50=174.21 p95=195.83 p99=209.96 bytes=135578..135578
+  incremental=gap us p50=5545.79 p95=5886.17 p99=6028.88 bytes=4535090..4535090
+  incremental=reconnect us p50=104.25 p95=152.75 p99=199.33 bytes=65746..65746
+owned_heap_peak=34806772 live_after_runtime_drop=1868
+        1.21 real         0.58 user         0.64 sys
+            29753344  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                2000  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+              117730  messages sent
+              117728  messages received
+                   0  signals received
+                   0  voluntary context switches
+              234232  involuntary context switches
+         14911947461  instructions retired
+          4307154046  cycles elapsed
+            28590416  peak memory footprint
+case=65536,64,delta-slow features=default repeat=2 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-default-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-slow: dispatch_ns median=1504.88 min=1368.98 max=1865.23
+  snapshot_us p50=5497.42 p95=5692.38 p99=5949.67 bytes=4534894
+  incremental=unchanged us p50=86.96 p95=103.96 p99=107.96 bytes=65746..65746
+  incremental=one-new us p50=172.67 p95=311.38 p99=367.92 bytes=135578..135578
+  incremental=gap us p50=5544.83 p95=5762.08 p99=5850.54 bytes=4535090..4535090
+  incremental=reconnect us p50=102.17 p95=114.67 p99=122.54 bytes=65746..65746
+owned_heap_peak=34806884 live_after_runtime_drop=1868
+        1.21 real         0.57 user         0.63 sys
+            29966336  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                1999  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+              117730  messages sent
+              117728  messages received
+                   0  signals received
+                   0  voluntary context switches
+              234288  involuntary context switches
+         14907684843  instructions retired
+          4287444294  cycles elapsed
+            28803432  peak memory footprint
+case=65536,64,delta-slow features=default repeat=3 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-default-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-slow: dispatch_ns median=1641.93 min=1490.23 max=1989.75
+  snapshot_us p50=5525.79 p95=5823.17 p99=6087.67 bytes=4534894
+  incremental=unchanged us p50=89.71 p95=105.96 p99=124.08 bytes=65746..65746
+  incremental=one-new us p50=169.04 p95=187.21 p99=195.96 bytes=135578..135578
+  incremental=gap us p50=5520.12 p95=5748.54 p99=5986.21 bytes=4535090..4535090
+  incremental=reconnect us p50=102.04 p95=123.96 p99=136.88 bytes=65746..65746
+owned_heap_peak=34806884 live_after_runtime_drop=1868
+        1.21 real         0.58 user         0.63 sys
+            29835264  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                1991  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+              117730  messages sent
+              117728  messages received
+                   0  signals received
+                   0  voluntary context switches
+              234286  involuntary context switches
+         14907244302  instructions retired
+          4278528782  cycles elapsed
+            28688768  peak memory footprint
+case=0,64,delta-reader features=all repeat=1 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-all-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-reader: dispatch_ns median=1121.75 min=646.00 max=1383.62
+  snapshot_us p50=209.88 p95=268.21 p99=284.08 bytes=12910
+  incremental=unchanged us p50=11.62 p95=17.29 p99=25.58 bytes=210..210
+  incremental=one-new us p50=17.58 p95=28.54 p99=31.33 bytes=410..410
+  incremental=gap us p50=116.96 p95=147.04 p99=157.50 bytes=13106..13106
+  incremental=reconnect us p50=28.25 p95=41.38 p99=48.12 bytes=210..210
+owned_heap_peak=296418 live_after_runtime_drop=1868
+        0.51 real         0.04 user         0.02 sys
+             3194880  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 352  page reclaims
+                  14  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                3096  messages sent
+                3096  messages received
+                   0  signals received
+                   1  voluntary context switches
+                2314  involuntary context switches
+           494626450  instructions retired
+           149457910  cycles elapsed
+             1982752  peak memory footprint
+case=0,64,delta-reader features=all repeat=2 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-all-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-reader: dispatch_ns median=372.72 min=243.00 max=447.43
+  snapshot_us p50=104.08 p95=122.54 p99=130.75 bytes=12910
+  incremental=unchanged us p50=12.29 p95=16.17 p99=17.46 bytes=210..210
+  incremental=one-new us p50=13.00 p95=15.54 p99=17.54 bytes=410..410
+  incremental=gap us p50=93.83 p95=101.33 p99=112.29 bytes=13106..13106
+  incremental=reconnect us p50=22.08 p95=27.25 p99=32.92 bytes=210..210
+owned_heap_peak=296418 live_after_runtime_drop=1868
+        0.06 real         0.02 user         0.01 sys
+             3080192  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 358  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                3102  messages sent
+                3101  messages received
+                   0  signals received
+                   0  voluntary context switches
+                2250  involuntary context switches
+           486309242  instructions retired
+           113338145  cycles elapsed
+             1868064  peak memory footprint
+case=0,64,delta-reader features=all repeat=3 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-all-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-reader: dispatch_ns median=354.16 min=223.31 max=372.89
+  snapshot_us p50=89.54 p95=97.38 p99=103.75 bytes=12910
+  incremental=unchanged us p50=10.62 p95=13.71 p99=17.25 bytes=210..210
+  incremental=one-new us p50=11.62 p95=14.58 p99=16.50 bytes=410..410
+  incremental=gap us p50=83.29 p95=88.12 p99=97.54 bytes=13106..13106
+  incremental=reconnect us p50=20.38 p95=24.00 p99=36.92 bytes=210..210
+owned_heap_peak=296418 live_after_runtime_drop=1868
+        0.05 real         0.02 user         0.00 sys
+             3129344  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 361  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                3104  messages sent
+                3104  messages received
+                   0  signals received
+                   0  voluntary context switches
+                2256  involuntary context switches
+           487317321  instructions retired
+           113962407  cycles elapsed
+             1917216  peak memory footprint
+case=0,64,delta-slow features=all repeat=1 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-all-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-slow: dispatch_ns median=355.63 min=180.99 max=430.34
+  snapshot_us p50=82.21 p95=94.12 p99=103.21 bytes=12910
+  incremental=unchanged us p50=9.62 p95=16.12 p99=21.75 bytes=210..210
+  incremental=one-new us p50=10.88 p95=13.33 p99=15.25 bytes=410..410
+  incremental=gap us p50=79.25 p95=85.50 p99=92.00 bytes=13106..13106
+  incremental=reconnect us p50=21.79 p95=26.50 p99=34.00 bytes=210..210
+owned_heap_peak=296352 live_after_runtime_drop=1868
+        0.05 real         0.02 user         0.00 sys
+             3129344  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 361  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                3026  messages sent
+                3024  messages received
+                   0  signals received
+                   1  voluntary context switches
+                2203  involuntary context switches
+           468299546  instructions retired
+           110752311  cycles elapsed
+             1917216  peak memory footprint
+case=0,64,delta-slow features=all repeat=2 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-all-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-slow: dispatch_ns median=197.27 min=179.36 max=377.12
+  snapshot_us p50=82.17 p95=95.17 p99=98.29 bytes=12910
+  incremental=unchanged us p50=9.58 p95=12.67 p99=16.88 bytes=210..210
+  incremental=one-new us p50=11.12 p95=14.71 p99=15.92 bytes=410..410
+  incremental=gap us p50=79.75 p95=86.92 p99=93.38 bytes=13106..13106
+  incremental=reconnect us p50=22.58 p95=34.38 p99=38.08 bytes=210..210
+owned_heap_peak=296240 live_after_runtime_drop=1868
+        0.05 real         0.02 user         0.00 sys
+             3096576  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 359  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                3026  messages sent
+                3024  messages received
+                   0  signals received
+                   0  voluntary context switches
+                2189  involuntary context switches
+           467969177  instructions retired
+           109644180  cycles elapsed
+             1884448  peak memory footprint
+case=0,64,delta-slow features=all repeat=3 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-all-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=0 payload=0 capacity=64 mode=delta-slow: dispatch_ns median=209.14 min=182.78 max=364.91
+  snapshot_us p50=81.25 p95=92.62 p99=96.67 bytes=12910
+  incremental=unchanged us p50=9.96 p95=12.38 p99=16.71 bytes=210..210
+  incremental=one-new us p50=11.29 p95=14.04 p99=17.46 bytes=410..410
+  incremental=gap us p50=80.08 p95=87.88 p99=96.62 bytes=13106..13106
+  incremental=reconnect us p50=22.25 p95=28.21 p99=35.83 bytes=210..210
+owned_heap_peak=296352 live_after_runtime_drop=1868
+        0.05 real         0.02 user         0.00 sys
+             3112960  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 360  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                3026  messages sent
+                3024  messages received
+                   0  signals received
+                   0  voluntary context switches
+                2220  involuntary context switches
+           468425074  instructions retired
+           110000501  cycles elapsed
+             1900832  peak memory footprint
+case=4096,64,delta-reader features=all repeat=1 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-all-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-reader: dispatch_ns median=474.45 min=374.35 max=560.71
+  snapshot_us p50=433.42 p95=448.79 p99=473.71 bytes=295534
+  incremental=unchanged us p50=13.25 p95=15.96 p99=18.46 bytes=4306..4306
+  incremental=one-new us p50=24.17 p95=26.83 p99=34.67 bytes=8858..8858
+  incremental=gap us p50=436.75 p95=531.33 p99=590.83 bytes=295730..295730
+  incremental=reconnect us p50=24.79 p95=31.29 p99=40.67 bytes=4306..4306
+owned_heap_peak=2424229 live_after_runtime_drop=1868
+        0.13 real         0.06 user         0.05 sys
+             4685824  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 456  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+               10636  messages sent
+               10634  messages received
+                   0  signals received
+                   0  voluntary context switches
+               16943  involuntary context switches
+          1475410474  instructions retired
+           398717486  cycles elapsed
+             3490104  peak memory footprint
+case=4096,64,delta-reader features=all repeat=2 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-all-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-reader: dispatch_ns median=448.08 min=382.98 max=601.40
+  snapshot_us p50=434.50 p95=452.79 p99=459.92 bytes=295534
+  incremental=unchanged us p50=13.29 p95=14.92 p99=18.25 bytes=4306..4306
+  incremental=one-new us p50=24.75 p95=30.17 p99=39.04 bytes=8858..8858
+  incremental=gap us p50=437.92 p95=477.12 p99=495.71 bytes=295730..295730
+  incremental=reconnect us p50=25.29 p95=31.00 p99=37.62 bytes=4306..4306
+owned_heap_peak=2424229 live_after_runtime_drop=1868
+        0.13 real         0.06 user         0.05 sys
+             5292032  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 494  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+               10620  messages sent
+               10619  messages received
+                   0  signals received
+                   0  voluntary context switches
+               16892  involuntary context switches
+          1473266493  instructions retired
+           397386229  cycles elapsed
+             4096312  peak memory footprint
+case=4096,64,delta-reader features=all repeat=3 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-all-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-reader: dispatch_ns median=463.70 min=374.02 max=547.36
+  snapshot_us p50=433.33 p95=463.62 p99=473.62 bytes=295534
+  incremental=unchanged us p50=13.08 p95=16.29 p99=18.71 bytes=4306..4306
+  incremental=one-new us p50=23.83 p95=27.88 p99=36.17 bytes=8858..8858
+  incremental=gap us p50=437.67 p95=460.75 p99=505.33 bytes=295730..295730
+  incremental=reconnect us p50=25.04 p95=28.83 p99=39.21 bytes=4306..4306
+owned_heap_peak=2424229 live_after_runtime_drop=1868
+        0.13 real         0.06 user         0.05 sys
+             4587520  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 450  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+               10658  messages sent
+               10658  messages received
+                   0  signals received
+                   0  voluntary context switches
+               16889  involuntary context switches
+          1476000722  instructions retired
+           395236252  cycles elapsed
+             3391800  peak memory footprint
+case=4096,64,delta-slow features=all repeat=1 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-all-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-slow: dispatch_ns median=525.23 min=356.28 max=656.25
+  snapshot_us p50=435.62 p95=451.92 p99=466.17 bytes=295534
+  incremental=unchanged us p50=13.21 p95=16.79 p99=19.67 bytes=4306..4306
+  incremental=one-new us p50=23.75 p95=28.17 p99=40.04 bytes=8858..8858
+  incremental=gap us p50=438.54 p95=455.58 p99=469.83 bytes=295730..295730
+  incremental=reconnect us p50=24.29 p95=28.04 p99=35.92 bytes=4306..4306
+owned_heap_peak=2424163 live_after_runtime_drop=1868
+        0.13 real         0.05 user         0.04 sys
+             4636672  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 453  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+               10196  messages sent
+               10194  messages received
+                   0  signals received
+                   0  voluntary context switches
+               16785  involuntary context switches
+          1418978480  instructions retired
+           383994146  cycles elapsed
+             3440952  peak memory footprint
+case=4096,64,delta-slow features=all repeat=2 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-all-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-slow: dispatch_ns median=397.95 min=322.11 max=571.45
+  snapshot_us p50=433.62 p95=458.29 p99=465.46 bytes=295534
+  incremental=unchanged us p50=13.12 p95=17.38 p99=22.21 bytes=4306..4306
+  incremental=one-new us p50=23.21 p95=26.96 p99=36.38 bytes=8858..8858
+  incremental=gap us p50=435.08 p95=457.92 p99=475.38 bytes=295730..295730
+  incremental=reconnect us p50=25.12 p95=31.42 p99=38.29 bytes=4306..4306
+owned_heap_peak=2424163 live_after_runtime_drop=1868
+        0.13 real         0.05 user         0.04 sys
+             4587520  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 450  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+               10196  messages sent
+               10194  messages received
+                   0  signals received
+                   0  voluntary context switches
+               16799  involuntary context switches
+          1419022191  instructions retired
+           382232845  cycles elapsed
+             3391800  peak memory footprint
+case=4096,64,delta-slow features=all repeat=3 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-all-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=4096 payload=256 capacity=64 mode=delta-slow: dispatch_ns median=450.52 min=340.17 max=524.25
+  snapshot_us p50=435.25 p95=461.25 p99=472.58 bytes=295534
+  incremental=unchanged us p50=12.96 p95=16.58 p99=19.67 bytes=4306..4306
+  incremental=one-new us p50=22.92 p95=25.58 p99=36.54 bytes=8858..8858
+  incremental=gap us p50=439.38 p95=473.83 p99=491.75 bytes=295730..295730
+  incremental=reconnect us p50=20.33 p95=27.42 p99=30.75 bytes=4306..4306
+owned_heap_peak=2424163 live_after_runtime_drop=1868
+        0.13 real         0.05 user         0.04 sys
+             4636672  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                 453  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+               10196  messages sent
+               10194  messages received
+                   0  signals received
+                   0  voluntary context switches
+               16722  involuntary context switches
+          1418712168  instructions retired
+           385401860  cycles elapsed
+             3440952  peak memory footprint
+case=65536,64,delta-reader features=all repeat=1 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-all-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-reader: dispatch_ns median=1499.35 min=1369.79 max=2845.70
+  snapshot_us p50=5533.71 p95=5770.54 p99=5880.00 bytes=4534894
+  incremental=unchanged us p50=92.04 p95=105.25 p99=109.33 bytes=65746..65746
+  incremental=one-new us p50=172.50 p95=190.54 p99=205.00 bytes=135578..135578
+  incremental=gap us p50=5549.75 p95=5711.25 p99=5761.58 bytes=4535090..4535090
+  incremental=reconnect us p50=103.25 p95=121.71 p99=128.79 bytes=65746..65746
+owned_heap_peak=34806838 live_after_runtime_drop=1868
+        1.22 real         0.59 user         0.65 sys
+            38993920  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                2550  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+              121632  messages sent
+              121631  messages received
+                   0  signals received
+                   0  voluntary context switches
+              235357  involuntary context switches
+         15316092176  instructions retired
+          4420202223  cycles elapsed
+            37847424  peak memory footprint
+case=65536,64,delta-reader features=all repeat=2 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-all-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-reader: dispatch_ns median=1408.86 min=1362.14 max=2921.06
+  snapshot_us p50=5520.50 p95=6036.96 p99=6275.62 bytes=4534894
+  incremental=unchanged us p50=90.46 p95=106.38 p99=110.21 bytes=65746..65746
+  incremental=one-new us p50=169.92 p95=184.62 p99=187.54 bytes=135578..135578
+  incremental=gap us p50=5565.75 p95=5765.58 p99=5832.33 bytes=4535090..4535090
+  incremental=reconnect us p50=102.58 p95=122.04 p99=128.00 bytes=65746..65746
+owned_heap_peak=34806950 live_after_runtime_drop=1868
+        1.22 real         0.59 user         0.65 sys
+            34455552  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                2273  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+              121693  messages sent
+              121691  messages received
+                   0  signals received
+                   0  voluntary context switches
+              235448  involuntary context switches
+         15328226780  instructions retired
+          4426558354  cycles elapsed
+            33309056  peak memory footprint
+case=65536,64,delta-reader features=all repeat=3 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-all-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-reader: dispatch_ns median=1442.22 min=1359.70 max=2754.88
+  snapshot_us p50=5541.75 p95=5746.17 p99=5835.08 bytes=4534894
+  incremental=unchanged us p50=93.67 p95=116.92 p99=132.83 bytes=65746..65746
+  incremental=one-new us p50=174.21 p95=188.71 p99=196.71 bytes=135578..135578
+  incremental=gap us p50=5569.21 p95=5759.54 p99=5828.54 bytes=4535090..4535090
+  incremental=reconnect us p50=102.62 p95=116.58 p99=119.50 bytes=65746..65746
+owned_heap_peak=34806950 live_after_runtime_drop=1868
+        1.22 real         0.59 user         0.66 sys
+            39026688  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                2552  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+              121632  messages sent
+              121631  messages received
+                   0  signals received
+                   0  voluntary context switches
+              235216  involuntary context switches
+         15315428223  instructions retired
+          4415405740  cycles elapsed
+            37880192  peak memory footprint
+case=65536,64,delta-slow features=all repeat=1 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-all-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-slow: dispatch_ns median=1434.41 min=1372.23 max=1937.66
+  snapshot_us p50=5441.88 p95=5801.75 p99=5965.42 bytes=4534894
+  incremental=unchanged us p50=91.00 p95=107.17 p99=114.50 bytes=65746..65746
+  incremental=one-new us p50=173.12 p95=192.67 p99=196.58 bytes=135578..135578
+  incremental=gap us p50=5528.83 p95=5697.33 p99=5763.42 bytes=4535090..4535090
+  incremental=reconnect us p50=102.38 p95=117.00 p99=126.00 bytes=65746..65746
+owned_heap_peak=34806884 live_after_runtime_drop=1868
+        1.20 real         0.57 user         0.63 sys
+            29900800  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                1995  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+              117730  messages sent
+              117728  messages received
+                   0  signals received
+                   0  voluntary context switches
+              234115  involuntary context switches
+         14902924896  instructions retired
+          4260975751  cycles elapsed
+            28721488  peak memory footprint
+case=65536,64,delta-slow features=all repeat=2 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-all-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-slow: dispatch_ns median=1633.63 min=1369.63 max=1927.08
+  snapshot_us p50=5530.62 p95=5710.92 p99=5836.42 bytes=4534894
+  incremental=unchanged us p50=91.33 p95=107.92 p99=117.54 bytes=65746..65746
+  incremental=one-new us p50=173.21 p95=191.96 p99=200.79 bytes=135578..135578
+  incremental=gap us p50=5612.71 p95=5784.83 p99=5851.71 bytes=4535090..4535090
+  incremental=reconnect us p50=89.92 p95=107.67 p99=122.75 bytes=65746..65746
+owned_heap_peak=34806772 live_after_runtime_drop=1868
+        1.22 real         0.58 user         0.64 sys
+            29835264  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                1978  page reclaims
+                  14  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+              117730  messages sent
+              117728  messages received
+                   0  signals received
+                   2  voluntary context switches
+              234311  involuntary context switches
+         14908717677  instructions retired
+          4329909394  cycles elapsed
+            28655952  peak memory footprint
+case=65536,64,delta-slow features=all repeat=3 command=['/usr/bin/time', '-l', '/tmp/td-protocol-final-all-debug_transport_memory']
+2 Tokio worker threads; 9 x 256 dispatches; 100 sequential full-snapshot round trips; one warmup
+state=65536 payload=4096 capacity=64 mode=delta-slow: dispatch_ns median=1418.29 min=1398.27 max=1982.91
+  snapshot_us p50=5596.08 p95=5762.33 p99=5809.00 bytes=4534894
+  incremental=unchanged us p50=91.12 p95=108.92 p99=126.12 bytes=65746..65746
+  incremental=one-new us p50=172.38 p95=190.67 p99=203.88 bytes=135578..135578
+  incremental=gap us p50=5579.50 p95=5782.58 p99=5883.17 bytes=4535090..4535090
+  incremental=reconnect us p50=104.12 p95=118.62 p99=130.33 bytes=65746..65746
+owned_heap_peak=34806884 live_after_runtime_drop=1868
+        1.22 real         0.58 user         0.65 sys
+            30130176  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                2009  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+              117730  messages sent
+              117728  messages received
+                   0  signals received
+                   0  voluntary context switches
+              234315  involuntary context switches
+         14912011157  instructions retired
+          4342448808  cycles elapsed
+            28950864  peak memory footprint

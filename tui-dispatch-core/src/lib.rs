@@ -104,6 +104,7 @@ extern crate tinycrossterm as crossterm;
 
 pub mod action;
 pub mod bus;
+pub mod commands;
 pub mod component;
 pub mod event;
 pub mod features;
@@ -201,6 +202,7 @@ pub use bus::{
     EventOutcome, EventRoutingState, HandlerResponse, RawEvent, RouteTarget, RoutedEvent,
     SimpleEventBus,
 };
+pub use commands::{Command, CommandInfo, CommandRegistry, CommandRegistryError};
 pub use event::{
     ComponentId, Event, EventContext, EventKind, EventType, GlobalKeyPolicy, NumericComponentId,
 };
@@ -262,6 +264,7 @@ pub mod prelude {
         EventOutcome, EventRoutingState, HandlerResponse, RawEvent, RouteTarget, RoutedEvent,
         SimpleEventBus,
     };
+    pub use crate::commands::{Command, CommandInfo, CommandRegistry, CommandRegistryError};
     pub use crate::component::Component;
     pub use crate::event::{
         ComponentId, Event, EventContext, EventKind, EventType, GlobalKeyPolicy, NumericComponentId,

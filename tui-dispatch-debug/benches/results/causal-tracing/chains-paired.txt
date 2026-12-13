@@ -1,0 +1,120 @@
+pair=1 side=before executable=/tmp/p12-chains-before
+one current-thread worker; 256 in-flight chains; warmup + nine samples; setup outside timer
+state=0 capacity=64 mode=unobserved: ns/chain median=1394.04 min=1268.23 max=1522.30
+state=0 capacity=64 mode=disabled: ns/chain median=1364.75 min=1246.91 max=1412.92
+state=0 capacity=64 mode=collecting: ns/chain median=2023.28 min=1901.37 max=2125.81
+state=0 capacity=1024 mode=unobserved: ns/chain median=1361.65 min=1309.41 max=1495.28
+state=0 capacity=1024 mode=disabled: ns/chain median=1218.59 min=1183.59 max=1348.47
+state=0 capacity=1024 mode=collecting: ns/chain median=1487.63 min=1395.83 max=1676.92
+state=4096 capacity=64 mode=unobserved: ns/chain median=1095.87 min=1017.41 max=1181.15
+state=4096 capacity=64 mode=disabled: ns/chain median=1018.55 min=943.85 max=1039.71
+state=4096 capacity=64 mode=collecting: ns/chain median=1826.50 min=1337.40 max=1890.79
+state=4096 capacity=1024 mode=unobserved: ns/chain median=928.71 min=710.78 max=973.14
+state=4096 capacity=1024 mode=disabled: ns/chain median=782.88 min=738.12 max=825.36
+state=4096 capacity=1024 mode=collecting: ns/chain median=1238.28 min=1149.25 max=1253.42
+state=65536 capacity=64 mode=unobserved: ns/chain median=796.22 min=755.37 max=852.05
+state=65536 capacity=64 mode=disabled: ns/chain median=835.45 min=768.07 max=870.12
+state=65536 capacity=64 mode=collecting: ns/chain median=3133.14 min=3098.31 max=3253.58
+state=65536 capacity=1024 mode=unobserved: ns/chain median=793.78 min=730.96 max=823.08
+state=65536 capacity=1024 mode=disabled: ns/chain median=801.11 min=738.61 max=806.97
+state=65536 capacity=1024 mode=collecting: ns/chain median=2904.62 min=2867.52 max=2974.94
+pair=1 side=after executable=/tmp/p12-chains-after
+one current-thread worker; 256 in-flight chains; warmup + nine samples; setup outside timer
+state=0 capacity=64 mode=unobserved: ns/chain median=1464.03 min=1418.13 max=1532.39
+state=0 capacity=64 mode=disabled: ns/chain median=1440.27 min=1273.11 max=1520.02
+state=0 capacity=64 mode=collecting: ns/chain median=2586.91 min=2279.30 max=2774.90
+state=0 capacity=1024 mode=unobserved: ns/chain median=1302.08 min=1229.16 max=1363.77
+state=0 capacity=1024 mode=disabled: ns/chain median=1202.64 min=1121.91 max=1361.82
+state=0 capacity=1024 mode=collecting: ns/chain median=1721.19 min=1541.18 max=1762.21
+state=4096 capacity=64 mode=unobserved: ns/chain median=1076.01 min=1004.39 max=1113.44
+state=4096 capacity=64 mode=disabled: ns/chain median=1090.50 min=958.50 max=1135.74
+state=4096 capacity=64 mode=collecting: ns/chain median=1973.31 min=1900.23 max=2059.57
+state=4096 capacity=1024 mode=unobserved: ns/chain median=934.25 min=860.35 max=1035.48
+state=4096 capacity=1024 mode=disabled: ns/chain median=948.41 min=905.60 max=972.17
+state=4096 capacity=1024 mode=collecting: ns/chain median=1521.16 min=1482.09 max=1680.18
+state=65536 capacity=64 mode=unobserved: ns/chain median=875.00 min=794.92 max=917.97
+state=65536 capacity=64 mode=disabled: ns/chain median=881.84 min=826.17 max=916.83
+state=65536 capacity=64 mode=collecting: ns/chain median=3282.23 min=3217.45 max=3318.52
+state=65536 capacity=1024 mode=unobserved: ns/chain median=805.50 min=754.72 max=824.87
+state=65536 capacity=1024 mode=disabled: ns/chain median=843.75 min=784.34 max=911.13
+state=65536 capacity=1024 mode=collecting: ns/chain median=3027.67 min=2972.66 max=3098.80
+pair=2 side=after executable=/tmp/p12-chains-after
+one current-thread worker; 256 in-flight chains; warmup + nine samples; setup outside timer
+state=0 capacity=64 mode=unobserved: ns/chain median=773.60 min=704.43 max=803.88
+state=0 capacity=64 mode=disabled: ns/chain median=757.48 min=700.36 max=788.25
+state=0 capacity=64 mode=collecting: ns/chain median=1144.53 min=1085.29 max=1202.48
+state=0 capacity=1024 mode=unobserved: ns/chain median=705.89 min=667.80 max=724.29
+state=0 capacity=1024 mode=disabled: ns/chain median=729.65 min=653.32 max=740.72
+state=0 capacity=1024 mode=collecting: ns/chain median=1007.32 min=962.40 max=1056.80
+state=4096 capacity=64 mode=unobserved: ns/chain median=726.56 min=624.02 max=757.00
+state=4096 capacity=64 mode=disabled: ns/chain median=741.21 min=685.22 max=768.07
+state=4096 capacity=64 mode=collecting: ns/chain median=1353.19 min=1275.39 max=1380.05
+state=4096 capacity=1024 mode=unobserved: ns/chain median=736.17 min=668.95 max=769.37
+state=4096 capacity=1024 mode=disabled: ns/chain median=737.96 min=682.13 max=791.18
+state=4096 capacity=1024 mode=collecting: ns/chain median=1225.59 min=1173.34 max=1235.84
+state=65536 capacity=64 mode=unobserved: ns/chain median=755.37 min=654.30 max=786.29
+state=65536 capacity=64 mode=disabled: ns/chain median=743.00 min=689.94 max=792.80
+state=65536 capacity=64 mode=collecting: ns/chain median=3062.34 min=3011.88 max=3110.68
+state=65536 capacity=1024 mode=unobserved: ns/chain median=735.52 min=672.36 max=776.53
+state=65536 capacity=1024 mode=disabled: ns/chain median=747.39 min=652.02 max=794.11
+state=65536 capacity=1024 mode=collecting: ns/chain median=2978.35 min=2929.52 max=3110.52
+pair=2 side=before executable=/tmp/p12-chains-before
+one current-thread worker; 256 in-flight chains; warmup + nine samples; setup outside timer
+state=0 capacity=64 mode=unobserved: ns/chain median=681.48 min=636.07 max=720.21
+state=0 capacity=64 mode=disabled: ns/chain median=678.71 min=597.00 max=694.01
+state=0 capacity=64 mode=collecting: ns/chain median=978.84 min=909.18 max=1027.67
+state=0 capacity=1024 mode=unobserved: ns/chain median=651.04 min=607.58 max=695.48
+state=0 capacity=1024 mode=disabled: ns/chain median=692.87 min=635.42 max=702.47
+state=0 capacity=1024 mode=collecting: ns/chain median=896.00 min=832.84 max=927.41
+state=4096 capacity=64 mode=unobserved: ns/chain median=679.04 min=629.88 max=729.66
+state=4096 capacity=64 mode=disabled: ns/chain median=672.52 min=631.19 max=693.52
+state=4096 capacity=64 mode=collecting: ns/chain median=1177.08 min=1164.23 max=1217.77
+state=4096 capacity=1024 mode=unobserved: ns/chain median=682.29 min=631.67 max=724.12
+state=4096 capacity=1024 mode=disabled: ns/chain median=651.37 min=615.39 max=735.35
+state=4096 capacity=1024 mode=collecting: ns/chain median=1081.70 min=996.91 max=1124.18
+state=65536 capacity=64 mode=unobserved: ns/chain median=685.87 min=624.67 max=707.68
+state=65536 capacity=64 mode=disabled: ns/chain median=697.27 min=646.64 max=711.75
+state=65536 capacity=64 mode=collecting: ns/chain median=2907.23 min=2848.96 max=2930.66
+state=65536 capacity=1024 mode=unobserved: ns/chain median=690.43 min=615.23 max=760.42
+state=65536 capacity=1024 mode=disabled: ns/chain median=695.31 min=639.32 max=735.52
+state=65536 capacity=1024 mode=collecting: ns/chain median=2844.57 min=2813.96 max=2904.95
+pair=3 side=before executable=/tmp/p12-chains-before
+one current-thread worker; 256 in-flight chains; warmup + nine samples; setup outside timer
+state=0 capacity=64 mode=unobserved: ns/chain median=688.48 min=623.54 max=721.52
+state=0 capacity=64 mode=disabled: ns/chain median=696.29 min=645.34 max=717.77
+state=0 capacity=64 mode=collecting: ns/chain median=973.63 min=918.95 max=1023.93
+state=0 capacity=1024 mode=unobserved: ns/chain median=674.48 min=603.35 max=716.47
+state=0 capacity=1024 mode=disabled: ns/chain median=688.15 min=594.07 max=720.38
+state=0 capacity=1024 mode=collecting: ns/chain median=917.80 min=854.82 max=930.82
+state=4096 capacity=64 mode=unobserved: ns/chain median=691.08 min=644.04 max=735.02
+state=4096 capacity=64 mode=disabled: ns/chain median=687.99 min=640.14 max=781.25
+state=4096 capacity=64 mode=collecting: ns/chain median=1158.20 min=1097.98 max=1212.40
+state=4096 capacity=1024 mode=unobserved: ns/chain median=684.57 min=645.51 max=701.01
+state=4096 capacity=1024 mode=disabled: ns/chain median=693.68 min=639.81 max=712.73
+state=4096 capacity=1024 mode=collecting: ns/chain median=1094.89 min=1067.06 max=1134.61
+state=65536 capacity=64 mode=unobserved: ns/chain median=726.24 min=655.76 max=745.93
+state=65536 capacity=64 mode=disabled: ns/chain median=698.08 min=615.23 max=744.47
+state=65536 capacity=64 mode=collecting: ns/chain median=2919.60 min=2854.66 max=2951.50
+state=65536 capacity=1024 mode=unobserved: ns/chain median=710.45 min=638.84 max=735.68
+state=65536 capacity=1024 mode=disabled: ns/chain median=708.66 min=653.97 max=738.12
+state=65536 capacity=1024 mode=collecting: ns/chain median=2879.07 min=2824.22 max=2920.25
+pair=3 side=after executable=/tmp/p12-chains-after
+one current-thread worker; 256 in-flight chains; warmup + nine samples; setup outside timer
+state=0 capacity=64 mode=unobserved: ns/chain median=723.47 min=686.36 max=776.86
+state=0 capacity=64 mode=disabled: ns/chain median=737.30 min=661.13 max=757.49
+state=0 capacity=64 mode=collecting: ns/chain median=1162.60 min=1111.82 max=1180.18
+state=0 capacity=1024 mode=unobserved: ns/chain median=727.54 min=657.88 max=747.23
+state=0 capacity=1024 mode=disabled: ns/chain median=747.56 min=692.06 max=783.04
+state=0 capacity=1024 mode=collecting: ns/chain median=1063.64 min=952.15 max=1088.38
+state=4096 capacity=64 mode=unobserved: ns/chain median=742.84 min=675.78 max=774.58
+state=4096 capacity=64 mode=disabled: ns/chain median=749.68 min=693.85 max=779.46
+state=4096 capacity=64 mode=collecting: ns/chain median=1425.95 min=1375.65 max=1466.14
+state=4096 capacity=1024 mode=unobserved: ns/chain median=735.35 min=672.85 max=780.76
+state=4096 capacity=1024 mode=disabled: ns/chain median=759.93 min=682.94 max=801.43
+state=4096 capacity=1024 mode=collecting: ns/chain median=1251.62 min=1202.47 max=1276.37
+state=65536 capacity=64 mode=unobserved: ns/chain median=729.82 min=701.01 max=792.80
+state=65536 capacity=64 mode=disabled: ns/chain median=757.49 min=690.43 max=794.43
+state=65536 capacity=64 mode=collecting: ns/chain median=3079.75 min=3059.90 max=3142.74
+state=65536 capacity=1024 mode=unobserved: ns/chain median=737.63 min=693.04 max=793.46
+state=65536 capacity=1024 mode=disabled: ns/chain median=758.30 min=670.08 max=794.43
+state=65536 capacity=1024 mode=collecting: ns/chain median=3018.55 min=2984.54 max=3049.80

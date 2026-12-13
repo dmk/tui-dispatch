@@ -7,6 +7,7 @@
 //! # Components
 //!
 //! - [`SelectList`] - Scrollable selection list with keyboard navigation
+//! - [`CommandPalette`] - Search and invoke registered application commands
 //! - [`ScrollView`] - Scrollable view for pre-wrapped lines
 //! - [`StatusBar`] - Left/center/right status bar with hints
 //! - [`TextInput`] - Single-line text input with cursor
@@ -53,6 +54,7 @@
 #[cfg(target_arch = "wasm32")]
 extern crate tinycrossterm as crossterm;
 
+mod command_palette;
 pub mod commands;
 mod host;
 mod modal;
@@ -64,6 +66,7 @@ pub mod style;
 mod text_input;
 mod tree_view;
 
+pub use command_palette::{CommandPalette, CommandPaletteEvent};
 pub use host::{
     ComponentDebugEntry, ComponentDebugState, ComponentHost, ComponentInput, HostLifecycleError,
     InteractiveComponent, Mounted, MountedComponentInfo, PropsFactory,
@@ -101,12 +104,12 @@ pub mod prelude {
     pub use crate::commands;
 
     pub use crate::{
-        centered_rect, BaseStyle, BorderStyle, ComponentStyle, LinesScroller, Modal, ModalBehavior,
-        ModalCloseCallback, ModalProps, ModalStyle, Padding, ScrollView, ScrollViewBehavior,
-        ScrollViewCallback, ScrollViewProps, ScrollViewRenderProps, ScrollViewStyle,
-        ScrollbarStyle, SelectList, SelectListBehavior, SelectListCallback, SelectListProps,
-        SelectListRenderProps, SelectListStyle, SelectionStyle, StatusBar, StatusBarHint,
-        StatusBarItem, StatusBarProps, StatusBarSection, StatusBarStyle, TextInput,
+        centered_rect, BaseStyle, BorderStyle, CommandPalette, CommandPaletteEvent, ComponentStyle,
+        LinesScroller, Modal, ModalBehavior, ModalCloseCallback, ModalProps, ModalStyle, Padding,
+        ScrollView, ScrollViewBehavior, ScrollViewCallback, ScrollViewProps, ScrollViewRenderProps,
+        ScrollViewStyle, ScrollbarStyle, SelectList, SelectListBehavior, SelectListCallback,
+        SelectListProps, SelectListRenderProps, SelectListStyle, SelectionStyle, StatusBar,
+        StatusBarHint, StatusBarItem, StatusBarProps, StatusBarSection, StatusBarStyle, TextInput,
         TextInputCallback, TextInputCursorCallback, TextInputProps, TextInputRenderProps,
         TextInputStyle, TreeBranchMode, TreeBranchStyle, TreeNode, TreeNodeRender,
         TreeSelectCallback, TreeToggleCallback, TreeView, TreeViewBehavior, TreeViewProps,

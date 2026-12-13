@@ -1,0 +1,8 @@
+Mac16,10
+17179869184
+Apple M4
+ProductName:		macOS
+ProductVersion:		26.6.2
+BuildVersion:		25G83
+rustc 1.95.0 (59807616e 2026-04-14)
+bd53872ba8f7e555b88188f6e3d6e4661755acd5
