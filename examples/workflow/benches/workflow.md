@@ -1,5 +1,8 @@
 # Crate Scout performance
 
+See the [item 21 comparison](../../../tui-dispatch-core/benches/buffered_input.md#crate-scout)
+for a rerun of this fixture after buffered input ordering changed.
+
 Roadmap item 20, measured 2026-12-13 on a Mac mini (Mac16,10, Apple M4, 16 GB),
 Darwin 25.6.0 arm64. Rust 1.95.0 (`59807616e`, LLVM 22.1.2). This is the initial
 application baseline for the item 20 working tree on

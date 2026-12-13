@@ -37,8 +37,9 @@ type EventSourceFactory =
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum RestorePolicy {
-    /// Drop queued actions and cancel tasks and subscriptions. Existing action
-    /// senders become disconnected; obtain a fresh sender after restoring.
+    /// Drop queued actions and cancel tasks and subscriptions. Raw events still
+    /// in the input channel are routed against the restored state. Existing
+    /// action senders become disconnected; obtain a fresh sender after restoring.
     DiscardPendingAndCancelTasks,
 }
 
@@ -336,6 +337,7 @@ impl<A> RuntimeAction<A> {
 pub(crate) struct RuntimeShell<S, A: Action> {
     pub(crate) action_tx: RuntimeActionSender<A>,
     pub(crate) action_rx: ActionReceiver<RuntimeAction<A>>,
+    event_action_prefix: usize,
     action_capacity: Option<usize>,
     event_send_error: Option<Box<dyn FnMut(TrySendError<A>)>>,
     pub(crate) poller_config: PollerConfig,
@@ -359,6 +361,7 @@ impl<S: 'static, A: Action> RuntimeShell<S, A> {
         Self {
             action_tx: RuntimeActionSender(action_tx),
             action_rx,
+            event_action_prefix: 0,
             action_capacity: None,
             event_send_error: None,
             poller_config: PollerConfig::default(),
@@ -384,6 +387,7 @@ impl<S: 'static, A: Action> RuntimeShell<S, A> {
         };
         self.action_tx = RuntimeActionSender(tx);
         self.action_rx = rx;
+        self.event_action_prefix = 0;
         self.action_capacity = capacity;
     }
 
@@ -446,10 +450,31 @@ impl<S: 'static, A: Action> RuntimeShell<S, A> {
         false
     }
 
-    pub(crate) fn consume_debug_step(&mut self) {
+    pub(crate) fn begin_action(&mut self) {
+        self.event_action_prefix = self.event_action_prefix.saturating_sub(1);
         #[cfg(feature = "debug")]
         {
             self.step_pending = false;
+        }
+    }
+
+    pub(super) async fn next_work(
+        &mut self,
+        events: &mut mpsc::UnboundedReceiver<RawEvent>,
+        debug_notifications: &Option<std::sync::Arc<tokio::sync::Notify>>,
+    ) -> RuntimeWork<A> {
+        let paused = self.debug_processing_paused();
+        // Keep debugger keys available during a pause. Once a step is granted,
+        // dispatch its queued root before admitting input again.
+        let can_route = paused || self.event_action_prefix == 0;
+        #[cfg(feature = "debug")]
+        let can_route = can_route && !self.step_pending;
+
+        tokio::select! {
+            _ = wait_debug_control(debug_notifications), if debug_notifications.is_some() => RuntimeWork::Control,
+            Some(event) = events.recv(), if can_route => RuntimeWork::Event(event),
+            Some(action) = self.action_rx.recv(), if !paused => RuntimeWork::Action(action),
+            else => RuntimeWork::Closed,
         }
     }
 
@@ -521,15 +546,30 @@ impl<S: 'static, A: Action> RuntimeShell<S, A> {
         R: Into<EventOutcome<A>>,
     {
         let event = process_raw_event(raw_event);
-        if let Some(outcome) = self.debug_intercept_event(&event, state) {
+        let outcome = if let Some(outcome) = self.debug_intercept_event(&event, state) {
             self.should_render = outcome.needs_render;
-            return self.enqueue_outcome(outcome);
-        }
-        self.enqueue_outcome(map(&event, state).into())
+            outcome
+        } else {
+            map(&event, state).into()
+        };
+        let admission = self.enqueue_outcome(outcome);
+        // Only this loop consumes actions. This FIFO prefix includes every root
+        // admitted by this event, including actions sent by a debug interceptor.
+        // Later sends cannot extend it, so a busy producer cannot hold up input
+        // by keeping the queue nonempty.
+        self.event_action_prefix = self.action_rx.len();
+        admission
     }
 }
 
-pub(super) async fn wait_debug_control(notify: &Option<std::sync::Arc<tokio::sync::Notify>>) {
+pub(super) enum RuntimeWork<A> {
+    Control,
+    Event(RawEvent),
+    Action(RuntimeAction<A>),
+    Closed,
+}
+
+async fn wait_debug_control(notify: &Option<std::sync::Arc<tokio::sync::Notify>>) {
     if let Some(notify) = notify {
         notify.notified().await;
     } else {
@@ -631,6 +671,11 @@ impl<S, A: Action, E, M: Middleware<S, A>> RuntimeStore<S, A, E>
 pub struct Direct;
 
 /// Runtime helper for store-driven applications.
+///
+/// While processing is active, each input event's admitted actions finish their
+/// synchronous dispatches before the next event is routed. Actions keep their
+/// FIFO order with other producers. The loop continues without waiting for async
+/// effects to complete.
 pub struct Runtime<S, A: Action, E = NoEffect, Routing = Direct, St = Store<S, A, E>>
 where
     St: RuntimeStore<S, A, E>,
@@ -869,7 +914,10 @@ where
 
     /// Apply a typed debugger request at a dispatch boundary.
     /// Step permits one root transaction on the next loop iteration and then
-    /// keeps processing paused. Producers may continue until the queue is full.
+    /// keeps processing paused. While paused, input still reaches the debugger
+    /// and unconsumed events map against the current state. Their actions and
+    /// other producers' actions queue up to the configured capacity. Restore
+    /// drops those queued actions. Raw events awaiting routing use the new state.
     #[cfg(feature = "debug")]
     pub fn debug_command(&mut self, command: ProcessingCommand<S, A>) -> Result<(), &'static str> {
         match command {
@@ -1079,16 +1127,24 @@ where
                 )?;
             }
 
-            tokio::select! {
-                _ = wait_debug_control(&debug_notifications), if debug_notifications.is_some() => {},
-                Some(raw_event) = event_rx.recv() => {
-                    runtime.shell.process_event(raw_event, runtime.store.state(), &mut map_event)?;
+            match runtime
+                .shell
+                .next_work(&mut event_rx, &debug_notifications)
+                .await
+            {
+                RuntimeWork::Control => {}
+                RuntimeWork::Event(raw_event) => {
+                    runtime.shell.process_event(
+                        raw_event,
+                        runtime.store.state(),
+                        &mut map_event,
+                    )?;
                 }
 
-                Some(action) = runtime.shell.action_rx.recv(), if !runtime.shell.debug_processing_paused() => {
+                RuntimeWork::Action(action) => {
                     #[cfg(feature = "debug")]
                     runtime.store.set_dispatch_parent(action.parent);
-                    runtime.shell.consume_debug_step();
+                    runtime.shell.begin_action();
                     let action = action.action;
                     if should_quit(&action) {
                         break;
@@ -1099,7 +1155,7 @@ where
                     }
                 }
 
-                else => { break; }
+                RuntimeWork::Closed => break,
             }
         }
 
@@ -1150,16 +1206,24 @@ where
                 )?;
             }
 
-            tokio::select! {
-                _ = wait_debug_control(&debug_notifications), if debug_notifications.is_some() => {},
-                Some(raw_event) = event_rx.recv() => {
-                    runtime.shell.process_event(raw_event, runtime.store.state(), &mut map_event)?;
+            match runtime
+                .shell
+                .next_work(&mut event_rx, &debug_notifications)
+                .await
+            {
+                RuntimeWork::Control => {}
+                RuntimeWork::Event(raw_event) => {
+                    runtime.shell.process_event(
+                        raw_event,
+                        runtime.store.state(),
+                        &mut map_event,
+                    )?;
                 }
 
-                Some(action) = runtime.shell.action_rx.recv(), if !runtime.shell.debug_processing_paused() => {
+                RuntimeWork::Action(action) => {
                     #[cfg(feature = "debug")]
                     runtime.store.set_dispatch_parent(action.parent);
-                    runtime.shell.consume_debug_step();
+                    runtime.shell.begin_action();
                     let action = action.action;
                     if should_quit(&action) {
                         break;
@@ -1170,7 +1234,7 @@ where
                     }
                 }
 
-                else => { break; }
+                RuntimeWork::Closed => break,
             }
         }
 

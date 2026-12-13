@@ -140,6 +140,11 @@ Use `send_async` from a separate producer task to wait for capacity. Synchronous
 By default, the first failed admission ends the run with an I/O error. Install
 `with_event_send_error_handler` to receive each rejected action and keep running.
 
+During active processing, actions admitted for one input event finish their
+synchronous dispatches before the next event is routed. Buffered keys can read
+updated text, selection, and focus. Other producers share the same FIFO queue,
+and the runtime can route input while asynchronous effects are still running.
+
 Each task can hold one completion while waiting for capacity. An unbatched
 subscription can have one source item in flight. Batched subscriptions keep at
 most one assembled batch awaiting admission, with additional paused source items

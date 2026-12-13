@@ -243,6 +243,81 @@ mod controlled {
     }
 
     #[tokio::test]
+    async fn queued_keys_observe_pause_step_resume_and_restore_boundaries() {
+        use crossterm::event::KeyCode;
+        use tui_dispatch_core::testing::key;
+
+        let (mut controls, adapter) = Controls::new();
+        let mut runtime = Runtime::new(State::default(), reduce)
+            .with_action_capacity(2)
+            .with_debug(adapter)
+            .with_event_source(|tx, stop| {
+                for name in ["1", "2", "3", "4", "5", "6", "esc"] {
+                    tx.send(RawEvent::Key(key(name))).unwrap();
+                }
+                tokio::spawn(async move { stop.cancelled().await })
+            });
+        let old_sender = runtime.action_tx();
+        let mut terminal = Terminal::new(TestBackend::new(1, 1)).unwrap();
+        let mut mapped_against = Vec::new();
+        tokio::time::timeout(
+            Duration::from_secs(2),
+            runtime.run(
+                &mut terminal,
+                |_, _, _, _| {},
+                |event, state| {
+                    mapped_against.push(state.0.clone());
+                    let EventKind::Key(key) = event else {
+                        unreachable!()
+                    };
+                    let KeyCode::Char(digit) = key.code else {
+                        return Message::Quit;
+                    };
+                    let commands = &controls.commands;
+                    match digit {
+                        '1' | '4' => commands.send(PauseProcessing).unwrap(),
+                        '2' => commands.send(Step).unwrap(),
+                        '3' => commands.send(ResumeProcessing).unwrap(),
+                        '5' => {
+                            commands
+                                .send(Restore {
+                                    state: State(vec![100]),
+                                    policy: RestorePolicy::DiscardPendingAndCancelTasks,
+                                })
+                                .unwrap();
+                            commands.send(ResumeProcessing).unwrap();
+                        }
+                        _ => {}
+                    }
+                    Message::Add(digit.to_digit(10).unwrap() as i32)
+                },
+                |action| *action == Message::Quit,
+            ),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+
+        for _ in 0..6 {
+            assert_eq!(controls.results.try_recv(), Ok(Ok(())));
+        }
+        assert_eq!(
+            mapped_against,
+            [
+                vec![],
+                vec![],
+                vec![1],
+                vec![1, 2, 3],
+                vec![1, 2, 3],
+                vec![100],
+                vec![100, 6],
+            ]
+        );
+        assert_eq!(runtime.state().0, [100, 6]);
+        assert!(old_sender.is_closed());
+    }
+
+    #[tokio::test]
     async fn saturated_routed_runtime_steps_one_root_and_resumes_in_order() {
         tokio::time::timeout(Duration::from_secs(2), async {
             let (mut runtime, mut controls) = paused_runtime(2);

@@ -13,8 +13,7 @@ use crate::store::NoEffect;
 use crate::{Action, BindingContext};
 
 use super::core::{
-    draw_frame, wait_debug_control, EffectContext, RenderContext, Runtime, RuntimeRunGuard,
-    RuntimeStore,
+    draw_frame, EffectContext, RenderContext, Runtime, RuntimeRunGuard, RuntimeStore, RuntimeWork,
 };
 
 /// Runtime routing mode that routes raw events through an [`EventBus`].
@@ -157,9 +156,13 @@ where
                 after_render(&mut runtime.routing.bus, runtime.store.state());
             }
 
-            tokio::select! {
-                _ = wait_debug_control(&debug_notifications), if debug_notifications.is_some() => {},
-                Some(raw_event) = event_rx.recv() => {
+            match runtime
+                .shell
+                .next_work(&mut event_rx, &debug_notifications)
+                .await
+            {
+                RuntimeWork::Control => {}
+                RuntimeWork::Event(raw_event) => {
                     let bus = &mut runtime.routing.bus;
                     let kb = &runtime.routing.keybindings;
                     runtime.shell.process_event(
@@ -169,10 +172,10 @@ where
                     )?;
                 }
 
-                Some(action) = runtime.shell.action_rx.recv(), if !runtime.shell.debug_processing_paused() => {
+                RuntimeWork::Action(action) => {
                     #[cfg(feature = "debug")]
                     runtime.store.set_dispatch_parent(action.parent);
-                    runtime.shell.consume_debug_step();
+                    runtime.shell.begin_action();
                     let action = action.action;
                     if should_quit(&action) {
                         break;
@@ -183,7 +186,7 @@ where
                     }
                 }
 
-                else => { break; }
+                RuntimeWork::Closed => break,
             }
         }
 
@@ -260,9 +263,13 @@ where
                 after_render(&mut runtime.routing.bus, runtime.store.state());
             }
 
-            tokio::select! {
-                _ = wait_debug_control(&debug_notifications), if debug_notifications.is_some() => {},
-                Some(raw_event) = event_rx.recv() => {
+            match runtime
+                .shell
+                .next_work(&mut event_rx, &debug_notifications)
+                .await
+            {
+                RuntimeWork::Control => {}
+                RuntimeWork::Event(raw_event) => {
                     let bus = &mut runtime.routing.bus;
                     let kb = &runtime.routing.keybindings;
                     runtime.shell.process_event(
@@ -272,10 +279,10 @@ where
                     )?;
                 }
 
-                Some(action) = runtime.shell.action_rx.recv(), if !runtime.shell.debug_processing_paused() => {
+                RuntimeWork::Action(action) => {
                     #[cfg(feature = "debug")]
                     runtime.store.set_dispatch_parent(action.parent);
-                    runtime.shell.consume_debug_step();
+                    runtime.shell.begin_action();
                     let action = action.action;
                     if should_quit(&action) {
                         break;
@@ -286,7 +293,7 @@ where
                     }
                 }
 
-                else => { break; }
+                RuntimeWork::Closed => break,
             }
         }
 

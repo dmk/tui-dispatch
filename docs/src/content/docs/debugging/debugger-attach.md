@@ -229,11 +229,16 @@ is consumed immediately. An app can set a root queue limit with
 step makes one slot available. An injection at capacity reports a runtime control
 error and can be retried after a step or resume.
 
+While paused, the debugger can still intercept raw terminal events. Events it
+passes through are mapped against the current state and their admitted actions
+queue for step or resume.
+
 Restoration discards queued roots and adapter-local input, cancels tasks and
 subscriptions, and replaces state without inventing an action. Collector checkpoints
 immediately reflect the restored state; existing history remains intact. It also
 disconnects old action senders, preventing racing completions from reaching the new
 state. Obtain a new `runtime.action_tx()` for external producers after restoring.
+Raw terminal events still awaiting routing are mapped against the restored state.
 New managed work uses the replacement queue with the original capacity. Custom `RuntimeStore`
 implementations opt in through `restore_state`; unsupported restoration leaves the
 state, queue, and work unchanged.

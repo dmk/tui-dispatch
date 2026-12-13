@@ -31,6 +31,30 @@ fn text(session: &Session) -> String {
 }
 
 #[tokio::test]
+async fn buffered_search_and_selection_reach_the_mounted_widgets_in_order() {
+    let mut session = Session::start(88, 20, false).await.unwrap();
+    for name in ["t", "u", "i", "enter"] {
+        session
+            .input(RawEvent::Key(parse_key_string(name).unwrap()))
+            .unwrap();
+    }
+    drain_ready(session.runtime.as_mut()).await.unwrap();
+    assert_eq!(session.snapshot().query, "tui");
+    assert!(text(&session).contains("Loading matches"));
+    complete(&mut session, 1, &["first", "second"], 1).await;
+
+    for name in ["down", "enter"] {
+        session
+            .input(RawEvent::Key(parse_key_string(name).unwrap()))
+            .unwrap();
+    }
+    drain_ready(session.runtime.as_mut()).await.unwrap();
+    assert_eq!(session.snapshot().screen, "details");
+    assert!(text(&session).contains("Fixture description for second"));
+    session.finish().await.unwrap();
+}
+
+#[tokio::test]
 async fn keyboard_search_restores_the_highlight_and_scrolled_viewport_on_page_two() {
     let mut session = Session::start(88, 9, false).await.unwrap();
     for key in ["t", "u", "i", "enter"] {

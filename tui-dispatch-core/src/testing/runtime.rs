@@ -213,7 +213,7 @@ impl<S: 'static, A: Action, E, St: RuntimeStore<S, A, E>> RuntimeTestHarness<S, 
                 .then(|| self.runtime.shell.action_rx.try_recv().ok())
                 .flatten()
             {
-                self.runtime.shell.consume_debug_step();
+                self.runtime.shell.begin_action();
                 #[cfg(feature = "debug")]
                 self.runtime.store.set_dispatch_parent(action.parent);
                 let action = action.action;

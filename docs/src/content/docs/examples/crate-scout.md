@@ -53,7 +53,6 @@ snapshot while the debugger is open. This mode uses the built-in
 
 | Workaround in Crate Scout | Roadmap follow-up |
 | --- | --- |
-| `src/terminal.rs` forwards one terminal event at a time so buffered Enter sees the draft from the preceding key. | Item 21 moves this ordering guarantee into the runtime. |
 | `src/state.rs` replaces the resource for a fresh page or query and keeps an app-wide request serial to reject older replies. | Item 22 adds a fresh-start operation that clears the data and advances the resource's existing generation. |
 | `scenario/` injects raw events into the real loop and waits for task completion or cancellation explicitly. | Item 23 adds a deterministic harness for routed runtimes and mounted widgets. |
 | `src/app.rs` and `src/ui.rs` share the registry through `Rc<RefCell<_>>`, supply a palette props adapter, and route live shortcuts by hand. | Item 25 simplifies mounted palette and live shortcut setup. |

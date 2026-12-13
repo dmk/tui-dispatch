@@ -81,3 +81,7 @@ harness = false
 name = "runtime_backpressure"
 harness = false
 required-features = ["tasks", "subscriptions"]
+
+[[bench]]
+name = "buffered_input"
+harness = false
