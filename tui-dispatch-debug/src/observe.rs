@@ -9,6 +9,7 @@ use std::{
 };
 
 use crate::debug::ComponentSnapshot;
+pub use crate::records::RestoreBaseline;
 use serde::Serialize;
 use serde_json::Value;
 use tui_dispatch_core::{Action, Middleware, Store, StoreWithMiddleware};
@@ -72,6 +73,8 @@ pub struct DebugRecord {
     pub outcome: DispatchOutcome,
     /// Serialization failures; the corresponding value is `null`.
     pub serialization_errors: Vec<String>,
+    /// Baseline for the first recorded boundary after a restore.
+    pub restore_baseline: Option<Arc<RestoreBaseline>>,
 }
 
 impl DebugRecord {
@@ -94,13 +97,14 @@ impl DebugRecord {
             changed,
             outcome: DispatchOutcome::Applied,
             serialization_errors: Vec::new(),
+            restore_baseline: None,
         }
     }
 }
 
 struct History {
     records: VecDeque<DebugRecord>,
-    restored_state: Option<Value>,
+    restore_checkpoint: Option<Arc<RestoreBaseline>>,
     next_sequence: u64,
     generation: u64,
     trace: VecDeque<TraceEvent>,
@@ -197,7 +201,7 @@ impl DebugCollector {
                 remote: OnceLock::new(),
                 history: Mutex::new(History {
                     records: VecDeque::new(),
-                    restored_state: None,
+                    restore_checkpoint: None,
                     next_sequence: 1,
                     generation: 0,
                     trace: VecDeque::new(),
@@ -223,6 +227,7 @@ impl DebugCollector {
             last_action: None,
             effect_count: 0,
             effects: Vec::new(),
+            pending_restore: None,
         }
     }
 
@@ -286,12 +291,14 @@ impl DebugCollector {
                 .collect(),
             checkpoint: Checkpoint {
                 sequence: latest,
-                state: history
-                    .restored_state
-                    .as_ref()
-                    .or_else(|| history.records.back().map(|r| &r.state))
-                    .unwrap_or(&self.shared.initial_state)
-                    .clone(),
+                state: match history.restore_checkpoint.as_deref() {
+                    Some(restore) => restore.state().unwrap_or(&Value::Null).clone(),
+                    None => history
+                        .records
+                        .back()
+                        .map_or(&self.shared.initial_state, |record| &record.state)
+                        .clone(),
+                },
             },
         })
     }
@@ -373,7 +380,7 @@ impl DebugCollector {
         if history.records.len() == self.shared.capacity {
             history.records.pop_front();
         }
-        history.restored_state = None;
+        history.restore_checkpoint = None;
         history.records.push_back(record);
     }
 
@@ -405,6 +412,14 @@ pub struct DebugObserver {
     last_action: Option<u64>,
     effect_count: usize,
     effects: Vec<(usize, EffectTrace)>,
+    pending_restore: Option<PendingRestore>,
+}
+
+// The checkpoint is shared by readers, but only this store's next dispatch
+// can use the restored state as a baseline.
+struct PendingRestore {
+    baseline: Option<Arc<RestoreBaseline>>,
+    dispatch_started: bool,
 }
 
 impl<S: Serialize, A: Action + Serialize> DispatchObserver<S, A> for DebugObserver {
@@ -417,6 +432,14 @@ impl<S: Serialize, A: Action + Serialize> DispatchObserver<S, A> for DebugObserv
         self.last_action = None;
         self.effects.clear();
         self.effect_count = 0;
+        if let Some(restore) = &mut self.pending_restore {
+            if restore.dispatch_started {
+                // The previous dispatch produced no record, for example while
+                // collection was disabled. Its state transition is unknown.
+                restore.baseline = None;
+            }
+            restore.dispatch_started = true;
+        }
     }
 
     fn observe_effects(&mut self, count: usize) {
@@ -471,8 +494,20 @@ impl<S: Serialize, A: Action + Serialize> DispatchObserver<S, A> for DebugObserv
 
     fn restored(&mut self, state: &S) {
         // Restores are explicit, rare controls, independent of collection enablement.
-        let value = serde_json::to_value(state).unwrap_or(Value::Null);
-        self.collector.shared.history.lock().unwrap().restored_state = Some(value);
+        let baseline = Arc::new(match serde_json::to_value(state) {
+            Ok(value) => RestoreBaseline::Captured(value),
+            Err(_) => RestoreBaseline::Unavailable,
+        });
+        self.collector
+            .shared
+            .history
+            .lock()
+            .unwrap()
+            .restore_checkpoint = Some(baseline.clone());
+        self.pending_restore = Some(PendingRestore {
+            baseline: Some(baseline),
+            dispatch_started: false,
+        });
         self.parent_task = None;
         self.ancestors.clear();
     }
@@ -556,11 +591,18 @@ impl<S: Serialize, A: Action + Serialize> DispatchObserver<S, A> for DebugObserv
             changed: observation.changed,
             outcome: observation.outcome,
             serialization_errors,
+            restore_baseline: self.pending_restore.take().map(|restore| {
+                // If a child is the first captured boundary, the root is missing.
+                restore
+                    .baseline
+                    .filter(|_| observation.depth == 0)
+                    .unwrap_or_else(|| Arc::new(RestoreBaseline::Unavailable))
+            }),
         };
         if history.records.len() == shared.capacity {
             history.records.pop_front();
         }
-        history.restored_state = None;
+        history.restore_checkpoint = None;
         history.records.push_back(record);
     }
 }

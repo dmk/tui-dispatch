@@ -44,8 +44,11 @@ Each successful update contains:
 Discard cached records before `retained_from`, append the new records, then save the
 returned cursor. The resulting cache stays within the server's history capacity.
 `None` starts at sequence zero and reports an evicted prefix if one exists. A
-checkpoint restores the current view; it cannot reconstruct missing events.
-Collection disabled or configured with zero capacity observes no new boundaries.
+checkpoint restores the current view. A restore updates checkpoint state at the
+existing sequence, even when no new records arrive. The next captured dispatch
+carries the latest restore baseline. A checkpoint alone cannot reconstruct
+evicted records. Collection disabled or configured with zero capacity captures
+no new dispatch boundaries.
 
 The standalone debugger follows these rules, retains its last snapshot during
 connection loss, and keeps the last gap visible across subsequent polls. A session
@@ -74,6 +77,14 @@ at most eight clients. Negotiation, request bodies, and writes have five-second
 deadlines; clients apply a five-second deadline to the entire request. Malformed,
 oversized, inconsistent, interrupted, or timed-out replies invalidate the client;
 reconnect before another request. There is no fallback to unversioned peers.
+
+Protocol version 1 records can carry an optional `restore_baseline` field.
+It contains `{"captured": <state>}` (including JSON null) or `"unavailable"`
+when capture failed or the first dispatch was missed. Clients that support the
+field can use it after a reconnect without having observed the restore checkpoint.
+Earlier tui-dispatch clients ignore the field. Records from earlier servers lack
+restore metadata and continue to use predecessor-based diffs. The reply limit
+covers the record and its baseline together.
 
 Collection keeps one bounded history, independent of clients. A poll copies only
 its requested suffix and current checkpoint under the history lock. Serialization

@@ -60,18 +60,20 @@ with `DebugInspector::new().fullscreen()`. It opens on the action log:
 New snapshots preserve search, selection, and expanded state sections. Open
 details stay fixed until you return to the list/tree. Action details include the
 payload, state at that dispatch boundary, state diff, outcome, injecting parent
-ID, change flag, and serialization errors. Diffs compare the selected record to
+ID, change flag, and serialization errors. The first dispatch after a restore
+uses the restored state for its diff, even after reconnecting. Other diffs use
 the preceding retained dispatch, including actions hidden by search. The `s`
-tab continues to show the latest application state.
+tab shows the latest application state.
 
 Diff paths are JSON pointers: `/items/0/name` addresses an array element, `~0`
 escapes `~`, and `~1` escapes `/`. The empty pointer means the root value changed.
 Arrays compare by index; added/removed containers appear as whole subtrees.
 Missing `before` or `after` fields mean addition or removal; explicit JSON null
 remains a captured value. An empty diff means the state is unchanged. If the
-preceding record was evicted, a sequence gap exists, or state serialization
-failed, the diff is marked unavailable. The oldest socket/recording entry usually
-has no baseline; these sources do not include the state before their first record.
+required baseline was evicted, a sequence gap hides the predecessor, or state
+serialization failed, the inspector marks the diff unavailable. A captured
+restore baseline travels with its dispatch, so that diff remains available
+even if the earlier dispatch has been evicted.
 
 Embedded clients can use the same typed view:
 
@@ -91,7 +93,7 @@ if let Some(state) = inspector.selected_state() {
 selection. `select_sequence(n)` selects a visible record and returns false if it
 is hidden or absent. `with_initial_state(value)` supplies a known baseline for
 sequence 1 of that source. `update_snapshot` replaces history, preserving search
-and selection; an open detail retains one selected record and its predecessor
+and selection. An open detail retains one selected record and its baseline
 even after eviction. Start a new inspector when switching sources. Callers
 control the retained history size. Clients may pass an `Arc<DebugSnapshot>` to
 share history with the view without copying it. Diffs and historical state formatting happen

@@ -3,12 +3,13 @@
 use crate::observe::{DebugRecord, DispatchOutcome};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::sync::Arc;
 use tui_dispatch_core::DispatchError;
 
 /// Consistent dispatch state/history plus the latest published component frame.
 ///
-/// State is the latest collected boundary, or the supplied initial state before
-/// any collection. It may lag the app when collection is disabled. History count
+/// State is the latest collected boundary or restore checkpoint, falling back
+/// to the supplied initial state. It may lag the app when collection is disabled. History count
 /// is bounded by the collector; snapshots are limited to `transport::MAX_SNAPSHOT_BYTES`
 /// on the wire. `DebugClient::snapshot` returns the full retained history;
 /// incremental `updates` use the same owned record representation.
@@ -25,6 +26,25 @@ pub struct DebugSnapshot {
     pub control: Option<crate::control::ControlStatus>,
 }
 
+/// State restored immediately before a dispatch.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RestoreBaseline {
+    /// A captured state. JSON null is a valid state.
+    Captured(Value),
+    /// Capture failed or an intervening dispatch was missed.
+    Unavailable,
+}
+
+impl RestoreBaseline {
+    pub(crate) fn state(&self) -> Option<&Value> {
+        match self {
+            Self::Captured(state) => Some(state),
+            Self::Unavailable => None,
+        }
+    }
+}
+
 /// Owned wire representation of a dispatch record.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SnapshotRecord {
@@ -37,6 +57,9 @@ pub struct SnapshotRecord {
     pub changed: bool,
     pub outcome: SnapshotOutcome,
     pub serialization_errors: Vec<String>,
+    /// The last restore before this dispatch, when one was observed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub restore_baseline: Option<Arc<RestoreBaseline>>,
 }
 
 /// Dispatch outcomes with owned rejection details for use across processes.
@@ -94,6 +117,7 @@ impl From<DebugRecord> for SnapshotRecord {
             changed: record.changed,
             outcome: record.outcome.into(),
             serialization_errors: record.serialization_errors,
+            restore_baseline: record.restore_baseline,
         }
     }
 }
@@ -110,6 +134,8 @@ pub(crate) struct RecordRef<'a> {
     changed: bool,
     outcome: SnapshotOutcome,
     serialization_errors: &'a [String],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    restore_baseline: Option<&'a RestoreBaseline>,
 }
 
 impl<'a> From<&'a DebugRecord> for RecordRef<'a> {
@@ -124,6 +150,7 @@ impl<'a> From<&'a DebugRecord> for RecordRef<'a> {
             changed: record.changed,
             outcome: record.outcome.clone().into(),
             serialization_errors: &record.serialization_errors,
+            restore_baseline: record.restore_baseline.as_deref(),
         }
     }
 }

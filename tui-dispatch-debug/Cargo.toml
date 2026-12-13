@@ -23,7 +23,7 @@ ratatui.workspace = true
 crossterm.workspace = true
 tokio = { workspace = true, features = ["net", "io-util", "fs"] }
 tracing.workspace = true
-serde.workspace = true
+serde = { workspace = true, features = ["rc"] }
 serde_json.workspace = true
 ron.workspace = true
 base64 = "0.22"
@@ -74,3 +74,7 @@ harness = false
 name = "dispatch_order"
 harness = false
 required-features = ["tasks"]
+
+[[bench]]
+name = "restore_history"
+harness = false

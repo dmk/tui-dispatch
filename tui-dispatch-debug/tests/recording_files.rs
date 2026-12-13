@@ -92,6 +92,50 @@ async fn following_and_offline_reading_preserve_order_and_payloads() {
     .expect("following a recording must deliver flushed records");
 }
 
+#[tokio::test]
+async fn restored_baselines_survive_following_and_copying_a_version_one_recording() {
+    use std::{io::Write, sync::Arc};
+    use tui_dispatch_debug::records::RestoreBaseline;
+
+    let directory = support::TempDir::new();
+    let path = directory.path("restored.tuidbg");
+    drop(RecordingWriter::create(&path).unwrap());
+    // A record written by an earlier version has no restore metadata.
+    let legacy = br#"{"sequence":1,"action_id":1,"parent_action_id":null,"name":"Add","action":{"amount":5},"state":{"count":5},"changed":true,"outcome":"Applied","serialization_errors":[]}"#;
+    let mut output = fs::OpenOptions::new().append(true).open(&path).unwrap();
+    output
+        .write_all(&(legacy.len() as u32).to_le_bytes())
+        .unwrap();
+    output.write_all(legacy).unwrap();
+    output.write_all(&0u32.to_le_bytes()).unwrap();
+    drop(output);
+    let old = RecordingReader::open(&path)
+        .unwrap()
+        .read_next()
+        .unwrap()
+        .unwrap();
+    assert!(old.restore_baseline.is_none());
+    assert_eq!(old.state, json!({"count": 5}));
+
+    let path = directory.path("mixed.tuidbg");
+    let mut writer = RecordingWriter::create(&path).unwrap();
+    writer.append_record(&old).unwrap();
+    let mut restored = debug_fixture::record(2, 1, 101);
+    restored.restore_baseline = Some(Arc::new(RestoreBaseline::Captured(json!({"count":100}))));
+    writer.append(&restored).unwrap();
+    writer.finish().unwrap();
+
+    let mut follower = RecordingReader::follow(&path).unwrap();
+    assert_eq!(follower.next().await.unwrap(), Some(old.clone()));
+    let resumed = follower.next().await.unwrap().unwrap();
+    assert_eq!(resumed, restored.into());
+    assert_eq!(follower.next().await.unwrap(), None);
+    assert_eq!(
+        RecordingReader::open(&path).unwrap().read_all().unwrap(),
+        [old, resumed]
+    );
+}
+
 #[test]
 fn truncated_recording_reports_an_incomplete_tail_without_losing_complete_records() {
     let directory = support::TempDir::new();

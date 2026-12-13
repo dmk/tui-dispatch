@@ -1,0 +1,182 @@
+before sha256=34800dde447dfea87be085b27d32b7df705ec7c8790e2368ea950ab0c02dd6d6
+after sha256=7999eb21658ef0db39976e441ccb600c66b9b47378fb5e6de4e922adffd228b7
+
+pair=1 revision=before
+9 x 256 dispatches; one warmup; reads clone full history; separate allocator probe
+state=0 payload=0 capacity=64 enabled=false read_every=0: median=19.53 min=16.44 max=19.70 ns/dispatch allocs/op=0.00 bytes/op=0 retained=504 peak=504
+state=0 payload=0 capacity=1 enabled=true read_every=0: median=659.18 min=655.76 max=673.50 ns/dispatch allocs/op=8.00 bytes/op=1292 retained=2884 peak=4176
+state=0 payload=0 capacity=64 enabled=true read_every=0: median=676.27 min=674.97 max=726.40 ns/dispatch allocs/op=8.00 bytes/op=1292 retained=100120 peak=101412
+state=0 payload=0 capacity=64 enabled=true read_every=1: median=13782.06 min=13058.75 max=27924.15 ns/dispatch allocs/op=457.00 bytes/op=96076 retained=100120 peak=194904
+state=0 payload=0 capacity=64 enabled=true read_every=256: median=319.34 min=317.22 max=331.87 ns/dispatch allocs/op=9.75 bytes/op=1662 retained=100120 peak=194904
+state=4096 payload=256 capacity=64 enabled=false read_every=0: median=29.30 min=28.97 max=29.79 ns/dispatch allocs/op=1.00 bytes/op=256 retained=4856 peak=5112
+state=4096 payload=256 capacity=1 enabled=true read_every=0: median=402.18 min=401.37 max=405.60 ns/dispatch allocs/op=12.00 bytes/op=6156 retained=11588 peak=17488
+state=4096 payload=256 capacity=64 enabled=true read_every=0: median=444.01 min=443.20 max=448.24 ns/dispatch allocs/op=12.00 bytes/op=6156 retained=383000 peak=388900
+state=4096 payload=256 capacity=64 enabled=true read_every=1: median=19558.92 min=18722.17 max=22116.70 ns/dispatch allocs/op=589.00 bytes/op=379468 retained=383000 peak=756312
+state=4096 payload=256 capacity=64 enabled=true read_every=256: median=435.71 min=399.58 max=458.17 ns/dispatch allocs/op=14.25 bytes/op=7614 retained=383000 peak=756312
+state=65536 payload=4096 capacity=64 enabled=false read_every=0: median=57.29 min=56.80 max=57.46 ns/dispatch allocs/op=1.00 bytes/op=4096 retained=70136 peak=74232
+state=65536 payload=4096 capacity=1 enabled=true read_every=0: median=1282.88 min=1256.84 max=1325.03 ns/dispatch allocs/op=12.00 bytes/op=79116 retained=142148 peak=217168
+state=65536 payload=4096 capacity=64 enabled=true read_every=0: median=1335.29 min=1312.99 max=1358.56 ns/dispatch allocs/op=12.00 bytes/op=79116 retained=4626200 peak=4701220
+state=65536 payload=4096 capacity=64 enabled=true read_every=1: median=74244.63 min=74025.39 max=74544.27 ns/dispatch allocs/op=589.00 bytes/op=4630348 retained=4626200 peak=9177432
+state=65536 payload=4096 capacity=64 enabled=true read_every=256: median=1755.05 min=1713.70 max=1794.27 ns/dispatch allocs/op=14.25 bytes/op=96894 retained=4626200 peak=9177432
+
+pair=1 revision=after
+9 x 256 dispatches; one warmup; reads clone full history; separate allocator probe
+state=0 payload=0 capacity=64 enabled=false read_every=0: median=19.04 min=18.88 max=22.95 ns/dispatch allocs/op=0.00 bytes/op=0 retained=496 peak=496
+state=0 payload=0 capacity=1 enabled=true read_every=0: median=662.27 min=651.86 max=680.34 ns/dispatch allocs/op=8.00 bytes/op=1292 retained=2908 peak=4200
+state=0 payload=0 capacity=64 enabled=true read_every=0: median=686.52 min=685.06 max=712.08 ns/dispatch allocs/op=8.00 bytes/op=1292 retained=100624 peak=101916
+state=0 payload=0 capacity=64 enabled=true read_every=1: median=17244.63 min=14140.79 max=29318.04 ns/dispatch allocs/op=457.00 bytes/op=96588 retained=100624 peak=195920
+state=0 payload=0 capacity=64 enabled=true read_every=256: median=302.73 min=301.59 max=329.10 ns/dispatch allocs/op=9.75 bytes/op=1664 retained=100624 peak=195920
+state=4096 payload=256 capacity=64 enabled=false read_every=0: median=27.67 min=27.67 max=27.83 ns/dispatch allocs/op=1.00 bytes/op=256 retained=4848 peak=5104
+state=4096 payload=256 capacity=1 enabled=true read_every=0: median=394.04 min=390.79 max=397.46 ns/dispatch allocs/op=12.00 bytes/op=6156 retained=11612 peak=17512
+state=4096 payload=256 capacity=64 enabled=true read_every=0: median=424.48 min=420.73 max=437.50 ns/dispatch allocs/op=12.00 bytes/op=6156 retained=383504 peak=389404
+state=4096 payload=256 capacity=64 enabled=true read_every=1: median=19548.83 min=18744.30 max=21747.39 ns/dispatch allocs/op=589.00 bytes/op=379980 retained=383504 peak=757328
+state=4096 payload=256 capacity=64 enabled=true read_every=256: median=438.15 min=399.90 max=441.57 ns/dispatch allocs/op=14.25 bytes/op=7616 retained=383504 peak=757328
+state=65536 payload=4096 capacity=64 enabled=false read_every=0: median=55.18 min=53.71 max=59.41 ns/dispatch allocs/op=1.00 bytes/op=4096 retained=70128 peak=74224
+state=65536 payload=4096 capacity=1 enabled=true read_every=0: median=1348.96 min=1310.38 max=1372.07 ns/dispatch allocs/op=12.00 bytes/op=79116 retained=142172 peak=217192
+state=65536 payload=4096 capacity=64 enabled=true read_every=0: median=1342.77 min=1320.64 max=1360.84 ns/dispatch allocs/op=12.00 bytes/op=79116 retained=4626704 peak=4701724
+state=65536 payload=4096 capacity=64 enabled=true read_every=1: median=74195.15 min=74067.55 max=83886.07 ns/dispatch allocs/op=589.00 bytes/op=4630860 retained=4626704 peak=9178448
+state=65536 payload=4096 capacity=64 enabled=true read_every=256: median=1750.16 min=1727.87 max=1762.21 ns/dispatch allocs/op=14.25 bytes/op=96896 retained=4626704 peak=9178448
+
+pair=2 revision=after
+9 x 256 dispatches; one warmup; reads clone full history; separate allocator probe
+state=0 payload=0 capacity=64 enabled=false read_every=0: median=6.18 min=6.02 max=6.19 ns/dispatch allocs/op=0.00 bytes/op=0 retained=496 peak=496
+state=0 payload=0 capacity=1 enabled=true read_every=0: median=197.11 min=196.12 max=197.43 ns/dispatch allocs/op=8.00 bytes/op=1292 retained=2908 peak=4200
+state=0 payload=0 capacity=64 enabled=true read_every=0: median=191.73 min=191.24 max=193.36 ns/dispatch allocs/op=8.00 bytes/op=1292 retained=100624 peak=101916
+state=0 payload=0 capacity=64 enabled=true read_every=1: median=10918.13 min=10666.50 max=11132.32 ns/dispatch allocs/op=457.00 bytes/op=96588 retained=100624 peak=195920
+state=0 payload=0 capacity=64 enabled=true read_every=256: median=254.72 min=232.26 max=264.81 ns/dispatch allocs/op=9.75 bytes/op=1664 retained=100624 peak=195920
+state=4096 payload=256 capacity=64 enabled=false read_every=0: median=23.93 min=23.76 max=24.25 ns/dispatch allocs/op=1.00 bytes/op=256 retained=4848 peak=5104
+state=4096 payload=256 capacity=1 enabled=true read_every=0: median=331.21 min=319.50 max=331.87 ns/dispatch allocs/op=12.00 bytes/op=6156 retained=11612 peak=17512
+state=4096 payload=256 capacity=64 enabled=true read_every=0: median=357.91 min=335.29 max=360.52 ns/dispatch allocs/op=12.00 bytes/op=6156 retained=383504 peak=389404
+state=4096 payload=256 capacity=64 enabled=true read_every=1: median=19212.40 min=19180.83 max=19290.69 ns/dispatch allocs/op=589.00 bytes/op=379980 retained=383504 peak=757328
+state=4096 payload=256 capacity=64 enabled=true read_every=256: median=437.82 min=422.36 max=457.20 ns/dispatch allocs/op=14.25 bytes/op=7616 retained=383504 peak=757328
+state=65536 payload=4096 capacity=64 enabled=false read_every=0: median=60.22 min=59.90 max=61.04 ns/dispatch allocs/op=1.00 bytes/op=4096 retained=70128 peak=74224
+state=65536 payload=4096 capacity=1 enabled=true read_every=0: median=1307.94 min=1289.39 max=1331.05 ns/dispatch allocs/op=12.00 bytes/op=79116 retained=142172 peak=217192
+state=65536 payload=4096 capacity=64 enabled=true read_every=0: median=1375.81 min=1365.88 max=1387.86 ns/dispatch allocs/op=12.00 bytes/op=79116 retained=4626704 peak=4701724
+state=65536 payload=4096 capacity=64 enabled=true read_every=1: median=74666.02 min=73783.86 max=75865.89 ns/dispatch allocs/op=589.00 bytes/op=4630860 retained=4626704 peak=9178448
+state=65536 payload=4096 capacity=64 enabled=true read_every=256: median=1742.19 min=1721.84 max=1774.25 ns/dispatch allocs/op=14.25 bytes/op=96896 retained=4626704 peak=9178448
+
+pair=2 revision=before
+9 x 256 dispatches; one warmup; reads clone full history; separate allocator probe
+state=0 payload=0 capacity=64 enabled=false read_every=0: median=6.02 min=5.86 max=6.18 ns/dispatch allocs/op=0.00 bytes/op=0 retained=504 peak=504
+state=0 payload=0 capacity=1 enabled=true read_every=0: median=199.55 min=188.64 max=209.96 ns/dispatch allocs/op=8.00 bytes/op=1292 retained=2884 peak=4176
+state=0 payload=0 capacity=64 enabled=true read_every=0: median=214.68 min=195.15 max=216.47 ns/dispatch allocs/op=8.00 bytes/op=1292 retained=100120 peak=101412
+state=0 payload=0 capacity=64 enabled=true read_every=1: median=10724.28 min=10699.87 max=10829.75 ns/dispatch allocs/op=457.00 bytes/op=96076 retained=100120 peak=194904
+state=0 payload=0 capacity=64 enabled=true read_every=256: median=256.02 min=240.23 max=256.35 ns/dispatch allocs/op=9.75 bytes/op=1662 retained=100120 peak=194904
+state=4096 payload=256 capacity=64 enabled=false read_every=0: median=23.76 min=23.60 max=24.09 ns/dispatch allocs/op=1.00 bytes/op=256 retained=4856 peak=5112
+state=4096 payload=256 capacity=1 enabled=true read_every=0: median=323.89 min=307.29 max=333.66 ns/dispatch allocs/op=12.00 bytes/op=6156 retained=11588 peak=17488
+state=4096 payload=256 capacity=64 enabled=true read_every=0: median=356.28 min=335.45 max=365.88 ns/dispatch allocs/op=12.00 bytes/op=6156 retained=383000 peak=388900
+state=4096 payload=256 capacity=64 enabled=true read_every=1: median=19061.68 min=18991.54 max=19112.96 ns/dispatch allocs/op=589.00 bytes/op=379468 retained=383000 peak=756312
+state=4096 payload=256 capacity=64 enabled=true read_every=256: median=435.87 min=416.66 max=447.27 ns/dispatch allocs/op=14.25 bytes/op=7614 retained=383000 peak=756312
+state=65536 payload=4096 capacity=64 enabled=false read_every=0: median=56.80 min=56.48 max=56.96 ns/dispatch allocs/op=1.00 bytes/op=4096 retained=70136 peak=74232
+state=65536 payload=4096 capacity=1 enabled=true read_every=0: median=1287.27 min=1276.86 max=1321.13 ns/dispatch allocs/op=12.00 bytes/op=79116 retained=142148 peak=217168
+state=65536 payload=4096 capacity=64 enabled=true read_every=0: median=1328.12 min=1319.34 max=1365.72 ns/dispatch allocs/op=12.00 bytes/op=79116 retained=4626200 peak=4701220
+state=65536 payload=4096 capacity=64 enabled=true read_every=1: median=74303.06 min=73904.95 max=74676.92 ns/dispatch allocs/op=589.00 bytes/op=4630348 retained=4626200 peak=9177432
+state=65536 payload=4096 capacity=64 enabled=true read_every=256: median=1739.58 min=1717.12 max=1769.53 ns/dispatch allocs/op=14.25 bytes/op=96894 retained=4626200 peak=9177432
+
+pair=3 revision=before
+9 x 256 dispatches; one warmup; reads clone full history; separate allocator probe
+state=0 payload=0 capacity=64 enabled=false read_every=0: median=6.18 min=5.86 max=6.19 ns/dispatch allocs/op=0.00 bytes/op=0 retained=504 peak=504
+state=0 payload=0 capacity=1 enabled=true read_every=0: median=208.01 min=190.27 max=208.82 ns/dispatch allocs/op=8.00 bytes/op=1292 retained=2884 peak=4176
+state=0 payload=0 capacity=64 enabled=true read_every=0: median=212.08 min=192.71 max=223.47 ns/dispatch allocs/op=8.00 bytes/op=1292 retained=100120 peak=101412
+state=0 payload=0 capacity=64 enabled=true read_every=1: median=10896.16 min=10719.40 max=10948.73 ns/dispatch allocs/op=457.00 bytes/op=96076 retained=100120 peak=194904
+state=0 payload=0 capacity=64 enabled=true read_every=256: median=257.49 min=236.16 max=268.23 ns/dispatch allocs/op=9.75 bytes/op=1662 retained=100120 peak=194904
+state=4096 payload=256 capacity=64 enabled=false read_every=0: median=23.60 min=23.44 max=23.93 ns/dispatch allocs/op=1.00 bytes/op=256 retained=4856 peak=5112
+state=4096 payload=256 capacity=1 enabled=true read_every=0: median=323.40 min=309.25 max=324.38 ns/dispatch allocs/op=12.00 bytes/op=6156 retained=11588 peak=17488
+state=4096 payload=256 capacity=64 enabled=true read_every=0: median=359.05 min=349.61 max=361.33 ns/dispatch allocs/op=12.00 bytes/op=6156 retained=383000 peak=388900
+state=4096 payload=256 capacity=64 enabled=true read_every=1: median=19611.33 min=19536.46 max=19654.13 ns/dispatch allocs/op=589.00 bytes/op=379468 retained=383000 peak=756312
+state=4096 payload=256 capacity=64 enabled=true read_every=256: median=441.41 min=419.11 max=476.56 ns/dispatch allocs/op=14.25 bytes/op=7614 retained=383000 peak=756312
+state=65536 payload=4096 capacity=64 enabled=false read_every=0: median=57.78 min=57.62 max=57.95 ns/dispatch allocs/op=1.00 bytes/op=4096 retained=70136 peak=74232
+state=65536 payload=4096 capacity=1 enabled=true read_every=0: median=1241.70 min=1231.77 max=1261.88 ns/dispatch allocs/op=12.00 bytes/op=79116 retained=142148 peak=217168
+state=65536 payload=4096 capacity=64 enabled=true read_every=0: median=1336.26 min=1329.75 max=1361.82 ns/dispatch allocs/op=12.00 bytes/op=79116 retained=4626200 peak=4701220
+state=65536 payload=4096 capacity=64 enabled=true read_every=1: median=75037.11 min=74932.45 max=75097.33 ns/dispatch allocs/op=589.00 bytes/op=4630348 retained=4626200 peak=9177432
+state=65536 payload=4096 capacity=64 enabled=true read_every=256: median=1733.40 min=1701.66 max=1761.23 ns/dispatch allocs/op=14.25 bytes/op=96894 retained=4626200 peak=9177432
+
+pair=3 revision=after
+9 x 256 dispatches; one warmup; reads clone full history; separate allocator probe
+state=0 payload=0 capacity=64 enabled=false read_every=0: median=6.19 min=6.02 max=6.35 ns/dispatch allocs/op=0.00 bytes/op=0 retained=496 peak=496
+state=0 payload=0 capacity=1 enabled=true read_every=0: median=214.03 min=213.38 max=214.68 ns/dispatch allocs/op=8.00 bytes/op=1292 retained=2908 peak=4200
+state=0 payload=0 capacity=64 enabled=true read_every=0: median=220.21 min=219.40 max=220.54 ns/dispatch allocs/op=8.00 bytes/op=1292 retained=100624 peak=101916
+state=0 payload=0 capacity=64 enabled=true read_every=1: median=11953.94 min=11801.43 max=12024.25 ns/dispatch allocs/op=457.00 bytes/op=96588 retained=100624 peak=195920
+state=0 payload=0 capacity=64 enabled=true read_every=256: median=287.76 min=261.88 max=289.88 ns/dispatch allocs/op=9.75 bytes/op=1664 retained=100624 peak=195920
+state=4096 payload=256 capacity=64 enabled=false read_every=0: median=25.07 min=24.90 max=25.23 ns/dispatch allocs/op=1.00 bytes/op=256 retained=4848 peak=5104
+state=4096 payload=256 capacity=1 enabled=true read_every=0: median=362.79 min=331.54 max=370.28 ns/dispatch allocs/op=12.00 bytes/op=6156 retained=11612 peak=17512
+state=4096 payload=256 capacity=64 enabled=true read_every=0: median=393.07 min=359.38 max=398.76 ns/dispatch allocs/op=12.00 bytes/op=6156 retained=383504 peak=389404
+state=4096 payload=256 capacity=64 enabled=true read_every=1: median=20680.50 min=20624.67 max=20759.12 ns/dispatch allocs/op=589.00 bytes/op=379980 retained=383504 peak=757328
+state=4096 payload=256 capacity=64 enabled=true read_every=256: median=471.36 min=440.27 max=490.23 ns/dispatch allocs/op=14.25 bytes/op=7616 retained=383504 peak=757328
+state=65536 payload=4096 capacity=64 enabled=false read_every=0: median=62.34 min=62.18 max=62.66 ns/dispatch allocs/op=1.00 bytes/op=4096 retained=70128 peak=74224
+state=65536 payload=4096 capacity=1 enabled=true read_every=0: median=1370.77 min=1345.38 max=1393.23 ns/dispatch allocs/op=12.00 bytes/op=79116 retained=142172 peak=217192
+state=65536 payload=4096 capacity=64 enabled=true read_every=0: median=1382.48 min=1352.38 max=1391.44 ns/dispatch allocs/op=12.00 bytes/op=79116 retained=4626704 peak=4701724
+state=65536 payload=4096 capacity=64 enabled=true read_every=1: median=75778.32 min=75463.22 max=76476.07 ns/dispatch allocs/op=589.00 bytes/op=4630860 retained=4626704 peak=9178448
+state=65536 payload=4096 capacity=64 enabled=true read_every=256: median=1791.18 min=1772.79 max=1821.61 ns/dispatch allocs/op=14.25 bytes/op=96896 retained=4626704 peak=9178448
+
+pair=4 revision=after
+9 x 256 dispatches; one warmup; reads clone full history; separate allocator probe
+state=0 payload=0 capacity=64 enabled=false read_every=0: median=6.18 min=6.02 max=6.35 ns/dispatch allocs/op=0.00 bytes/op=0 retained=496 peak=496
+state=0 payload=0 capacity=1 enabled=true read_every=0: median=217.12 min=197.10 max=217.94 ns/dispatch allocs/op=8.00 bytes/op=1292 retained=2908 peak=4200
+state=0 payload=0 capacity=64 enabled=true read_every=0: median=215.98 min=203.12 max=217.61 ns/dispatch allocs/op=8.00 bytes/op=1292 retained=100624 peak=101916
+state=0 payload=0 capacity=64 enabled=true read_every=1: median=11047.04 min=10891.93 max=11149.74 ns/dispatch allocs/op=457.00 bytes/op=96588 retained=100624 peak=195920
+state=0 payload=0 capacity=64 enabled=true read_every=256: median=253.74 min=245.93 max=254.72 ns/dispatch allocs/op=9.75 bytes/op=1664 retained=100624 peak=195920
+state=4096 payload=256 capacity=64 enabled=false read_every=0: median=24.25 min=24.09 max=24.41 ns/dispatch allocs/op=1.00 bytes/op=256 retained=4848 peak=5104
+state=4096 payload=256 capacity=1 enabled=true read_every=0: median=332.52 min=329.26 max=378.91 ns/dispatch allocs/op=12.00 bytes/op=6156 retained=11612 peak=17512
+state=4096 payload=256 capacity=64 enabled=true read_every=0: median=363.77 min=348.63 max=373.54 ns/dispatch allocs/op=12.00 bytes/op=6156 retained=383504 peak=389404
+state=4096 payload=256 capacity=64 enabled=true read_every=1: median=19727.21 min=19627.28 max=20647.14 ns/dispatch allocs/op=589.00 bytes/op=379980 retained=383504 peak=757328
+state=4096 payload=256 capacity=64 enabled=true read_every=256: median=445.31 min=430.50 max=460.77 ns/dispatch allocs/op=14.25 bytes/op=7616 retained=383504 peak=757328
+state=65536 payload=4096 capacity=64 enabled=false read_every=0: median=58.59 min=58.27 max=58.92 ns/dispatch allocs/op=1.00 bytes/op=4096 retained=70128 peak=74224
+state=65536 payload=4096 capacity=1 enabled=true read_every=0: median=1311.85 min=1298.50 max=1365.89 ns/dispatch allocs/op=12.00 bytes/op=79116 retained=142172 peak=217192
+state=65536 payload=4096 capacity=64 enabled=true read_every=0: median=1368.98 min=1352.54 max=1400.55 ns/dispatch allocs/op=12.00 bytes/op=79116 retained=4626704 peak=4701724
+state=65536 payload=4096 capacity=64 enabled=true read_every=1: median=74864.10 min=74201.17 max=75441.73 ns/dispatch allocs/op=589.00 bytes/op=4630860 retained=4626704 peak=9178448
+state=65536 payload=4096 capacity=64 enabled=true read_every=256: median=1721.52 min=1701.50 max=1733.07 ns/dispatch allocs/op=14.25 bytes/op=96896 retained=4626704 peak=9178448
+
+pair=4 revision=before
+9 x 256 dispatches; one warmup; reads clone full history; separate allocator probe
+state=0 payload=0 capacity=64 enabled=false read_every=0: median=6.18 min=6.02 max=6.19 ns/dispatch allocs/op=0.00 bytes/op=0 retained=504 peak=504
+state=0 payload=0 capacity=1 enabled=true read_every=0: median=208.82 min=190.75 max=211.43 ns/dispatch allocs/op=8.00 bytes/op=1292 retained=2884 peak=4176
+state=0 payload=0 capacity=64 enabled=true read_every=0: median=216.31 min=196.13 max=227.21 ns/dispatch allocs/op=8.00 bytes/op=1292 retained=100120 peak=101412
+state=0 payload=0 capacity=64 enabled=true read_every=1: median=11307.46 min=11273.93 max=11331.54 ns/dispatch allocs/op=457.00 bytes/op=96076 retained=100120 peak=194904
+state=0 payload=0 capacity=64 enabled=true read_every=256: median=262.37 min=250.33 max=266.27 ns/dispatch allocs/op=9.75 bytes/op=1662 retained=100120 peak=194904
+state=4096 payload=256 capacity=64 enabled=false read_every=0: median=21.48 min=21.32 max=22.30 ns/dispatch allocs/op=1.00 bytes/op=256 retained=4856 peak=5112
+state=4096 payload=256 capacity=1 enabled=true read_every=0: median=330.08 min=305.82 max=331.05 ns/dispatch allocs/op=12.00 bytes/op=6156 retained=11588 peak=17488
+state=4096 payload=256 capacity=64 enabled=true read_every=0: median=364.75 min=340.66 max=366.54 ns/dispatch allocs/op=12.00 bytes/op=6156 retained=383000 peak=388900
+state=4096 payload=256 capacity=64 enabled=true read_every=1: median=19318.52 min=19289.22 max=19392.58 ns/dispatch allocs/op=589.00 bytes/op=379468 retained=383000 peak=756312
+state=4096 payload=256 capacity=64 enabled=true read_every=256: median=440.92 min=417.32 max=443.04 ns/dispatch allocs/op=14.25 bytes/op=7614 retained=383000 peak=756312
+state=65536 payload=4096 capacity=64 enabled=false read_every=0: median=58.27 min=57.94 max=58.43 ns/dispatch allocs/op=1.00 bytes/op=4096 retained=70136 peak=74232
+state=65536 payload=4096 capacity=1 enabled=true read_every=0: median=1368.16 min=1347.17 max=1383.30 ns/dispatch allocs/op=12.00 bytes/op=79116 retained=142148 peak=217168
+state=65536 payload=4096 capacity=64 enabled=true read_every=0: median=1361.98 min=1350.42 max=1370.61 ns/dispatch allocs/op=12.00 bytes/op=79116 retained=4626200 peak=4701220
+state=65536 payload=4096 capacity=64 enabled=true read_every=1: median=74422.85 min=74227.21 max=74688.15 ns/dispatch allocs/op=589.00 bytes/op=4630348 retained=4626200 peak=9177432
+state=65536 payload=4096 capacity=64 enabled=true read_every=256: median=1749.35 min=1731.61 max=1773.93 ns/dispatch allocs/op=14.25 bytes/op=96894 retained=4626200 peak=9177432
+
+pair=5 revision=before
+9 x 256 dispatches; one warmup; reads clone full history; separate allocator probe
+state=0 payload=0 capacity=64 enabled=false read_every=0: median=6.02 min=6.02 max=6.19 ns/dispatch allocs/op=0.00 bytes/op=0 retained=504 peak=504
+state=0 payload=0 capacity=1 enabled=true read_every=0: median=213.70 min=213.38 max=214.19 ns/dispatch allocs/op=8.00 bytes/op=1292 retained=2884 peak=4176
+state=0 payload=0 capacity=64 enabled=true read_every=0: median=215.33 min=214.36 max=215.66 ns/dispatch allocs/op=8.00 bytes/op=1292 retained=100120 peak=101412
+state=0 payload=0 capacity=64 enabled=true read_every=1: median=12067.54 min=11781.58 max=12097.82 ns/dispatch allocs/op=457.00 bytes/op=96076 retained=100120 peak=194904
+state=0 payload=0 capacity=64 enabled=true read_every=256: median=285.16 min=259.44 max=286.13 ns/dispatch allocs/op=9.75 bytes/op=1662 retained=100120 peak=194904
+state=4096 payload=256 capacity=64 enabled=false read_every=0: median=26.20 min=26.04 max=26.53 ns/dispatch allocs/op=1.00 bytes/op=256 retained=4856 peak=5112
+state=4096 payload=256 capacity=1 enabled=true read_every=0: median=362.30 min=329.75 max=364.42 ns/dispatch allocs/op=12.00 bytes/op=6156 retained=11588 peak=17488
+state=4096 payload=256 capacity=64 enabled=true read_every=0: median=386.39 min=357.59 max=394.86 ns/dispatch allocs/op=12.00 bytes/op=6156 retained=383000 peak=388900
+state=4096 payload=256 capacity=64 enabled=true read_every=1: median=20794.43 min=20710.94 max=20818.85 ns/dispatch allocs/op=589.00 bytes/op=379468 retained=383000 peak=756312
+state=4096 payload=256 capacity=64 enabled=true read_every=256: median=482.91 min=444.50 max=485.68 ns/dispatch allocs/op=14.25 bytes/op=7614 retained=383000 peak=756312
+state=65536 payload=4096 capacity=64 enabled=false read_every=0: median=60.22 min=54.69 max=60.38 ns/dispatch allocs/op=1.00 bytes/op=4096 retained=70136 peak=74232
+state=65536 payload=4096 capacity=1 enabled=true read_every=0: median=1293.95 min=1276.53 max=1332.20 ns/dispatch allocs/op=12.00 bytes/op=79116 retained=142148 peak=217168
+state=65536 payload=4096 capacity=64 enabled=true read_every=0: median=1376.63 min=1367.35 max=1420.41 ns/dispatch allocs/op=12.00 bytes/op=79116 retained=4626200 peak=4701220
+state=65536 payload=4096 capacity=64 enabled=true read_every=1: median=76396.16 min=76277.99 max=76847.66 ns/dispatch allocs/op=589.00 bytes/op=4630348 retained=4626200 peak=9177432
+state=65536 payload=4096 capacity=64 enabled=true read_every=256: median=1798.99 min=1777.34 max=1805.18 ns/dispatch allocs/op=14.25 bytes/op=96894 retained=4626200 peak=9177432
+
+pair=5 revision=after
+9 x 256 dispatches; one warmup; reads clone full history; separate allocator probe
+state=0 payload=0 capacity=64 enabled=false read_every=0: median=6.02 min=5.86 max=6.18 ns/dispatch allocs/op=0.00 bytes/op=0 retained=496 peak=496
+state=0 payload=0 capacity=1 enabled=true read_every=0: median=200.36 min=200.03 max=200.85 ns/dispatch allocs/op=8.00 bytes/op=1292 retained=2908 peak=4200
+state=0 payload=0 capacity=64 enabled=true read_every=0: median=197.59 min=197.11 max=207.84 ns/dispatch allocs/op=8.00 bytes/op=1292 retained=100624 peak=101916
+state=0 payload=0 capacity=64 enabled=true read_every=1: median=11220.05 min=11091.47 max=11270.02 ns/dispatch allocs/op=457.00 bytes/op=96588 retained=100624 peak=195920
+state=0 payload=0 capacity=64 enabled=true read_every=256: median=262.54 min=241.05 max=264.16 ns/dispatch allocs/op=9.75 bytes/op=1664 retained=100624 peak=195920
+state=4096 payload=256 capacity=64 enabled=false read_every=0: median=23.44 min=22.95 max=24.25 ns/dispatch allocs/op=1.00 bytes/op=256 retained=4848 peak=5104
+state=4096 payload=256 capacity=1 enabled=true read_every=0: median=328.29 min=304.20 max=331.54 ns/dispatch allocs/op=12.00 bytes/op=6156 retained=11612 peak=17512
+state=4096 payload=256 capacity=64 enabled=true read_every=0: median=357.59 min=329.91 max=360.19 ns/dispatch allocs/op=12.00 bytes/op=6156 retained=383504 peak=389404
+state=4096 payload=256 capacity=64 enabled=true read_every=1: median=19464.03 min=19427.73 max=19490.07 ns/dispatch allocs/op=589.00 bytes/op=379980 retained=383504 peak=757328
+state=4096 payload=256 capacity=64 enabled=true read_every=256: median=435.88 min=411.46 max=452.31 ns/dispatch allocs/op=14.25 bytes/op=7616 retained=383504 peak=757328
+state=65536 payload=4096 capacity=64 enabled=false read_every=0: median=61.04 min=60.71 max=77.64 ns/dispatch allocs/op=1.00 bytes/op=4096 retained=70128 peak=74224
+state=65536 payload=4096 capacity=1 enabled=true read_every=0: median=1353.19 min=1327.64 max=1380.21 ns/dispatch allocs/op=12.00 bytes/op=79116 retained=142172 peak=217192
+state=65536 payload=4096 capacity=64 enabled=true read_every=0: median=1354.00 min=1348.47 max=1373.86 ns/dispatch allocs/op=12.00 bytes/op=79116 retained=4626704 peak=4701724
+state=65536 payload=4096 capacity=64 enabled=true read_every=1: median=74512.86 min=74301.76 max=75766.93 ns/dispatch allocs/op=589.00 bytes/op=4630860 retained=4626704 peak=9178448
+state=65536 payload=4096 capacity=64 enabled=true read_every=256: median=1812.82 min=1787.44 max=1843.26 ns/dispatch allocs/op=14.25 bytes/op=96896 retained=4626704 peak=9178448

@@ -274,11 +274,17 @@ impl DebugInspector {
     }
 
     fn selected_before(&self) -> Option<&Value> {
-        if let Some((_, before)) = self.pinned_detail() {
-            return before.as_ref();
+        if let Some((record, before)) = self.pinned_detail() {
+            return match &record.restore_baseline {
+                Some(restore) => restore.state(),
+                None => before.as_ref(),
+            };
         }
         let index = self.selected_index()?;
         let record = &self.history()[index];
+        if let Some(restore) = &record.restore_baseline {
+            return restore.state();
+        }
         if index == 0 {
             return (record.sequence == 1)
                 .then_some(self.initial_state.as_ref())
@@ -291,9 +297,9 @@ impl DebugInspector {
         Self::record_state(previous)
     }
 
-    /// On-demand diff against the immediately preceding dispatch (even if it is
-    /// hidden by search). None means the baseline/state is unavailable; an empty
-    /// vector means a known unchanged state. No cross-gap diff is invented.
+    /// On-demand diff against a restored state or the preceding dispatch
+    /// (even if search hides it). None means the baseline or state is unavailable;
+    /// an empty vector means a known unchanged state.
     pub fn selected_diff(&self) -> Option<Vec<StateChange>> {
         Some(state_diff(self.selected_before()?, self.selected_state()?))
     }
@@ -302,7 +308,11 @@ impl DebugInspector {
         let Some(record) = self.selected_record() else {
             return;
         };
-        let before = self.selected_before().cloned();
+        let before = if record.restore_baseline.is_none() {
+            self.selected_before().cloned()
+        } else {
+            None
+        };
         let record = record.clone();
         #[derive(Serialize)]
         struct Detail<'a> {
@@ -323,6 +333,11 @@ impl DebugInspector {
             state: self.selected_state(),
             diff_status: if diff.is_some() {
                 "available"
+            } else if matches!(
+                record.restore_baseline.as_deref(),
+                Some(crate::records::RestoreBaseline::Unavailable)
+            ) {
+                "unavailable: restored baseline not captured"
             } else {
                 "unavailable: predecessor or state not captured"
             },

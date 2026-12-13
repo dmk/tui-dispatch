@@ -544,6 +544,58 @@ mod client {
             assert_eq!(session.as_deref(), Some(other.session_id()));
         }
 
+        #[cfg(unix)]
+        #[test]
+        fn incremental_inspector_uses_restored_state_when_it_missed_the_checkpoint() {
+            use serde_json::json;
+            use tui_dispatch_core::{
+                runtime::{ProcessingCommand, RestorePolicy},
+                ReducerResult, Runtime,
+            };
+            use tui_dispatch_debug::{
+                observe::{DebugCollector, DebugRuntimeExt},
+                transport::DebugUpdate,
+            };
+
+            #[derive(Clone, Debug, serde::Serialize, tui_dispatch_macros::Action)]
+            enum Msg {
+                Add(i32),
+            }
+
+            fn reduce(state: &mut i32, Msg::Add(amount): Msg) -> ReducerResult {
+                *state += amount;
+                ReducerResult::changed()
+            }
+
+            let collector = DebugCollector::new(json!(0), 2);
+            let mut runtime = Runtime::new(0, reduce).with_observer(collector.observer());
+            let update = |cursor| DebugUpdate {
+                history: collector.resume(cursor).unwrap(),
+                components: None,
+                control: None,
+            };
+            runtime.store_mut().dispatch(Msg::Add(5));
+            let mut cache = LiveHistory::default();
+            let before = cache.apply(update(None));
+            let mut inspector = DebugInspector::new();
+            let mut session = None;
+            apply_source(&mut inspector, &mut session, &before);
+
+            runtime
+                .debug_command(ProcessingCommand::Restore {
+                    state: 100,
+                    policy: RestorePolicy::DiscardPendingAndCancelTasks,
+                })
+                .unwrap();
+            runtime.store_mut().dispatch(Msg::Add(1));
+            let after = cache.apply(update(cache.cursor.as_ref()));
+            apply_source(&mut inspector, &mut session, &after);
+            assert!(inspector.select_sequence(2));
+            let diff = inspector.selected_diff().unwrap();
+            assert_eq!(diff[0].before, Some(json!(100)));
+            assert_eq!(diff[0].after, Some(json!(101)));
+        }
+
         #[tokio::test]
         async fn following_publishes_bounded_history_and_finishes_without_a_terminal() {
             tokio::time::timeout(Duration::from_secs(3), async {

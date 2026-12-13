@@ -45,11 +45,18 @@ cargo run -p tui-dispatch-debug -- --recording /tmp/counter-session.tuidbg --fol
 cargo run -p tui-dispatch-debug -- --recording /tmp/counter-session.tuidbg --once
 ```
 
+The first recorded dispatch after a restore carries the latest restored state
+as its diff baseline. It stays with that dispatch during live following and
+offline inspection. The metadata uses the version 1 file format. Earlier
+tui-dispatch readers ignore the optional field. Earlier files stay readable and use
+predecessor-based diffs because they lack restore metadata. The existing
+record size limit covers both the dispatch state and its baseline.
+
 The inspector retains the latest 1024 records by default; change this with
 `--history-limit 256`. It streams through the file, keeping memory independent
 of file length. `--once` prints a JSON snapshot and exits. An interrupted file
 shows its complete records with an incomplete-tail status (or a stderr notice
-with `--once`). Empty recordings have a `null` state: files contain dispatch
+with `--once`). Empty recordings have a `null` state. Files contain dispatch
 boundaries, not a separate initial state. Recording inspection also works on
 platforms without Unix sockets.
 

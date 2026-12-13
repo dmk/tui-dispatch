@@ -436,6 +436,21 @@ async fn typed_step_injection_and_restore_work_in_all_four_loops() {
                     .unwrap();
                 client.command(DebugCommand::Step).await.unwrap();
                 count_is(&mut client, 25).await;
+                let mut reconnected = DebugClient::connect(directory.socket()).await.unwrap();
+                let resumed = reconnected
+                    .updates(Some(&update.history.cursor()))
+                    .await
+                    .unwrap()
+                    .history;
+                assert_eq!(resumed.records.len(), 1);
+                assert_eq!(
+                    resumed.records[0].restore_baseline.as_deref(),
+                    Some(&tui_dispatch_debug::records::RestoreBaseline::Captured(
+                        serde_json::json!({"count": 20})
+                    ))
+                );
+                assert_eq!(resumed.checkpoint.state["count"], 25);
+                drop(reconnected);
                 client
                     .command(DebugCommand::Inject(serde_json::json!({"Add": 10})))
                     .await
