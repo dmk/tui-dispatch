@@ -321,8 +321,8 @@ async fn real_runtime_collects_without_debug_adapter() {
         .with_observer(collector.observer());
     let mut runtime =
         Runtime::from_store(store).with_event_source(|_, _| tokio::spawn(std::future::pending()));
-    runtime.enqueue(TestAction::Root);
-    runtime.enqueue(TestAction::Noop);
+    runtime.enqueue(TestAction::Root).unwrap();
+    runtime.enqueue(TestAction::Noop).unwrap();
     let mut terminal = Terminal::new(TestBackend::new(10, 2)).unwrap();
     let mut effects = Vec::new();
     tokio::time::timeout(

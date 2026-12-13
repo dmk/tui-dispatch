@@ -91,9 +91,9 @@ fn quit_on_quit(action: &TestAction) -> bool {
 async fn runtime_enqueue_drains_through_run() {
     let mut runtime = Runtime::new(TestState::default(), reducer).with_event_poller(fast_poller());
 
-    runtime.enqueue(TestAction::Tick);
-    runtime.enqueue(TestAction::Tick);
-    runtime.enqueue(TestAction::Quit);
+    runtime.enqueue(TestAction::Tick).unwrap();
+    runtime.enqueue(TestAction::Tick).unwrap();
+    runtime.enqueue(TestAction::Quit).unwrap();
 
     let mut term = test_terminal();
     runtime
@@ -138,8 +138,8 @@ async fn runtime_with_effects_enqueue_drains_through_run() {
     let mut runtime =
         Runtime::new(TestState::default(), effect_reducer).with_event_poller(fast_poller());
 
-    runtime.enqueue(TestAction::Tick);
-    runtime.enqueue(TestAction::Quit);
+    runtime.enqueue(TestAction::Tick).unwrap();
+    runtime.enqueue(TestAction::Quit).unwrap();
 
     let mut term = test_terminal();
     runtime
@@ -163,8 +163,8 @@ async fn runtime_subscribe_actions_broadcasts_dispatched_names() {
 
     let mut rx = runtime.subscribe_actions();
 
-    runtime.enqueue(TestAction::Tick);
-    runtime.enqueue(TestAction::Quit);
+    runtime.enqueue(TestAction::Tick).unwrap();
+    runtime.enqueue(TestAction::Quit).unwrap();
 
     let mut term = test_terminal();
     runtime
@@ -200,7 +200,7 @@ async fn runtime_cancels_tasks_on_quit() {
     });
     assert_eq!(runtime.tasks().len(), 1);
 
-    runtime.enqueue(TestAction::Quit);
+    runtime.enqueue(TestAction::Quit).unwrap();
 
     let mut term = test_terminal();
     runtime
@@ -231,7 +231,7 @@ async fn runtime_cancels_subscriptions_on_quit() {
         .interval("tick", Duration::from_secs(60), || TestAction::Tick);
     assert_eq!(runtime.subscriptions().len(), 1);
 
-    runtime.enqueue(TestAction::Quit);
+    runtime.enqueue(TestAction::Quit).unwrap();
 
     let mut term = test_terminal();
     runtime
@@ -290,7 +290,7 @@ async fn runtime_cleans_up_on_dispatch_error_stop() {
         .subscriptions()
         .interval("tick", Duration::from_secs(60), || TestAction::Tick);
 
-    runtime.enqueue(TestAction::Tick);
+    runtime.enqueue(TestAction::Tick).unwrap();
 
     let mut term = test_terminal();
     runtime
@@ -352,7 +352,7 @@ async fn dispatch_error_handler_observes_error_and_stops_loop() {
             DispatchErrorPolicy::Stop
         });
 
-    runtime.enqueue(TestAction::Tick);
+    runtime.enqueue(TestAction::Tick).unwrap();
 
     let mut term = test_terminal();
     runtime
@@ -400,8 +400,8 @@ async fn dispatch_error_handler_continue_keeps_loop_alive_until_quit() {
         DispatchErrorPolicy::Continue
     });
 
-    runtime.enqueue(TestAction::Tick);
-    runtime.enqueue(TestAction::Tick);
+    runtime.enqueue(TestAction::Tick).unwrap();
+    runtime.enqueue(TestAction::Tick).unwrap();
 
     let mut term = test_terminal();
     runtime
@@ -435,8 +435,8 @@ async fn run_accepts_closures_that_borrow_local_state() {
     let mut event_count: u32 = 0;
 
     let mut runtime = Runtime::new(TestState::default(), reducer).with_event_poller(fast_poller());
-    runtime.enqueue(TestAction::Tick);
-    runtime.enqueue(TestAction::Quit);
+    runtime.enqueue(TestAction::Tick).unwrap();
+    runtime.enqueue(TestAction::Quit).unwrap();
 
     let mut term = test_terminal();
     runtime
@@ -471,8 +471,8 @@ async fn effect_run_accepts_borrowing_closures_for_render_event_and_effect() {
     let mut runtime =
         Runtime::new(TestState::default(), effect_reducer).with_event_poller(fast_poller());
 
-    runtime.enqueue(TestAction::Tick);
-    runtime.enqueue(TestAction::Quit);
+    runtime.enqueue(TestAction::Tick).unwrap();
+    runtime.enqueue(TestAction::Quit).unwrap();
 
     let mut term = test_terminal();
     runtime
@@ -510,7 +510,7 @@ fn _compile_pass_helper_signatures() {
     // enqueue takes &self
     let _: () = {
         let r = &runtime;
-        r.enqueue(TestAction::Tick);
+        r.enqueue(TestAction::Tick).unwrap();
     };
 
     // action_tx returns a Send-able UnboundedSender suitable for spawning

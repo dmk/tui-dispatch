@@ -39,10 +39,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, watch};
 use tokio::task::{AbortHandle, JoinHandle};
 
-use crate::{Action, RuntimeActionSender};
+use crate::{runtime::RuntimeAction, Action, RuntimeActionSender};
 
 /// Identifies a task for cancellation and replacement.
 ///
@@ -83,8 +83,9 @@ impl From<String> for TaskKey {
 #[derive(Clone)]
 pub struct TaskPauseHandle<A> {
     paused: Arc<AtomicBool>,
-    queued_actions: Arc<Mutex<Vec<QueuedAction<A>>>>,
+    queued_actions: Arc<Mutex<Vec<RuntimeAction<A>>>>,
     action_tx: TaskSender<A>,
+    bounded_pause: Option<watch::Sender<bool>>,
 }
 
 #[derive(Clone)]
@@ -93,24 +94,13 @@ enum TaskSender<A> {
     Runtime(RuntimeActionSender<A>),
 }
 
-struct QueuedAction<A> {
-    action: A,
-    #[cfg(feature = "debug")]
-    parent: Option<crate::observe::TaskTrace>,
-}
-
 impl<A> TaskSender<A> {
-    fn send(&self, completion: QueuedAction<A>) {
+    fn send(&self, completion: RuntimeAction<A>) {
         match self {
             Self::Standalone(tx) => {
                 let _ = tx.send(completion.action);
             }
-            #[cfg(feature = "debug")]
-            Self::Runtime(tx) => tx.send_completion(completion.action, completion.parent),
-            #[cfg(not(feature = "debug"))]
-            Self::Runtime(tx) => {
-                let _ = tx.send(completion.action);
-            }
+            Self::Runtime(tx) => tx.send_completion(completion),
         }
     }
 }
@@ -118,16 +108,26 @@ impl<A> TaskSender<A> {
 impl<A> TaskPauseHandle<A> {
     /// Pause the task manager.
     ///
-    /// When paused, completed tasks queue their actions instead of sending them.
+    /// When paused, completed tasks hold their actions. Bounded runtime tasks
+    /// remain cancellable while holding their completion.
     pub fn pause(&self) {
+        if let Some(pause) = &self.bounded_pause {
+            pause.send_replace(true);
+            return;
+        }
         let _queue = self.queued_actions.lock().unwrap();
         self.paused.store(true, Ordering::SeqCst);
     }
 
     /// Resume the task manager and drain queued actions.
     ///
-    /// Returns all actions that were queued while paused.
+    /// Returns all actions queued by an unbounded manager. With a bounded
+    /// runtime, waiting tasks deliver directly after resume.
     pub fn resume(&self) -> Vec<A> {
+        if let Some(pause) = &self.bounded_pause {
+            pause.send_replace(false);
+            return Vec::new();
+        }
         let mut queue = self.queued_actions.lock().unwrap();
         self.paused.store(false, Ordering::SeqCst);
         std::mem::take(&mut *queue)
@@ -139,6 +139,10 @@ impl<A> TaskPauseHandle<A> {
     /// Resume and send queued completions to their original action channel.
     /// Unlike manually re-enqueuing [`Self::resume`] results, this preserves tracing.
     pub fn resume_and_send(&self) {
+        if let Some(pause) = &self.bounded_pause {
+            pause.send_replace(false);
+            return;
+        }
         let mut queue = self.queued_actions.lock().unwrap();
         self.paused.store(false, Ordering::SeqCst);
         for queued in queue.drain(..) {
@@ -156,10 +160,15 @@ impl<A> TaskPauseHandle<A> {
     /// Resume after a debugger freeze, processing its queued actions first.
     ///
     /// Runtime-managed actions enter the root queue here, with completion
-    /// metadata intact. For a standalone task manager, return the combined
-    /// actions for the caller to dispatch.
+    /// metadata intact. With a bounded runtime, resume the waiting completions
+    /// and return the supplied actions for the caller to admit. A standalone
+    /// task manager returns the combined actions for manual dispatch.
     #[cfg(feature = "debug")]
     pub fn resume_with_actions(&self, mut actions: Vec<A>) -> Vec<A> {
+        if let Some(pause) = &self.bounded_pause {
+            pause.send_replace(false);
+            return actions;
+        }
         let mut queue = self.queued_actions.lock().unwrap();
         self.paused.store(false, Ordering::SeqCst);
         match &self.action_tx {
@@ -180,19 +189,53 @@ impl<A> TaskPauseHandle<A> {
 
     /// Check if the task manager is paused.
     pub fn is_paused(&self) -> bool {
-        self.paused.load(Ordering::SeqCst)
+        self.bounded_pause.as_ref().map_or_else(
+            || self.paused.load(Ordering::SeqCst),
+            |pause| *pause.borrow(),
+        )
     }
 }
 
-impl<A> TaskPauseHandle<A> {
-    fn deliver(&self, action: QueuedAction<A>) {
+impl<A> TaskSender<A> {
+    fn deliver_unbounded(
+        &self,
+        paused: &AtomicBool,
+        queued_actions: &Mutex<Vec<RuntimeAction<A>>>,
+        action: RuntimeAction<A>,
+    ) {
         // Pause, resume/drain, and delivery share this lock. In particular,
         // a completion cannot enqueue behind a resume that already drained.
-        let mut queue = self.queued_actions.lock().unwrap();
-        if self.paused.load(Ordering::SeqCst) {
+        let mut queue = queued_actions.lock().unwrap();
+        if paused.load(Ordering::SeqCst) {
             queue.push(action);
         } else {
-            self.action_tx.send(action);
+            self.send(action);
+        }
+    }
+}
+
+async fn deliver_bounded<A>(
+    tx: RuntimeActionSender<A>,
+    mut pause: watch::Receiver<bool>,
+    action: RuntimeAction<A>,
+) {
+    loop {
+        let paused = *pause.borrow_and_update();
+        tokio::select! {
+            biased;
+            _ = tx.closed() => return,
+            changed = pause.changed() => {
+                if changed.is_err() { return; }
+            }
+            permit = tx.reserve(), if !paused => {
+                let Ok(permit) = permit else { return; };
+                // Commit within the same read lock that pause() must take for writing.
+                let gate = pause.borrow();
+                if !*gate {
+                    permit.send(action);
+                    return;
+                }
+            }
         }
     }
 }
@@ -203,8 +246,8 @@ impl<A> TaskPauseHandle<A> {
 /// When a new task is spawned with a key that already exists,
 /// the existing task is automatically cancelled before the new one starts.
 ///
-/// Supports pause/resume for debug mode - when paused, completed tasks
-/// queue their actions instead of sending them.
+/// Supports pausing completion delivery. With a bounded runtime, each task
+/// holds its own completion while waiting for resume or queue capacity.
 ///
 /// # Type Parameters
 ///
@@ -218,7 +261,8 @@ pub struct TaskManager<A> {
     /// Whether the task manager is paused (actions are queued instead of sent)
     paused: Arc<AtomicBool>,
     /// Actions queued while paused
-    queued_actions: Arc<Mutex<Vec<QueuedAction<A>>>>,
+    queued_actions: Arc<Mutex<Vec<RuntimeAction<A>>>>,
+    bounded_pause: Option<watch::Sender<bool>>,
     #[cfg(feature = "debug")]
     effect_trace: Option<crate::observe::EffectTrace>,
 }
@@ -240,6 +284,8 @@ where
     }
 
     fn with_sender(action_tx: TaskSender<A>) -> Self {
+        let bounded_pause = matches!(&action_tx, TaskSender::Runtime(tx) if tx.is_bounded())
+            .then(|| watch::channel(false).0);
         Self {
             tasks: HashMap::new(),
             action_tx,
@@ -248,6 +294,7 @@ where
             before_delivery: None,
             paused: Arc::new(AtomicBool::new(false)),
             queued_actions: Arc::new(Mutex::new(Vec::new())),
+            bounded_pause,
             #[cfg(feature = "debug")]
             effect_trace: None,
         }
@@ -255,24 +302,17 @@ where
 
     /// Pause the task manager.
     ///
-    /// When paused, completed tasks queue their actions instead of sending them.
-    /// In-flight tasks continue to completion but their results are queued.
+    /// In-flight tasks continue to completion and hold their results.
     pub fn pause(&self) {
-        let _queue = self.queued_actions.lock().unwrap();
-        self.paused.store(true, Ordering::SeqCst);
+        self.pause_handle().pause();
     }
 
     /// Resume the task manager and drain queued actions.
     ///
-    /// Returns all actions that were queued while paused.
-    /// The caller should dispatch these through the normal action pipeline.
+    /// Returns queued actions from an unbounded manager for manual dispatch.
+    /// Waiting bounded tasks deliver directly after resume.
     pub fn resume(&self) -> Vec<A> {
-        let mut queue = self.queued_actions.lock().unwrap();
-        self.paused.store(false, Ordering::SeqCst);
-        std::mem::take(&mut *queue)
-            .into_iter()
-            .map(|queued| queued.action)
-            .collect()
+        self.pause_handle().resume()
     }
 
     /// Resume and deliver queued completions, preserving causal metadata.
@@ -297,7 +337,10 @@ where
 
     /// Check if the task manager is paused.
     pub fn is_paused(&self) -> bool {
-        self.paused.load(Ordering::SeqCst)
+        self.bounded_pause.as_ref().map_or_else(
+            || self.paused.load(Ordering::SeqCst),
+            |pause| *pause.borrow(),
+        )
     }
 
     /// Get a pause handle for this task manager.
@@ -309,6 +352,7 @@ where
             paused: self.paused.clone(),
             queued_actions: self.queued_actions.clone(),
             action_tx: self.action_tx.clone(),
+            bounded_pause: self.bounded_pause.clone(),
         }
     }
 
@@ -340,32 +384,53 @@ where
     where
         F: Future<Output = A> + Send + 'static,
     {
-        let key = key.into();
+        self.spawn_inner(key.into(), future)
+    }
 
-        // Clean up finished tasks
+    fn spawn_inner<F>(&mut self, key: TaskKey, future: F) -> &mut Self
+    where
+        F: Future<Output = A> + Send + 'static,
+    {
         self.cleanup();
-
-        // Cancel existing task with this key
         self.cancel(&key);
-
         #[cfg(feature = "debug")]
         let parent = self.trace_task(&key);
         let delivery = self.pause_handle();
         #[cfg(test)]
-        let before_delivery = self.before_delivery.clone();
-        let handle: JoinHandle<()> = self.spawner.spawn(async move {
-            let action = future.await;
+        let before_delivery = self.before_delivery.clone().map(|hook| {
+            let delivery = delivery.clone();
+            move || hook(delivery.is_paused())
+        });
+        let completion = move |action| {
             #[cfg(test)]
             if let Some(hook) = before_delivery {
-                hook(delivery.is_paused());
+                hook();
             }
-            delivery.deliver(QueuedAction {
+            RuntimeAction {
                 action,
                 #[cfg(feature = "debug")]
                 parent,
-            });
-        });
-
+            }
+        };
+        let TaskPauseHandle {
+            action_tx,
+            bounded_pause,
+            paused,
+            queued_actions,
+        } = delivery;
+        let handle: JoinHandle<()> = match (action_tx, bounded_pause) {
+            (TaskSender::Runtime(tx), Some(pause)) => {
+                let pause = pause.subscribe();
+                self.spawner.spawn(async move {
+                    let action = completion(future.await);
+                    deliver_bounded(tx, pause, action).await;
+                })
+            }
+            (action_tx, _) => self.spawner.spawn(async move {
+                let action = completion(future.await);
+                action_tx.deliver_unbounded(&paused, &queued_actions, action);
+            }),
+        };
         self.tasks.insert(key, handle.abort_handle());
         self
     }
@@ -395,35 +460,10 @@ where
     where
         F: Future<Output = A> + Send + 'static,
     {
-        let key = key.into();
-
-        // Clean up finished tasks
-        self.cleanup();
-
-        // Cancel existing task with this key
-        self.cancel(&key);
-
-        #[cfg(feature = "debug")]
-        let parent = self.trace_task(&key);
-        let delivery = self.pause_handle();
-        #[cfg(test)]
-        let before_delivery = self.before_delivery.clone();
-        let handle: JoinHandle<()> = self.spawner.spawn(async move {
+        self.spawn_inner(key.into(), async move {
             tokio::time::sleep(duration).await;
-            let action = future.await;
-            #[cfg(test)]
-            if let Some(hook) = before_delivery {
-                hook(delivery.is_paused());
-            }
-            delivery.deliver(QueuedAction {
-                action,
-                #[cfg(feature = "debug")]
-                parent,
-            });
-        });
-
-        self.tasks.insert(key, handle.abort_handle());
-        self
+            future.await
+        })
     }
 
     /// Cancel a task by key.

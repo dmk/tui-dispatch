@@ -529,12 +529,16 @@ impl DebugSession {
 
         for item in replay_items {
             if let ReplayItem::Action(action) = item {
-                runtime.enqueue(action);
+                runtime
+                    .enqueue(action)
+                    .map_err(|_| io::Error::other("could not enqueue replay action"))?;
             }
         }
         if self.auto_fetch() {
             if let Some(action) = auto_action {
-                runtime.enqueue(action);
+                runtime
+                    .enqueue(action)
+                    .map_err(|_| io::Error::other("could not enqueue replay action"))?;
             }
         }
 
@@ -705,12 +709,16 @@ impl DebugSession {
 
         for item in replay_items {
             if let ReplayItem::Action(action) = item {
-                runtime.enqueue(action);
+                runtime
+                    .enqueue(action)
+                    .map_err(|_| io::Error::other("could not enqueue replay action"))?;
             }
         }
         if self.auto_fetch() {
             if let Some(action) = auto_action {
-                runtime.enqueue(action);
+                runtime
+                    .enqueue(action)
+                    .map_err(|_| io::Error::other("could not enqueue replay action"))?;
             }
         }
 

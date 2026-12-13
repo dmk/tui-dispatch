@@ -52,7 +52,7 @@ fn main() {
                 let tx = runtime.action_tx();
                 let mut terminal = Terminal::new(TestBackend::new(1, 1)).unwrap();
                 for n in 0..count {
-                    runtime.enqueue(Msg::Fetch(n));
+                    runtime.enqueue(Msg::Fetch(n)).unwrap();
                 }
                 let start = Instant::now();
                 runtime

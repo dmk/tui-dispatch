@@ -134,7 +134,7 @@ async fn bus_runtime_accessors_available_before_run() {
     let _ = runtime.bus();
     let _ = runtime.keybindings();
     let _tx = runtime.action_tx();
-    runtime.enqueue(TestAction::Quit);
+    runtime.enqueue(TestAction::Quit).unwrap();
 }
 
 #[tokio::test]
@@ -154,9 +154,9 @@ async fn bus_runtime_run_drains_queued_actions() {
         .with_event_poller(fast_poller())
         .with_event_bus(bus, keybindings);
 
-    runtime.enqueue(TestAction::Tick);
-    runtime.enqueue(TestAction::Tick);
-    runtime.enqueue(TestAction::Quit);
+    runtime.enqueue(TestAction::Tick).unwrap();
+    runtime.enqueue(TestAction::Tick).unwrap();
+    runtime.enqueue(TestAction::Quit).unwrap();
 
     let mut term = test_terminal();
     runtime
@@ -174,8 +174,8 @@ async fn bus_runtime_run_with_hooks_fires_after_render_callback() {
         .with_event_poller(fast_poller())
         .with_event_bus(bus, keybindings);
 
-    runtime.enqueue(TestAction::Tick);
-    runtime.enqueue(TestAction::Quit);
+    runtime.enqueue(TestAction::Tick).unwrap();
+    runtime.enqueue(TestAction::Quit).unwrap();
 
     let calls: Arc<Mutex<u32>> = Arc::new(Mutex::new(0));
     let calls_clone = calls.clone();
@@ -211,8 +211,8 @@ async fn bus_runtime_run_accepts_borrowing_render_closure() {
     let mut render_count: u32 = 0;
     let owned = vec![1u8, 2, 3];
 
-    runtime.enqueue(TestAction::Tick);
-    runtime.enqueue(TestAction::Quit);
+    runtime.enqueue(TestAction::Tick).unwrap();
+    runtime.enqueue(TestAction::Quit).unwrap();
 
     let mut term = test_terminal();
     runtime
@@ -242,8 +242,8 @@ async fn bus_runtime_run_with_effects_dispatches_effects() {
         .with_event_poller(fast_poller())
         .with_event_bus(bus, keybindings);
 
-    runtime.enqueue(TestAction::Tick);
-    runtime.enqueue(TestAction::Quit);
+    runtime.enqueue(TestAction::Tick).unwrap();
+    runtime.enqueue(TestAction::Quit).unwrap();
 
     let effects = Arc::new(Mutex::new(Vec::new()));
     let effects_clone = effects.clone();
@@ -274,8 +274,8 @@ async fn bus_runtime_subscribe_actions_survives_wrapping() {
 
     let mut rx = runtime.subscribe_actions();
 
-    runtime.enqueue(TestAction::Tick);
-    runtime.enqueue(TestAction::Quit);
+    runtime.enqueue(TestAction::Tick).unwrap();
+    runtime.enqueue(TestAction::Quit).unwrap();
 
     let mut term = test_terminal();
     runtime
@@ -298,8 +298,8 @@ async fn bus_runtime_run_with_effect_hooks_fires_after_render_callback() {
         .with_event_poller(fast_poller())
         .with_event_bus(bus, keybindings);
 
-    runtime.enqueue(TestAction::Tick);
-    runtime.enqueue(TestAction::Quit);
+    runtime.enqueue(TestAction::Tick).unwrap();
+    runtime.enqueue(TestAction::Quit).unwrap();
 
     let calls: Arc<Mutex<u32>> = Arc::new(Mutex::new(0));
     let calls_clone = calls.clone();
@@ -336,7 +336,7 @@ async fn bus_runtime_tasks_accessor_forwards() {
     });
     assert_eq!(runtime.tasks().len(), 1);
 
-    runtime.enqueue(TestAction::Quit);
+    runtime.enqueue(TestAction::Quit).unwrap();
 
     let mut term = test_terminal();
     runtime
@@ -368,7 +368,7 @@ async fn bus_runtime_subscriptions_accessor_forwards() {
         .interval("tick", Duration::from_secs(60), || TestAction::Tick);
     assert_eq!(runtime.subscriptions().len(), 1);
 
-    runtime.enqueue(TestAction::Quit);
+    runtime.enqueue(TestAction::Quit).unwrap();
 
     let mut term = test_terminal();
     runtime

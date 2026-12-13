@@ -72,9 +72,9 @@ async fn dispatch(bytes: usize, enabled: bool, stepping: bool) {
             .with_debug(Stepper(stepping))
             .with_event_source(|_, _| tokio::spawn(std::future::pending()));
         for _ in 0..N {
-            runtime.enqueue(Msg::Add);
+            runtime.enqueue(Msg::Add).unwrap();
         }
-        runtime.enqueue(Msg::Quit);
+        runtime.enqueue(Msg::Quit).unwrap();
         let mut terminal = Terminal::new(TestBackend::new(1, 1)).unwrap();
         let start = Instant::now();
         runtime
@@ -106,7 +106,7 @@ fn restore(bytes: usize, pending: usize) {
             reduce,
         );
         for _ in 0..pending {
-            runtime.enqueue(Msg::Add);
+            runtime.enqueue(Msg::Add).unwrap();
         }
         #[cfg(feature = "tasks")]
         for i in 0..pending {

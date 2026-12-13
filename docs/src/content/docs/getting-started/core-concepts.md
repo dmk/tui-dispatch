@@ -112,10 +112,43 @@ subscriptions share a FIFO once they enter the runtime queue. Debugger tracing
 preserves that order, and a debugger step consumes its next root action. A quit
 action takes its place in the queue and stops the loop when dequeued.
 
-`Runtime::action_tx()` returns a cloneable `RuntimeActionSender<A>` with a
-synchronous `send(action)`. Use that type for explicit sender annotations and
-custom `DebugAdapter` signatures. After debugger state restoration, get a fresh
-sender for the new queue.
+`Runtime::action_tx()` returns a cloneable `RuntimeActionSender<A>`. Its
+`send(action)` method enqueues synchronously and returns the action in
+`ActionSendError::Full` or `ActionSendError::Closed` when admission fails.
+
+#### Bounded action delivery
+
+The default queue is unbounded. To limit queued roots, call
+`Runtime::with_action_capacity(capacity)` before obtaining senders, enqueuing
+actions, or starting managed work.
+
+```rust
+let mut runtime = Runtime::new(state, reducer).with_action_capacity(64);
+let sender = runtime.action_tx();
+tokio::spawn(async move {
+    while let Some(action) = input.recv().await {
+        if sender.send_async(action).await.is_err() {
+            break;
+        }
+    }
+});
+```
+
+Use `send_async` from a separate producer task to wait for capacity. Synchronous
+`Runtime::enqueue` and `EffectContext::emit` return the same admission errors as
+`send`. Actions returned by an event mapper or EventBus are offered in order.
+By default, the first failed admission ends the run with an I/O error. Install
+`with_event_send_error_handler` to receive each rejected action and keep running.
+
+Each task can hold one completion while waiting for capacity. An unbatched
+subscription can have one source item in flight. Batched subscriptions keep at
+most one assembled batch awaiting admission, with additional paused source items
+governed by their configured pause policy. An entire batch occupies one root slot.
+
+During debugger processing pause, producers can fill the queue and a step consumes
+one slot. Restoration and the end of a bounded run disconnect existing senders and
+cancel managed work. Obtain a fresh sender afterward. The configured capacity
+applies to the replacement queue.
 
 Apps can skip the runtime helpers entirely and drive `Store` from a custom loop — Layer 0 stays fully usable on its own.
 

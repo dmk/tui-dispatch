@@ -84,6 +84,19 @@ where
     ) -> Option<bool> {
         <DebugLayer<A> as DebugAdapter<S, A>>::handle_event(&mut self.layer, event, state, tx)
     }
+    fn handle_event_outcome(
+        &mut self,
+        event: &EventKind,
+        state: &S,
+        tx: &tui_dispatch_core::RuntimeActionSender<A>,
+    ) -> Option<tui_dispatch_core::EventOutcome<A>> {
+        <DebugLayer<A> as DebugAdapter<S, A>>::handle_event_outcome(
+            &mut self.layer,
+            event,
+            state,
+            tx,
+        )
+    }
     fn log_action(&mut self, action: &A) {
         <DebugLayer<A> as DebugAdapter<S, A>>::log_action(&mut self.layer, action);
     }

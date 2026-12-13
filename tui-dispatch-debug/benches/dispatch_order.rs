@@ -194,7 +194,7 @@ mod unix {
         };
         let mut external = Vec::with_capacity(pairs);
         let mut loaded = Vec::with_capacity(pairs);
-        runtime.enqueue(Msg::Fetch);
+        runtime.enqueue(Msg::Fetch).unwrap();
         ALLOCS.store(0, Relaxed);
         BYTES.store(0, Relaxed);
         TRACK.store(track, Relaxed);

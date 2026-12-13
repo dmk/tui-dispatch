@@ -395,11 +395,28 @@ where
         state: &S,
         action_tx: &tui_dispatch_core::RuntimeActionSender<A>,
     ) -> Option<bool> {
-        let handled = self
-            .handle_event_with_state(event, state)
-            .dispatch_queued(|action| {
-                let _ = action_tx.send(action);
-            });
+        self.handle_event_outcome(event, state, action_tx)
+            .map(|outcome| {
+                for action in outcome.actions {
+                    action_tx
+                        .send(action)
+                        .expect("enqueue debugger event action");
+                }
+                outcome.needs_render
+            })
+    }
+
+    fn handle_event_outcome(
+        &mut self,
+        event: &tui_dispatch_core::EventKind,
+        state: &S,
+        _action_tx: &tui_dispatch_core::RuntimeActionSender<A>,
+    ) -> Option<tui_dispatch_core::EventOutcome<A>> {
+        let outcome = self.handle_event_with_state(event, state);
+        let handled = outcome.consumed.then_some(tui_dispatch_core::EventOutcome {
+            actions: outcome.queued_actions,
+            needs_render: outcome.needs_render,
+        });
         if handled.is_none() && self.remote_processing_paused() {
             if matches!(event, tui_dispatch_core::EventKind::Resize(_, _)) {
                 // Keep viewport actions queued for resume, while redrawing
@@ -407,7 +424,7 @@ where
                 self.request_remote_redraw();
                 None
             } else {
-                Some(false)
+                Some(tui_dispatch_core::EventOutcome::ignored())
             }
         } else {
             handled

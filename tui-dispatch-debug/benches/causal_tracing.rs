@@ -57,7 +57,7 @@ async fn run(bytes: usize, capacity: usize, mode: &str) {
         let tx = runtime.action_tx();
         let mut terminal = Terminal::new(TestBackend::new(1, 1)).unwrap();
         for n in 0..N {
-            runtime.enqueue(Msg::Fetch(n));
+            runtime.enqueue(Msg::Fetch(n)).unwrap();
         }
         let start = Instant::now();
         runtime

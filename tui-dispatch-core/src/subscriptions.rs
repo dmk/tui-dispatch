@@ -34,6 +34,7 @@ use tokio::task::JoinHandle;
 use tokio_stream::{Stream, StreamExt};
 
 use crate::action_channel::ActionPermit;
+use crate::runtime::RuntimeAction;
 use crate::{Action, ActionSender, RuntimeActionSender};
 
 #[derive(Clone)]
@@ -42,28 +43,44 @@ enum SubscriptionSender<A> {
     Runtime(RuntimeActionSender<A>),
 }
 
+enum SubscriptionPermit<'a, A> {
+    Channel(ActionPermit<'a, A>),
+    Runtime(ActionPermit<'a, RuntimeAction<A>>),
+    RuntimeUnbounded(&'a RuntimeActionSender<A>),
+}
+
+impl<A> SubscriptionPermit<'_, A> {
+    fn send(self, action: A) -> bool {
+        match self {
+            Self::Channel(permit) => permit.send(action),
+            Self::Runtime(permit) => permit.send(RuntimeAction::plain(action)),
+            Self::RuntimeUnbounded(tx) => tx.send(action).is_ok(),
+        }
+    }
+}
+
 impl<A> SubscriptionSender<A> {
-    fn unbounded_permit(&self) -> Option<Result<ActionPermit<'_, A>, ()>> {
+    fn unbounded_permit(&self) -> Option<Result<SubscriptionPermit<'_, A>, ()>> {
         match self {
             Self::Channel(ActionSender::Bounded(_)) => None,
             Self::Channel(ActionSender::Unbounded(tx)) => Some(
                 (!tx.is_closed())
-                    .then_some(ActionPermit::Unbounded(tx))
+                    .then_some(SubscriptionPermit::Channel(ActionPermit::Unbounded(tx)))
                     .ok_or(()),
             ),
+            Self::Runtime(tx) if tx.is_bounded() => None,
             Self::Runtime(tx) => Some(
                 (!tx.is_closed())
-                    .then_some(ActionPermit::Runtime(tx))
+                    .then_some(SubscriptionPermit::RuntimeUnbounded(tx))
                     .ok_or(()),
             ),
         }
     }
 
-    async fn reserve(&self) -> Result<ActionPermit<'_, A>, ()> {
+    async fn reserve(&self) -> Result<SubscriptionPermit<'_, A>, ()> {
         match self {
-            Self::Channel(tx) => tx.reserve().await,
-            Self::Runtime(tx) if !tx.is_closed() => Ok(ActionPermit::Runtime(tx)),
-            Self::Runtime(_) => Err(()),
+            Self::Channel(tx) => tx.reserve().await.map(SubscriptionPermit::Channel),
+            Self::Runtime(tx) => tx.reserve().await.map(SubscriptionPermit::Runtime),
         }
     }
 

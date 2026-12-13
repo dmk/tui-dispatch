@@ -76,3 +76,8 @@ required-features = ["tasks"]
 [[bench]]
 name = "terminal_input"
 harness = false
+
+[[bench]]
+name = "runtime_backpressure"
+harness = false
+required-features = ["tasks", "subscriptions"]

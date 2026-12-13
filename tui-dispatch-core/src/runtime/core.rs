@@ -3,16 +3,20 @@
 //! These helpers wrap the common event/action/render loop while keeping
 //! the same behavior as the manual wiring shown in the examples.
 
-use std::io;
 use std::marker::PhantomData;
 use std::time::Duration;
+use std::{fmt, io};
 
 use ratatui::backend::Backend;
 use ratatui::layout::Rect;
 use ratatui::{Frame, Terminal};
 use tokio::sync::mpsc;
+use tokio::sync::mpsc::error::{SendError, TrySendError};
 use tokio_util::sync::CancellationToken;
 
+#[cfg(any(feature = "subscriptions", feature = "tasks"))]
+use crate::action_channel::ActionPermit;
+use crate::action_channel::{ActionChannel, ActionReceiver, ActionSender};
 use crate::bus::{process_raw_event, spawn_event_poller, EventOutcome, RawEvent};
 use crate::event::EventKind;
 use crate::store::{
@@ -140,6 +144,20 @@ pub trait DebugAdapter<S, A>: 'static {
         action_tx: &RuntimeActionSender<A>,
     ) -> Option<bool>;
 
+    /// Return actions for the runtime to admit using its event delivery policy.
+    fn handle_event_outcome(
+        &mut self,
+        event: &EventKind,
+        state: &S,
+        action_tx: &RuntimeActionSender<A>,
+    ) -> Option<EventOutcome<A>> {
+        self.handle_event(event, state, action_tx)
+            .map(|needs_render| EventOutcome {
+                actions: Vec::new(),
+                needs_render,
+            })
+    }
+
     fn log_action(&mut self, action: &A);
     fn is_enabled(&self) -> bool;
 
@@ -231,13 +249,21 @@ pub(crate) struct RuntimeAction<A> {
     pub(crate) parent: Option<crate::observe::TaskTrace>,
 }
 
-/// Cloneable sender for the runtime's unbounded root action queue.
+/// Cloneable sender for the runtime's root action queue.
 ///
 /// External actions and task completions enter the same FIFO. Clones become
-/// disconnected if the runtime is dropped or debugger restoration replaces
-/// the queue.
-#[derive(Debug)]
-pub struct RuntimeActionSender<A>(mpsc::UnboundedSender<RuntimeAction<A>>);
+/// disconnected if the runtime is dropped, debugger restoration replaces
+/// the queue, or a run with configured capacity ends.
+pub struct RuntimeActionSender<A>(ActionSender<RuntimeAction<A>>);
+
+impl<A> fmt::Debug for RuntimeActionSender<A> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("RuntimeActionSender")
+            .field("bounded", &self.is_bounded())
+            .field("closed", &self.is_closed())
+            .finish()
+    }
+}
 
 impl<A> Clone for RuntimeActionSender<A> {
     fn clone(&self) -> Self {
@@ -246,24 +272,39 @@ impl<A> Clone for RuntimeActionSender<A> {
 }
 
 impl<A> RuntimeActionSender<A> {
-    /// Enqueue an action, returning it if the receiver has disconnected.
-    pub fn send(&self, action: A) -> Result<(), mpsc::error::SendError<A>> {
-        self.send_action(RuntimeAction {
-            action,
-            #[cfg(feature = "debug")]
-            parent: None,
-        })
-    }
-
-    #[cfg(all(feature = "tasks", feature = "debug"))]
-    pub(crate) fn send_completion(&self, action: A, parent: Option<crate::observe::TaskTrace>) {
-        let _ = self.send_action(RuntimeAction { action, parent });
-    }
-
-    fn send_action(&self, action: RuntimeAction<A>) -> Result<(), mpsc::error::SendError<A>> {
+    /// Enqueue without waiting. Returns the action on a full or closed queue.
+    pub fn send(&self, action: A) -> Result<(), TrySendError<A>> {
         self.0
-            .send(action)
-            .map_err(|error| mpsc::error::SendError(error.0.action))
+            .try_send(RuntimeAction::plain(action))
+            .map_err(|error| match error {
+                TrySendError::Full(root) => TrySendError::Full(root.action),
+                TrySendError::Closed(root) => TrySendError::Closed(root.action),
+            })
+    }
+
+    /// Enqueue, waiting for capacity if needed. Use from a separate producer task.
+    /// Cancelling this future drops the unsent action.
+    pub async fn send_async(&self, action: A) -> Result<(), SendError<A>> {
+        self.0
+            .send(RuntimeAction::plain(action))
+            .await
+            .map_err(|error| SendError(error.0.action))
+    }
+
+    /// Whether the runtime has a fixed action capacity.
+    pub fn is_bounded(&self) -> bool {
+        matches!(self.0, ActionSender::Bounded(_))
+    }
+
+    #[cfg(any(feature = "subscriptions", feature = "tasks"))]
+    pub(crate) async fn reserve(&self) -> Result<ActionPermit<'_, RuntimeAction<A>>, ()> {
+        self.0.reserve().await
+    }
+
+    #[cfg(feature = "tasks")]
+    pub(crate) fn send_completion(&self, action: RuntimeAction<A>) {
+        debug_assert!(!self.is_bounded());
+        let _ = self.0.try_send(action);
     }
 
     /// Check whether the receiver has disconnected.
@@ -282,9 +323,21 @@ impl<A> RuntimeActionSender<A> {
     }
 }
 
+impl<A> RuntimeAction<A> {
+    pub(crate) fn plain(action: A) -> Self {
+        Self {
+            action,
+            #[cfg(feature = "debug")]
+            parent: None,
+        }
+    }
+}
+
 pub(crate) struct RuntimeShell<S, A: Action> {
     pub(crate) action_tx: RuntimeActionSender<A>,
-    pub(crate) action_rx: mpsc::UnboundedReceiver<RuntimeAction<A>>,
+    pub(crate) action_rx: ActionReceiver<RuntimeAction<A>>,
+    action_capacity: Option<usize>,
+    event_send_error: Option<Box<dyn FnMut(TrySendError<A>)>>,
     pub(crate) poller_config: PollerConfig,
     event_source: Option<Box<EventSourceFactory>>,
     #[cfg(test)]
@@ -302,10 +355,12 @@ pub(crate) struct RuntimeShell<S, A: Action> {
 
 impl<S: 'static, A: Action> RuntimeShell<S, A> {
     pub(crate) fn new() -> Self {
-        let (action_tx, action_rx) = mpsc::unbounded_channel();
+        let (action_tx, action_rx) = ActionChannel::unbounded();
         Self {
             action_tx: RuntimeActionSender(action_tx),
             action_rx,
+            action_capacity: None,
+            event_send_error: None,
             poller_config: PollerConfig::default(),
             event_source: None,
             #[cfg(test)]
@@ -322,8 +377,14 @@ impl<S: 'static, A: Action> RuntimeShell<S, A> {
         }
     }
 
-    pub(crate) fn enqueue(&self, action: A) {
-        let _ = self.action_tx.send(action);
+    fn reset_action_queue(&mut self, capacity: Option<usize>) {
+        let (tx, rx) = match capacity {
+            Some(capacity) => ActionChannel::bounded(capacity),
+            None => ActionChannel::unbounded(),
+        };
+        self.action_tx = RuntimeActionSender(tx);
+        self.action_rx = rx;
+        self.action_capacity = capacity;
     }
 
     pub(crate) fn render_ctx(&self) -> RenderContext {
@@ -340,10 +401,10 @@ impl<S: 'static, A: Action> RuntimeShell<S, A> {
     }
 
     #[allow(unused_variables)]
-    pub(crate) fn debug_intercept_event(&mut self, event: &EventKind, state: &S) -> Option<bool> {
+    fn debug_intercept_event(&mut self, event: &EventKind, state: &S) -> Option<EventOutcome<A>> {
         #[cfg(feature = "debug")]
         if let Some(debug) = self.debug.as_mut() {
-            return debug.handle_event(event, state, &self.action_tx);
+            return debug.handle_event_outcome(event, state, &self.action_tx);
         }
         None
     }
@@ -392,13 +453,27 @@ impl<S: 'static, A: Action> RuntimeShell<S, A> {
         }
     }
 
-    pub(crate) fn enqueue_outcome(&mut self, outcome: EventOutcome<A>) {
+    fn enqueue_outcome(&mut self, outcome: EventOutcome<A>) -> io::Result<()> {
         if outcome.needs_render {
             self.should_render = true;
         }
         for action in outcome.actions {
-            let _ = self.action_tx.send(action);
+            if let Err(error) = self.action_tx.send(action) {
+                if let Some(handler) = &mut self.event_send_error {
+                    handler(error);
+                } else {
+                    let (kind, action) = match error {
+                        TrySendError::Full(action) => (io::ErrorKind::WouldBlock, action),
+                        TrySendError::Closed(action) => (io::ErrorKind::BrokenPipe, action),
+                    };
+                    return Err(io::Error::new(
+                        kind,
+                        format!("could not enqueue event action {}", action.name()),
+                    ));
+                }
+            }
         }
+        Ok(())
     }
 
     pub(crate) fn spawn_poller(
@@ -435,17 +510,22 @@ impl<S: 'static, A: Action> RuntimeShell<S, A> {
         )
     }
 
-    pub(crate) fn process_event<FMap, R>(&mut self, raw_event: RawEvent, state: &S, map: FMap)
+    pub(crate) fn process_event<FMap, R>(
+        &mut self,
+        raw_event: RawEvent,
+        state: &S,
+        map: FMap,
+    ) -> io::Result<()>
     where
         FMap: FnOnce(&EventKind, &S) -> R,
         R: Into<EventOutcome<A>>,
     {
         let event = process_raw_event(raw_event);
-        if let Some(needs_render) = self.debug_intercept_event(&event, state) {
-            self.should_render = needs_render;
-            return;
+        if let Some(outcome) = self.debug_intercept_event(&event, state) {
+            self.should_render = outcome.needs_render;
+            return self.enqueue_outcome(outcome);
         }
-        self.enqueue_outcome(map(&event, state).into());
+        self.enqueue_outcome(map(&event, state).into())
     }
 }
 
@@ -582,7 +662,7 @@ where
     St: RuntimeStore<S, A, E>,
 {
     fn drop(&mut self) {
-        self.runtime.cleanup(self.cancel_token.clone());
+        self.runtime.finish_run(self.cancel_token.clone());
         self.event_task.abort();
     }
 }
@@ -651,6 +731,43 @@ where
         self
     }
 
+    /// Set the maximum number of queued root actions, including managed completions.
+    /// Configure before enqueuing actions or starting producers. This replaces the
+    /// action channel, invalidating any previously cloned senders.
+    ///
+    /// # Panics
+    /// Panics if capacity is zero, exceeds Tokio's semaphore limit, or the runtime
+    /// already has pending actions or registered work.
+    pub fn with_action_capacity(mut self, capacity: usize) -> Self {
+        #[cfg(feature = "tasks")]
+        assert!(
+            self.tasks.is_empty(),
+            "configure action capacity before spawning tasks"
+        );
+        #[cfg(feature = "subscriptions")]
+        assert!(
+            self.subscriptions.is_empty(),
+            "configure action capacity before subscribing"
+        );
+        self.shell.action_rx.close();
+        assert!(
+            self.shell.action_rx.len() == 0,
+            "configure action capacity before enqueueing actions"
+        );
+        self.reset_action_queue(Some(capacity));
+        self
+    }
+
+    /// Handle each event action rejected by a full or closed queue and keep running.
+    /// The default reports the first rejection as an I/O error from the run loop.
+    pub fn with_event_send_error_handler(
+        mut self,
+        handler: impl FnMut(TrySendError<A>) + 'static,
+    ) -> Self {
+        self.shell.event_send_error = Some(Box::new(handler));
+        self
+    }
+
     /// Replace terminal polling with an application-provided event source.
     ///
     /// The factory is called once per run. It must spawn and return the task
@@ -686,9 +803,9 @@ where
         self.action_broadcast.subscribe()
     }
 
-    /// Send an action into the runtime queue.
-    pub fn enqueue(&self, action: A) {
-        self.shell.enqueue(action);
+    /// Enqueue without waiting. Returns the action on a full or closed queue.
+    pub fn enqueue(&self, action: A) -> Result<(), TrySendError<A>> {
+        self.shell.action_tx.send(action)
     }
 
     /// Clone the action sender.
@@ -751,8 +868,8 @@ where
     }
 
     /// Apply a typed debugger request at a dispatch boundary.
-    /// Step permits one root transaction on the next loop iteration; processing
-    /// remains paused afterwards. This never pauses task completion delivery.
+    /// Step permits one root transaction on the next loop iteration and then
+    /// keeps processing paused. Producers may continue until the queue is full.
     #[cfg(feature = "debug")]
     pub fn debug_command(&mut self, command: ProcessingCommand<S, A>) -> Result<(), &'static str> {
         match command {
@@ -768,7 +885,12 @@ where
                 self.shell.processing_paused = true;
                 self.shell.step_pending = self.pending_action_count() > 0;
             }
-            ProcessingCommand::Inject(action) => self.enqueue(action),
+            ProcessingCommand::Inject(action) => {
+                self.enqueue(action).map_err(|error| match error {
+                    TrySendError::Full(_) => "runtime action queue is full",
+                    TrySendError::Closed(_) => "runtime action queue is closed",
+                })?
+            }
             ProcessingCommand::Restore {
                 state,
                 policy: RestorePolicy::DiscardPendingAndCancelTasks,
@@ -780,24 +902,7 @@ where
                 }
                 // Disconnect all old producers, including completions racing with
                 // cancellation. New work belongs to the restored state's queue.
-                let (tx, rx) = mpsc::unbounded_channel();
-                self.shell.action_tx = RuntimeActionSender(tx);
-                self.shell.action_rx = rx;
-                #[cfg(feature = "tasks")]
-                {
-                    self.tasks = TaskManager::for_runtime(self.shell.action_tx.clone());
-                    if let Some(debug) = &mut self.shell.debug {
-                        debug.reset_task_manager(&self.tasks);
-                    }
-                }
-                #[cfg(feature = "subscriptions")]
-                {
-                    self.subscriptions = Subscriptions::for_runtime(self.shell.action_tx.clone());
-                    if let Some(debug) = &mut self.shell.debug {
-                        debug.reset_subscriptions(&self.subscriptions);
-                    }
-                }
-                self.shell.step_pending = false;
+                self.reset_action_queue(self.shell.action_capacity);
             }
         }
         self.shell.should_render = true;
@@ -805,7 +910,6 @@ where
     }
 
     /// Number of root actions awaiting processing (excluding manager-local queues).
-    #[cfg(feature = "debug")]
     pub fn pending_action_count(&self) -> usize {
         self.shell.action_rx.len()
     }
@@ -838,7 +942,38 @@ where
         }
     }
 
-    pub(crate) fn cleanup(&mut self, cancel_token: CancellationToken) {
+    fn reset_action_queue(&mut self, capacity: Option<usize>) {
+        self.shell.reset_action_queue(capacity);
+        #[cfg(feature = "debug")]
+        {
+            self.shell.step_pending = false;
+        }
+        #[cfg(feature = "tasks")]
+        {
+            self.tasks = TaskManager::for_runtime(self.shell.action_tx.clone());
+            #[cfg(feature = "debug")]
+            if let Some(debug) = &mut self.shell.debug {
+                debug.reset_task_manager(&self.tasks);
+            }
+        }
+        #[cfg(feature = "subscriptions")]
+        {
+            self.subscriptions = Subscriptions::for_runtime(self.shell.action_tx.clone());
+            #[cfg(feature = "debug")]
+            if let Some(debug) = &mut self.shell.debug {
+                debug.reset_subscriptions(&self.subscriptions);
+            }
+        }
+    }
+
+    pub(crate) fn finish_run(&mut self, cancel_token: CancellationToken) {
+        self.cleanup(cancel_token);
+        if self.shell.action_capacity.is_some() {
+            self.reset_action_queue(self.shell.action_capacity);
+        }
+    }
+
+    fn cleanup(&mut self, cancel_token: CancellationToken) {
         cancel_token.cancel();
         #[cfg(feature = "subscriptions")]
         self.subscriptions.cancel_all();
@@ -947,7 +1082,7 @@ where
             tokio::select! {
                 _ = wait_debug_control(&debug_notifications), if debug_notifications.is_some() => {},
                 Some(raw_event) = event_rx.recv() => {
-                    runtime.shell.process_event(raw_event, runtime.store.state(), &mut map_event);
+                    runtime.shell.process_event(raw_event, runtime.store.state(), &mut map_event)?;
                 }
 
                 Some(action) = runtime.shell.action_rx.recv(), if !runtime.shell.debug_processing_paused() => {
@@ -1018,7 +1153,7 @@ where
             tokio::select! {
                 _ = wait_debug_control(&debug_notifications), if debug_notifications.is_some() => {},
                 Some(raw_event) = event_rx.recv() => {
-                    runtime.shell.process_event(raw_event, runtime.store.state(), &mut map_event);
+                    runtime.shell.process_event(raw_event, runtime.store.state(), &mut map_event)?;
                 }
 
                 Some(action) = runtime.shell.action_rx.recv(), if !runtime.shell.debug_processing_paused() => {
@@ -1053,9 +1188,9 @@ pub struct EffectContext<'a, A: Action> {
 }
 
 impl<'a, A: Action> EffectContext<'a, A> {
-    /// Send an action directly.
-    pub fn emit(&self, action: A) {
-        let _ = self.action_tx.send(action);
+    /// Enqueue without waiting. Returns the action on a full or closed queue.
+    pub fn emit(&self, action: A) -> Result<(), TrySendError<A>> {
+        self.action_tx.send(action)
     }
 
     /// Access the action sender.

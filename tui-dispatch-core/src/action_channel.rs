@@ -52,6 +52,30 @@ impl<A> From<mpsc::UnboundedSender<A>> for ActionSender<A> {
 }
 
 impl<A> ActionSender<A> {
+    pub(crate) fn try_send(&self, action: A) -> Result<(), mpsc::error::TrySendError<A>> {
+        match self {
+            Self::Bounded(tx) => tx.try_send(action),
+            Self::Unbounded(tx) => tx
+                .send(action)
+                .map_err(|error| mpsc::error::TrySendError::Closed(error.0)),
+        }
+    }
+
+    pub(crate) fn is_closed(&self) -> bool {
+        match self {
+            Self::Bounded(tx) => tx.is_closed(),
+            Self::Unbounded(tx) => tx.is_closed(),
+        }
+    }
+
+    pub(crate) fn same_channel(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Bounded(left), Self::Bounded(right)) => left.same_channel(right),
+            (Self::Unbounded(left), Self::Unbounded(right)) => left.same_channel(right),
+            _ => false,
+        }
+    }
+
     /// Send an action, waiting for capacity on a bounded channel.
     /// Cancelling this future drops the unsent action.
     pub async fn send(&self, action: A) -> Result<(), mpsc::error::SendError<A>> {
@@ -69,6 +93,7 @@ impl<A> ActionSender<A> {
         }
     }
 
+    #[cfg(any(feature = "tasks", feature = "subscriptions"))]
     pub(crate) async fn reserve(&self) -> Result<ActionPermit<'_, A>, ()> {
         match self {
             Self::Bounded(tx) => tx
@@ -82,12 +107,13 @@ impl<A> ActionSender<A> {
     }
 }
 
+#[cfg(any(feature = "tasks", feature = "subscriptions"))]
 pub(crate) enum ActionPermit<'a, A> {
     Bounded(mpsc::Permit<'a, A>),
     Unbounded(&'a mpsc::UnboundedSender<A>),
-    Runtime(&'a crate::RuntimeActionSender<A>),
 }
 
+#[cfg(any(feature = "tasks", feature = "subscriptions"))]
 impl<A> ActionPermit<'_, A> {
     pub(crate) fn send(self, action: A) -> bool {
         match self {
@@ -96,7 +122,6 @@ impl<A> ActionPermit<'_, A> {
                 true
             }
             Self::Unbounded(tx) => tx.send(action).is_ok(),
-            Self::Runtime(tx) => tx.send(action).is_ok(),
         }
     }
 }
@@ -111,6 +136,13 @@ pub enum ActionReceiver<A> {
 }
 
 impl<A> ActionReceiver<A> {
+    pub(crate) fn len(&self) -> usize {
+        match self {
+            Self::Bounded(rx) => rx.len(),
+            Self::Unbounded(rx) => rx.len(),
+        }
+    }
+
     /// Receive the next action, or `None` once closed and drained.
     pub async fn recv(&mut self) -> Option<A> {
         match self {
@@ -120,6 +152,7 @@ impl<A> ActionReceiver<A> {
     }
 
     /// Receive without waiting.
+    #[cfg(any(feature = "subscriptions", feature = "testing-time"))]
     pub fn try_recv(&mut self) -> Result<A, mpsc::error::TryRecvError> {
         match self {
             Self::Bounded(rx) => rx.try_recv(),

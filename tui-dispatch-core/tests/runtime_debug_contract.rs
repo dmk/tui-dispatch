@@ -220,9 +220,9 @@ async fn runtime_logs_each_dispatched_action_in_order() {
         .with_event_poller(fast_poller())
         .with_debug(debug);
 
-    runtime.enqueue(TestAction::Tick);
-    runtime.enqueue(TestAction::Tick);
-    runtime.enqueue(TestAction::Quit);
+    runtime.enqueue(TestAction::Tick).unwrap();
+    runtime.enqueue(TestAction::Tick).unwrap();
+    runtime.enqueue(TestAction::Quit).unwrap();
 
     let mut term = test_terminal();
     runtime
@@ -252,9 +252,9 @@ async fn runtime_with_effects_logs_each_dispatched_action_in_order() {
         .with_event_poller(fast_poller())
         .with_debug(debug);
 
-    runtime.enqueue(TestAction::Tick);
-    runtime.enqueue(TestAction::Tick);
-    runtime.enqueue(TestAction::Quit);
+    runtime.enqueue(TestAction::Tick).unwrap();
+    runtime.enqueue(TestAction::Tick).unwrap();
+    runtime.enqueue(TestAction::Quit).unwrap();
 
     let mut term = test_terminal();
     runtime
@@ -291,7 +291,7 @@ async fn debug_adapter_render_is_invoked_when_attached() {
     let user_render_count = Arc::new(Mutex::new(0usize));
     let user_render_count_clone = user_render_count.clone();
 
-    runtime.enqueue(TestAction::Quit);
+    runtime.enqueue(TestAction::Quit).unwrap();
 
     let mut term = test_terminal();
     runtime
@@ -329,7 +329,7 @@ async fn render_context_debug_enabled_mirrors_adapter_is_enabled() {
     let observed: Arc<Mutex<Option<bool>>> = Arc::new(Mutex::new(None));
     let observed_clone = observed.clone();
 
-    runtime.enqueue(TestAction::Quit);
+    runtime.enqueue(TestAction::Quit).unwrap();
 
     let mut term = test_terminal();
     runtime

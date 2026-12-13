@@ -117,7 +117,7 @@ async fn direct_and_routed_loops_preserve_mixed_backlog_through_quit() {
         let sender = runtime.action_tx();
         let (ready, mut completed) = tokio::sync::mpsc::unbounded_channel();
         let mut seen = Vec::new();
-        runtime.enqueue(Fetch);
+        runtime.enqueue(Fetch).unwrap();
 
         let should_quit = |action: &Msg| {
             seen.push(action.clone());
@@ -231,6 +231,39 @@ async fn steps_preserve_order_around_debounced_completions_and_task_resume() {
             assert_eq!(app.state().count, count);
         }
         assert!(app.is_stopped());
+        check_trace(&collector, enabled, 1);
+    }
+}
+
+#[cfg(feature = "testing-time")]
+#[tokio::test(start_paused = true)]
+async fn bounded_step_admits_a_waiting_traced_completion() {
+    use tui_dispatch_core::{runtime::ProcessingCommand::*, testing::RuntimeTestHarness};
+    use Msg::*;
+
+    for enabled in [false, true] {
+        let (runtime, collector) = observed(enabled);
+        let runtime = runtime.with_action_capacity(1);
+        let delay = Duration::from_secs(1);
+        let mut app =
+            RuntimeTestHarness::from_runtime(runtime).with_effect_handler(move |(), ctx| {
+                ctx.tasks().debounce("fetch", delay, async { Loaded(10) });
+            });
+        app.enqueue(Fetch);
+        app.run_until_idle().await;
+        app.debug_command(PauseProcessing).await.unwrap();
+        app.enqueue(Add(1));
+        app.advance(delay).await;
+        assert_eq!(app.pending_action_count(), 1);
+        assert_eq!(app.active_task_count(), 1);
+
+        app.debug_command(Step).await.unwrap();
+        assert_eq!(app.state().count, 1);
+        assert_eq!(app.pending_action_count(), 1);
+        assert_eq!(app.active_task_count(), 0);
+        app.debug_command(ResumeProcessing).await.unwrap();
+        assert_eq!(app.take_actions(), [Fetch, Add(1), Loaded(10)]);
+        assert_eq!(app.state().count, 10);
         check_trace(&collector, enabled, 1);
     }
 }

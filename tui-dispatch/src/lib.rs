@@ -151,8 +151,8 @@ pub mod prelude {
 
     // Runtime helpers
     pub use tui_dispatch_core::{
-        DispatchErrorPolicy, EffectContext, EventOutcome, PollerConfig, RenderContext, Runtime,
-        RuntimeActionSender, RuntimeStore,
+        ActionSendError, DispatchErrorPolicy, EffectContext, EventOutcome, PollerConfig,
+        RenderContext, Runtime, RuntimeActionSender, RuntimeStore,
     };
 
     // Tasks (requires "tasks" feature)

@@ -224,14 +224,17 @@ Processing pause leaves root actions queued while tasks finish normally. A step
 consumes one queued root action, its synchronous middleware injections, and its
 emitted effect handlers. Processing stays paused; effect completions and actions
 emitted through the action channel wait for another step or resume. An empty step
-is consumed immediately. Queue memory grows with incoming work while paused.
+is consumed immediately. An app can set a root queue limit with
+`Runtime::with_action_capacity`. Managed producers wait when it fills, and a
+step makes one slot available. An injection at capacity reports a runtime control
+error and can be retried after a step or resume.
 
 Restoration discards queued roots and adapter-local input, cancels tasks and
 subscriptions, and replaces state without inventing an action. Collector checkpoints
 immediately reflect the restored state; existing history remains intact. It also
 disconnects old action senders, preventing racing completions from reaching the new
 state. Obtain a new `runtime.action_tx()` for external producers after restoring.
-New managed work uses the replacement queue automatically. Custom `RuntimeStore`
+New managed work uses the replacement queue with the original capacity. Custom `RuntimeStore`
 implementations opt in through `restore_state`; unsupported restoration leaves the
 state, queue, and work unchanged.
 

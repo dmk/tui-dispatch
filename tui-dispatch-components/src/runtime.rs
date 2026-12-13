@@ -130,9 +130,9 @@ where
         self.runtime.subscribe_actions()
     }
 
-    /// Send an action into the runtime queue.
-    pub fn enqueue(&self, action: A) {
-        self.runtime.enqueue(action);
+    /// Enqueue without waiting. Returns the action on a full or closed queue.
+    pub fn enqueue(&self, action: A) -> Result<(), tokio::sync::mpsc::error::TrySendError<A>> {
+        self.runtime.enqueue(action)
     }
 
     /// Clone the action sender.
@@ -359,7 +359,7 @@ mod tests {
         .with_event_bus(bus, Keybindings::new())
         .with_component_host(host.clone());
 
-        runtime.enqueue(TestAction::Quit);
+        runtime.enqueue(TestAction::Quit).unwrap();
 
         let backend = TestBackend::new(8, 1);
         let mut terminal = Terminal::new(backend).expect("test backend should initialize");

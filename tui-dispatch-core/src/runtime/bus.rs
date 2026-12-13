@@ -166,7 +166,7 @@ where
                         raw_event,
                         runtime.store.state(),
                         |event, state| bus.handle_event(event, state, kb),
-                    );
+                    )?;
                 }
 
                 Some(action) = runtime.shell.action_rx.recv(), if !runtime.shell.debug_processing_paused() => {
@@ -269,7 +269,7 @@ where
                         raw_event,
                         runtime.store.state(),
                         |event, state| bus.handle_event(event, state, kb),
-                    );
+                    )?;
                 }
 
                 Some(action) = runtime.shell.action_rx.recv(), if !runtime.shell.debug_processing_paused() => {

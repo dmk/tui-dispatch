@@ -119,6 +119,8 @@ pub mod subscriptions;
 
 #[cfg(feature = "subscriptions")]
 pub mod action_channel;
+#[cfg(not(feature = "subscriptions"))]
+mod action_channel;
 #[cfg(feature = "subscriptions")]
 pub use action_channel::{ActionChannel, ActionReceiver, ActionSender};
 #[cfg(feature = "tasks")]
@@ -223,8 +225,8 @@ pub use store::{
 
 // Runtime exports
 pub use runtime::{
-    DispatchErrorPolicy, EffectContext, PollerConfig, RenderContext, Runtime, RuntimeActionSender,
-    RuntimeStore,
+    ActionSendError, DispatchErrorPolicy, EffectContext, PollerConfig, RenderContext, Runtime,
+    RuntimeActionSender, RuntimeStore,
 };
 
 // Resource exports
@@ -285,7 +287,7 @@ pub mod prelude {
 
     // Runtime helpers
     pub use crate::runtime::{
-        DispatchErrorPolicy, EffectContext, PollerConfig, RenderContext, Runtime,
+        ActionSendError, DispatchErrorPolicy, EffectContext, PollerConfig, RenderContext, Runtime,
         RuntimeActionSender, RuntimeStore,
     };
     #[cfg(feature = "subscriptions")]

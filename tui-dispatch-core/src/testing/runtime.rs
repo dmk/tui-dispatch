@@ -121,7 +121,9 @@ impl<S: 'static, A: Action, E, St: RuntimeStore<S, A, E>> RuntimeTestHarness<S, 
     /// Queue an action without bypassing middleware or effects.
     pub fn enqueue(&self, action: A) {
         assert!(!self.stopped, "runtime harness has stopped");
-        self.runtime.enqueue(action);
+        self.runtime
+            .enqueue(action)
+            .expect("enqueue harness action");
     }
 
     /// Apply a debugger request and settle the permitted work.
@@ -237,18 +239,17 @@ impl<S: 'static, A: Action, E, St: RuntimeStore<S, A, E>> RuntimeTestHarness<S, 
                         .resize(Rect::new(0, 0, *width, *height))
                         .expect("resize test terminal");
                 }
-                self.runtime.shell.process_event(
-                    event,
-                    self.runtime.store.state(),
-                    &mut self.map_event,
-                );
+                self.runtime
+                    .shell
+                    .process_event(event, self.runtime.store.state(), &mut self.map_event)
+                    .expect("enqueue harness event actions");
                 continue;
             }
             // Keeping this driver runnable prevents Tokio's paused clock from
             // auto-advancing to a sleeping task's next deadline.
             tokio::task::yield_now().await;
             if (self.runtime.shell.debug_processing_paused()
-                || self.runtime.shell.action_rx.is_empty())
+                || self.runtime.pending_action_count() == 0)
                 && self.events.is_empty()
                 && !self.has_runnable()
             {
@@ -268,7 +269,7 @@ impl<S: 'static, A: Action, E, St: RuntimeStore<S, A, E>> RuntimeTestHarness<S, 
 
     fn stop(&mut self) {
         self.stopped = true;
-        self.runtime.cleanup(CancellationToken::new());
+        self.runtime.finish_run(CancellationToken::new());
     }
 }
 

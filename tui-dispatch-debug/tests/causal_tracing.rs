@@ -82,9 +82,9 @@ async fn real_loop_links_out_of_order_completions_and_keeps_external_actions_unp
     let (slow_tx, slow_rx) = tokio::sync::oneshot::channel();
     let mut slow_rx = Some(slow_rx);
     let tx = runtime.action_tx();
-    runtime.enqueue(Msg::Fetch(1));
-    runtime.enqueue(Msg::Fetch(2));
-    runtime.enqueue(Msg::Loaded(100));
+    runtime.enqueue(Msg::Fetch(1)).unwrap();
+    runtime.enqueue(Msg::Fetch(2)).unwrap();
+    runtime.enqueue(Msg::Loaded(100)).unwrap();
     let mut release = Some(slow_tx);
     let mut terminal = Terminal::new(TestBackend::new(10, 2)).unwrap();
     runtime
@@ -334,7 +334,7 @@ mod harness {
         let runtime = Runtime::new(0, reduce).with_observer(collector.observer());
         let mut app =
             RuntimeTestHarness::from_runtime(runtime).with_effect_handler(|Fetch(n), ctx| {
-                ctx.emit(Msg::Loaded(n));
+                ctx.emit(Msg::Loaded(n)).unwrap();
                 ctx.tasks().spawn("inside", async move { Msg::Loaded(n) });
             });
         app.enqueue(Msg::Fetch(1));
