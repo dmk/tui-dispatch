@@ -5,6 +5,7 @@ use crate::keybindings::Keybindings;
 use crate::{Action, BindingContext};
 use crossterm::event::{self, KeyEventKind, MouseEventKind};
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
@@ -13,10 +14,27 @@ use tracing::{debug, info};
 
 /// Raw event from crossterm before processing
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum RawEvent {
     Key(crossterm::event::KeyEvent),
     Mouse(crossterm::event::MouseEvent),
     Resize(u16, u16),
+    Paste(String),
+    FocusGained,
+    FocusLost,
+}
+
+impl From<event::Event> for RawEvent {
+    fn from(event: event::Event) -> Self {
+        match event {
+            event::Event::Key(key) => Self::Key(key),
+            event::Event::Mouse(mouse) => Self::Mouse(mouse),
+            event::Event::Resize(width, height) => Self::Resize(width, height),
+            event::Event::Paste(text) => Self::Paste(text),
+            event::Event::FocusGained => Self::FocusGained,
+            event::Event::FocusLost => Self::FocusLost,
+        }
+    }
 }
 
 /// State accessors used by the event bus for routing decisions.
@@ -679,7 +697,10 @@ where
                     }
                 }
             }
-            EventKind::Tick => {}
+            EventKind::Tick
+            | EventKind::Paste(_)
+            | EventKind::FocusGained
+            | EventKind::FocusLost => {}
         }
     }
 
@@ -704,6 +725,8 @@ where
 ///
 /// This spawns an async task that polls for crossterm events and sends them
 /// through the provided channel. The task can be cancelled using the token.
+/// Native applications can enable bracketed paste and focus reporting as part
+/// of terminal setup to receive the corresponding events.
 ///
 /// # Arguments
 /// * `tx` - Channel to send raw events
@@ -738,18 +761,10 @@ pub fn spawn_event_poller(
                     {
                         events_processed += 1;
                         if let Ok(evt) = event::read() {
-                            let raw = match evt {
-                                event::Event::Key(key) => Some(RawEvent::Key(key)),
-                                event::Event::Mouse(mouse) => Some(RawEvent::Mouse(mouse)),
-                                event::Event::Resize(w, h) => Some(RawEvent::Resize(w, h)),
-                                _ => None,
-                            };
-                            if let Some(raw) = raw {
-                                if tx.send(raw).is_err() {
-                                    #[cfg(feature = "tracing")]
-                                    debug!("Event channel closed, stopping poller");
-                                    return;
-                                }
+                            if tx.send(RawEvent::from(evt)).is_err() {
+                                #[cfg(feature = "tracing")]
+                                debug!("Event channel closed, stopping poller");
+                                return;
                             }
                         }
                     }
@@ -779,6 +794,9 @@ pub fn process_raw_event(raw: RawEvent) -> EventKind {
             _ => EventKind::Mouse(mouse),
         },
         RawEvent::Resize(w, h) => EventKind::Resize(w, h),
+        RawEvent::Paste(text) => EventKind::Paste(Arc::new(text)),
+        RawEvent::FocusGained => EventKind::FocusGained,
+        RawEvent::FocusLost => EventKind::FocusLost,
     }
 }
 

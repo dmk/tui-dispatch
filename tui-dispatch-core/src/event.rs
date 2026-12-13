@@ -5,6 +5,7 @@ use ratatui::layout::Rect;
 use std::collections::HashMap;
 use std::fmt::Debug;
 use std::hash::Hash;
+use std::sync::Arc;
 
 /// Trait for user-defined component identifiers
 ///
@@ -40,6 +41,7 @@ impl ComponentId for NumericComponentId {
 
 /// Event types that components can subscribe to
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum EventType {
     /// Keyboard events
     Key,
@@ -49,6 +51,10 @@ pub enum EventType {
     Scroll,
     /// Terminal resize events
     Resize,
+    /// Bracketed paste events
+    Paste,
+    /// Terminal focus gained and lost events
+    Focus,
     /// Periodic tick for animations
     Tick,
     /// Global events delivered to all components
@@ -72,6 +78,12 @@ pub enum EventKind {
     },
     /// Terminal resize
     Resize(u16, u16),
+    /// Complete bracketed paste payload, shared across routed handlers.
+    Paste(Arc<String>),
+    /// The terminal gained focus.
+    FocusGained,
+    /// The terminal lost focus.
+    FocusLost,
     /// Periodic tick
     Tick,
 }
@@ -84,6 +96,8 @@ impl EventKind {
             EventKind::Mouse(_) => EventType::Mouse,
             EventKind::Scroll { .. } => EventType::Scroll,
             EventKind::Resize(_, _) => EventType::Resize,
+            EventKind::Paste(_) => EventType::Paste,
+            EventKind::FocusGained | EventKind::FocusLost => EventType::Focus,
             EventKind::Tick => EventType::Tick,
         }
     }
@@ -97,21 +111,27 @@ impl EventKind {
                     || (key.modifiers.contains(KeyModifiers::CONTROL)
                         && matches!(key.code, KeyCode::Char('c') | KeyCode::Char('q')))
             }
-            EventKind::Resize(_, _) => true,
-            _ => false,
+            _ => self.is_terminal_broadcast(),
         }
     }
 
     /// Check if this is a broadcast event (delivered to all subscribers, never consumed)
     pub fn is_broadcast(&self) -> bool {
-        matches!(self, EventKind::Resize(..) | EventKind::Tick)
+        self.is_terminal_broadcast() || matches!(self, EventKind::Tick)
+    }
+
+    fn is_terminal_broadcast(&self) -> bool {
+        matches!(
+            self,
+            EventKind::Resize(..) | EventKind::FocusGained | EventKind::FocusLost
+        )
     }
 }
 
 /// Policy for determining which events are treated as global.
 ///
 /// Global events bypass modal blocking and are delivered to global subscribers
-/// even when a modal is active. Resize events are always treated as global
+/// even when a modal is active. Resize and terminal focus events are always global
 /// regardless of this policy.
 ///
 /// By default, Esc, Ctrl+C, and Ctrl+Q are global keys. Use this to customize
@@ -133,7 +153,7 @@ impl EventKind {
 ///         (KeyCode::Char('c'), KeyModifiers::CONTROL),
 ///     ]));
 ///
-/// // No key events are global (only Resize remains global)
+/// // No key events are global
 /// let bus = EventBus::new()
 ///     .with_global_key_policy(GlobalKeyPolicy::none());
 /// ```
@@ -150,7 +170,7 @@ pub enum GlobalKeyPolicy {
 }
 
 impl GlobalKeyPolicy {
-    /// No key events are global (only Resize remains global).
+    /// No key events are global.
     pub fn none() -> Self {
         Self::Keys(vec![])
     }
@@ -176,17 +196,16 @@ impl GlobalKeyPolicy {
 
     /// Custom predicate for full control over global classification.
     ///
-    /// Resize events are still always global regardless of the predicate.
+    /// Resize and terminal focus events are always global.
     pub fn custom(f: impl Fn(&EventKind) -> bool + Send + Sync + 'static) -> Self {
         Self::Custom(Box::new(f))
     }
 
     /// Check whether an event is global under this policy.
     ///
-    /// Resize events always return true regardless of the policy.
+    /// Resize and terminal focus events always return true.
     pub fn is_global(&self, event: &EventKind) -> bool {
-        // Resize is always global
-        if matches!(event, EventKind::Resize(..)) {
+        if event.is_terminal_broadcast() {
             return true;
         }
         match self {

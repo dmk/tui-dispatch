@@ -72,3 +72,7 @@ harness = false
 name = "causal_delivery"
 harness = false
 required-features = ["tasks"]
+
+[[bench]]
+name = "terminal_input"
+harness = false

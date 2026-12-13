@@ -11,8 +11,7 @@ mod client {
 
     use clap::Parser;
     use crossterm::{
-        event::{self, Event},
-        execute,
+        event, execute,
         terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
     };
     use ratatui::{backend::CrosstermBackend, Terminal};
@@ -429,12 +428,7 @@ mod client {
                 redraw = true;
             }
             while event::poll(Duration::ZERO)? {
-                let event = match event::read()? {
-                    Event::Key(key) => RawEvent::Key(key),
-                    Event::Mouse(mouse) => RawEvent::Mouse(mouse),
-                    Event::Resize(width, height) => RawEvent::Resize(width, height),
-                    _ => continue,
-                };
+                let event = RawEvent::from(event::read()?);
                 if inspector.handle_event(&process_raw_event(event)) {
                     return Ok(());
                 }

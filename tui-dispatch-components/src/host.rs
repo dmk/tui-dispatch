@@ -3,6 +3,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::marker::PhantomData;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use crossterm::event::{KeyEvent, KeyModifiers, MouseEvent};
 use ratatui::{layout::Rect, Frame};
@@ -13,6 +14,7 @@ use tui_dispatch_core::{
 
 /// Routed input delivered to interactive components.
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum ComponentInput<'a, Ctx> {
     Command {
         name: &'a str,
@@ -27,6 +29,9 @@ pub enum ComponentInput<'a, Ctx> {
         modifiers: KeyModifiers,
     },
     Resize(u16, u16),
+    Paste(Arc<String>),
+    FocusGained,
+    FocusLost,
     Tick,
 }
 
@@ -36,15 +41,14 @@ where
     Ctx: BindingContext,
 {
     fn from(event: RoutedEvent<'a, Id, Ctx>) -> Self {
-        if let Some(name) = event.command {
-            return Self::Command {
-                name,
-                ctx: event.binding_ctx,
-            };
-        }
-
         match event.kind {
-            EventKind::Key(key) => Self::Key(key),
+            EventKind::Key(key) => match event.command {
+                Some(name) => Self::Command {
+                    name,
+                    ctx: event.binding_ctx,
+                },
+                None => Self::Key(key),
+            },
             EventKind::Mouse(mouse) => Self::Mouse(mouse),
             EventKind::Scroll {
                 column,
@@ -58,6 +62,9 @@ where
                 modifiers,
             },
             EventKind::Resize(width, height) => Self::Resize(width, height),
+            EventKind::Paste(text) => Self::Paste(text),
+            EventKind::FocusGained => Self::FocusGained,
+            EventKind::FocusLost => Self::FocusLost,
             EventKind::Tick => Self::Tick,
             _ => unreachable!("unsupported EventKind variant"),
         }
@@ -721,6 +728,15 @@ mod tests {
                     HandlerResponse::action(TestAction::Emit(props.to_string())).with_render()
                 }
                 ComponentInput::Resize(..) => HandlerResponse::ignored().with_render(),
+                ComponentInput::Paste(text) => {
+                    HandlerResponse::action(TestAction::Emit((*text).clone()))
+                }
+                ComponentInput::FocusGained => {
+                    HandlerResponse::action(TestAction::Emit("focus gained".into()))
+                }
+                ComponentInput::FocusLost => {
+                    HandlerResponse::action(TestAction::Emit("focus lost".into()))
+                }
                 ComponentInput::Tick => HandlerResponse::action(TestAction::Emit("tick".into())),
                 _ => HandlerResponse::ignored(),
             }
@@ -883,6 +899,39 @@ mod tests {
 
         let outcome = bus.handle_event(&EventKind::Key(key("j")), &state, &bindings);
         assert_eq!(outcome.actions, vec![TestAction::Emit("next".into())]);
+    }
+
+    #[test]
+    fn bind_preserves_paste_and_focus_as_mounted_input() {
+        use crossterm::event::Event as TerminalEvent;
+        use tui_dispatch_core::process_raw_event;
+
+        let host = ComponentHost::<TestState, TestAction, TestId, TestCtx>::new();
+        let mounted = host.mount::<EchoComponent, _>(
+            || EchoComponent {
+                resets: Rc::new(Cell::new(0)),
+            },
+            label_props,
+        );
+        let mut bus = EventBus::new();
+        host.bind(&mut bus, TestId::A, mounted);
+        let mut bindings = Keybindings::new();
+        bindings.add(TestCtx::Nav, "next", vec!["j".into()]);
+        let state = TestState {
+            focused: Some(TestId::A),
+            context: TestCtx::Nav,
+            label: String::new(),
+        };
+
+        for (event, expected) in [
+            (TerminalEvent::Paste("j".into()), "j"),
+            (TerminalEvent::Paste("👋\n\t\u{1b}".into()), "👋\n\t\u{1b}"),
+            (TerminalEvent::FocusGained, "focus gained"),
+            (TerminalEvent::FocusLost, "focus lost"),
+        ] {
+            let outcome = bus.handle_event(&process_raw_event(event.into()), &state, &bindings);
+            assert_eq!(outcome.actions, [TestAction::Emit(expected.into())]);
+        }
     }
 
     #[test]

@@ -101,10 +101,19 @@ pub struct TextInputRenderProps<'a> {
     pub style: TextInputStyle,
 }
 
+pub(crate) fn single_line_paste(text: &str) -> impl Iterator<Item = char> + '_ {
+    text.char_indices().filter_map(move |(index, ch)| match ch {
+        '\n' if index > 0 && text.as_bytes()[index - 1] == b'\r' => None,
+        '\r' | '\n' | '\t' => Some(' '),
+        ch if ch.is_control() => None,
+        ch => Some(ch),
+    })
+}
+
 /// A single-line text input with cursor
 ///
-/// Handles typing, backspace, delete, and cursor movement.
-/// Emits on_change for each keystroke, on_submit for Enter,
+/// Handles typing, paste, backspace, delete, and cursor movement.
+/// Emits on_change for each edit, on_submit for Enter,
 /// and on_cursor_move for cursor-only movement if provided.
 #[derive(Default)]
 pub struct TextInput {
@@ -138,6 +147,9 @@ impl TextInput {
     /// Clamp cursor to valid range for the given value
     fn clamp_cursor(&mut self, value: &str) {
         self.cursor = self.cursor.min(value.len());
+        while !value.is_char_boundary(self.cursor) {
+            self.cursor -= 1;
+        }
     }
 
     /// Move cursor left by one character
@@ -172,6 +184,21 @@ impl TextInput {
         new_value.push_str(&value[self.cursor..]);
         self.cursor += c.len_utf8();
         new_value
+    }
+
+    fn handle_paste<A>(&mut self, text: &str, props: &TextInputProps<'_, A>) -> (Option<A>, bool) {
+        let mut chars = single_line_paste(text).peekable();
+        if chars.peek().is_none() {
+            return (None, false);
+        }
+        self.clamp_cursor(props.value);
+        let mut value = String::with_capacity(props.value.len() + text.len());
+        value.push_str(&props.value[..self.cursor]);
+        value.extend(chars);
+        let cursor = value.len();
+        value.push_str(&props.value[self.cursor..]);
+        self.cursor = cursor;
+        (Some((props.on_change.as_ref())(value)), true)
     }
 
     /// Delete character before cursor (backspace)
@@ -741,6 +768,7 @@ impl<A> Component<A> for TextInput {
 
         match event {
             EventKind::Key(key) => self.handle_key(*key, &props).0,
+            EventKind::Paste(text) => self.handle_paste(text, &props).0,
             _ => None,
         }
     }
@@ -778,6 +806,7 @@ impl<A, Ctx> InteractiveComponent<A, Ctx> for TextInput {
         let (action, local_changed) = match input {
             ComponentInput::Command { name, .. } => self.handle_command(name, &props),
             ComponentInput::Key(key) => self.handle_key(key, &props),
+            ComponentInput::Paste(text) => self.handle_paste(&text, &props),
             _ => return HandlerResponse::ignored(),
         };
 
@@ -830,6 +859,38 @@ mod tests {
             .collect();
 
         assert_eq!(actions, vec![TestAction::Change("a".into())]);
+    }
+
+    #[test]
+    fn paste_inserts_at_a_character_boundary_as_one_edit() {
+        let mut input = TextInput { cursor: 1 }; // Inside the new first character.
+        let props = || TextInputProps {
+            value: "é!",
+            placeholder: "",
+            is_focused: true,
+            style: TextInputStyle::default(),
+            on_change: Rc::new(TestAction::Change),
+            on_submit: Rc::new(TestAction::Submit),
+            on_cursor_move: None,
+            on_cancel: None,
+        };
+        let pasted = std::sync::Arc::new("👋\r\nline\t\u{3}".to_owned());
+        let expected = [TestAction::Change("👋 line é!".into())];
+        let actions: Vec<_> = input
+            .handle_event(&EventKind::Paste(pasted.clone()), props())
+            .into_iter()
+            .collect();
+        assert_eq!(actions, expected);
+        assert_eq!(input.cursor, "👋 line ".len());
+
+        input.cursor = 1;
+        let response = <TextInput as InteractiveComponent<TestAction, ()>>::update(
+            &mut input,
+            ComponentInput::Paste(pasted),
+            props(),
+        );
+        assert_eq!(response.actions, expected);
+        assert!(response.consumed && response.needs_render);
     }
 
     #[test]

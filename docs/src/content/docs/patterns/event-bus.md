@@ -195,7 +195,7 @@ let bus = EventBus::new()
         (KeyCode::Char('c'), KeyModifiers::CONTROL),
     ]));
 
-// No key events are global (only Resize remains global)
+// No key events are global
 let bus = EventBus::new()
     .with_global_key_policy(GlobalKeyPolicy::none());
 
@@ -206,7 +206,41 @@ let bus = EventBus::new()
     }));
 ```
 
-Resize events are always global regardless of the policy.
+Resize and terminal focus events are always global.
+
+## Terminal paste and focus
+
+On native Crossterm, enable bracketed paste and focus reporting during terminal
+setup. Pair those commands with the corresponding disable commands in your
+terminal cleanup. The runtime polls input while the app owns terminal modes.
+
+```rust
+use crossterm::{
+    event::{DisableBracketedPaste, DisableFocusChange, EnableBracketedPaste, EnableFocusChange},
+    execute,
+};
+
+execute!(terminal.backend_mut(), EnableBracketedPaste, EnableFocusChange)?;
+let result = run_app(&mut terminal).await;
+let restored = execute!(terminal.backend_mut(), DisableFocusChange, DisableBracketedPaste);
+result.and(restored)
+```
+
+- `EventKind::Paste(text)` carries one shared string, including the Unicode,
+  line endings, and control characters delivered by the terminal. Direct runtime
+  mappers receive it as one event. On the bus, paste goes through modal or focused
+  routing and `EventType::Paste` subscribers. Only keyboard events resolve a
+  routed command.
+- `EventKind::FocusGained` and `EventKind::FocusLost` describe terminal window
+  focus. They broadcast to `EventType::Focus` subscribers and global handlers,
+  including while a modal is active. Use app state to manage component focus.
+- Mounted widgets receive `ComponentInput::Paste`, `FocusGained`, and `FocusLost`.
+  `TextInput` inserts paste as one edit, and the command palette appends it to its
+  query. Both single-line widgets map CR, LF, CRLF, and tabs to spaces and discard
+  other control characters.
+
+On WASI, the bundled `tinycrossterm` reader supplies focus events. Use a custom
+event source with `RawEvent::Paste` to supply paste on WASI.
 
 ## Routing order
 
@@ -220,4 +254,4 @@ Resize events are always global regardless of the policy.
 Modal blocks non-broadcast events from reaching hovered/focused/subscribers.
 Global subscribers only receive **global** events.
 Global handlers run last and still run for global events even if a modal is active (they are skipped for non-global events when modal blocks).
-Resize and Tick events broadcast to subscribers (Resize/Tick) and global handlers regardless of `consumed`.
+Resize, Tick, and terminal focus events broadcast to their subscribers and global handlers regardless of `consumed`.

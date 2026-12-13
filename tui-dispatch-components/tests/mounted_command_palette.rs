@@ -240,3 +240,50 @@ fn rebinding_removes_a_shortcut_match_even_without_an_intervening_draw() {
     registry.borrow_mut().rebind("other", ["f2"]).unwrap();
     assert_eq!(route("enter").actions, [AppAction::Open]);
 }
+
+#[test]
+fn mounted_palette_treats_paste_as_search_text() {
+    use crossterm::event::Event as TerminalEvent;
+    use tui_dispatch_core::process_raw_event;
+
+    let mut registry = CommandRegistry::new();
+    registry
+        .register(Command::new("open", "Open", |_| AppAction::Open).keys(["s"]))
+        .unwrap();
+    registry
+        .register(Command::new("save_all", "Save all", |_| AppAction::SaveAll))
+        .unwrap();
+    let registry = Rc::new(RefCell::new(registry));
+    let host = ComponentHost::<State, AppAction, Id, Context>::new();
+    let shared = Rc::clone(&registry);
+    let palette = host.mount::<MountedCommandPalette<State, AppAction>, _>(
+        move || {
+            MountedCommandPalette::new(Rc::clone(&shared)).with_close(|_| AppAction::ClosePalette)
+        },
+        props,
+    );
+    let mut bus = EventBus::new();
+    host.bind(&mut bus, PALETTE, palette);
+    let mut bindings = Keybindings::new();
+    bindings.add(Context::Palette, commands::CONFIRM, vec!["s".into()]);
+    let state = State {
+        open: true,
+        can_save: true,
+    };
+    let first = process_raw_event(TerminalEvent::Paste("s".into()).into());
+    let rest = process_raw_event(TerminalEvent::Paste("ave\r\nall\u{1b}".into()).into());
+    for event in [first, rest] {
+        let result = bus.handle_event(&event, &state, &bindings);
+        assert!(result.actions.is_empty() && result.needs_render);
+    }
+
+    let mut terminal = RenderHarness::new(45, 6);
+    let screen =
+        terminal.render_to_string_plain(|frame| host.render(palette, frame, frame.area(), &state));
+    assert!(screen.contains("> save all"), "{screen}");
+    assert_eq!(
+        bus.handle_event(&EventKind::Key(key("enter")), &state, &bindings)
+            .actions,
+        [AppAction::SaveAll]
+    );
+}

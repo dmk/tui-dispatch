@@ -8,6 +8,7 @@
 
 - Runtime action senders now use `RuntimeActionSender<A>`. Update explicit sender types and custom `DebugAdapter` method signatures. Inferred sender types and synchronous `send(action)` calls keep working.
 - Struct literals for `DebugRecord` and `SnapshotRecord` now include `restore_baseline`. `DebugRecord::dispatch` initializes the field for custom producers.
+- `RawEvent`, `EventType`, and `ComponentInput` are now non-exhaustive. Include a wildcard arm when matching them outside their defining crate.
 
 ### Deprecated
 
@@ -16,6 +17,7 @@
 ### Added
 
 - `MountedCommandPalette` supports modal and focused EventBus routing, live command rebinding, and activation against current app state.
+- Terminal paste and focus events reach direct runtime mappers, EventBus handlers, and mounted components. Text inputs and command palettes accept bracketed paste.
 
 ### Fixed
 

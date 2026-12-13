@@ -12,6 +12,7 @@ use ratatui::{
 };
 use tui_dispatch_core::{CommandInfo, CommandRegistry, EventKind, EventType, HandlerResponse};
 
+use crate::text_input::single_line_paste;
 use crate::{
     commands, ComponentDebugEntry, ComponentDebugState, ComponentInput, InteractiveComponent,
     SelectList, SelectListBehavior, SelectListRenderProps, SelectListStyle,
@@ -20,9 +21,9 @@ use crate::{
 /// Result of forwarding an event to an open palette.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CommandPaletteEvent<A> {
-    /// The event was not a key. The app can handle it normally.
+    /// The event was neither a key nor a paste. The app can handle it normally.
     Ignored,
-    /// The palette captured the key and stays open.
+    /// The palette captured the input and stays open.
     Handled,
     /// The user pressed Escape.
     Close,
@@ -91,13 +92,15 @@ impl<'a, S, A> CommandPalette<'a, S, A> {
         self.registry.invoke(self.selected()?.id, state)
     }
 
-    /// Handle an event while the palette is open. Type to filter, use Up/Down to select,
+    /// Handle an event while the palette is open. Type or paste to filter, use Up/Down to select,
     /// Enter to activate, and Escape to close. The app controls whether activation closes it.
     pub fn handle_event(&mut self, event: &EventKind, state: &S) -> CommandPaletteEvent<A> {
-        let EventKind::Key(key) = event else {
-            return CommandPaletteEvent::Ignored;
+        let input = match event {
+            EventKind::Key(key) => PaletteInput::from_key(*key),
+            EventKind::Paste(text) => PaletteInput::Paste(text),
+            _ => return CommandPaletteEvent::Ignored,
         };
-        match PaletteInput::from_key(*key) {
+        match input {
             PaletteInput::Close => return CommandPaletteEvent::Close,
             PaletteInput::Activate => {
                 if let Some(action) = self.activate(state) {
@@ -181,7 +184,7 @@ impl<S, A> MountedCommandPalette<S, A> {
         true
     }
 
-    fn handle_input(&mut self, input: PaletteInput, state: &S) -> HandlerResponse<A> {
+    fn handle_input(&mut self, input: PaletteInput<'_>, state: &S) -> HandlerResponse<A> {
         let shared = Rc::clone(&self.registry);
         let registry = shared.borrow();
         let needs_render = self.sync(&registry, state);
@@ -224,6 +227,9 @@ impl<S: 'static, A: 'static, Ctx> InteractiveComponent<A, Ctx> for MountedComman
     fn update(&mut self, input: ComponentInput<'_, Ctx>, state: &S) -> HandlerResponse<A> {
         let input = match input {
             ComponentInput::Key(key) => PaletteInput::from_key(key),
+            ComponentInput::Paste(text) => {
+                return self.handle_input(PaletteInput::Paste(&text), state)
+            }
             ComponentInput::Command { name, .. } => {
                 PaletteInput::from_command(name, KeyEventKind::Press).unwrap_or(PaletteInput::None)
             }
@@ -257,7 +263,7 @@ impl<S: 'static, A: 'static, Ctx> InteractiveComponent<A, Ctx> for MountedComman
     }
 }
 
-enum PaletteInput {
+enum PaletteInput<'a> {
     None,
     Close,
     Activate,
@@ -267,9 +273,10 @@ enum PaletteInput {
     Last,
     Backspace,
     Insert(char),
+    Paste(&'a str),
 }
 
-impl PaletteInput {
+impl PaletteInput<'_> {
     fn from_key(key: KeyEvent) -> Self {
         if key.kind == KeyEventKind::Release {
             return Self::None;
@@ -355,7 +362,7 @@ impl<T: Copy> Palette<T> {
         self.visible.get(self.selected)
     }
 
-    fn apply(&mut self, input: PaletteInput) -> bool {
+    fn apply(&mut self, input: PaletteInput<'_>) -> bool {
         let previous = self.selected;
         match input {
             PaletteInput::Previous => self.selected = previous.saturating_sub(1),
@@ -372,6 +379,14 @@ impl<T: Copy> Palette<T> {
                 self.query.push(c);
                 self.query_changed();
                 return true;
+            }
+            PaletteInput::Paste(text) => {
+                let before = self.query.len();
+                self.query.extend(single_line_paste(text));
+                if self.query.len() != before {
+                    self.query_changed();
+                    return true;
+                }
             }
             _ => {}
         }
