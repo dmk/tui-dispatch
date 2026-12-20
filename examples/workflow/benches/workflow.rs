@@ -1,4 +1,4 @@
-//! Timed runs of Crate Scout's EventBus loop using the scripted local catalog.
+//! Timed runs of Crate Scout's routed scenario driver with scripted replies.
 
 use std::{
     env,

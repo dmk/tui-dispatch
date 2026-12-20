@@ -1,19 +1,9 @@
-//! Drive the production EventBus loop on a test terminal with controlled replies.
+//! Drive Crate Scout's routed runtime on a test terminal with controlled replies.
 
-use std::{
-    cell::RefCell,
-    future::{poll_fn, Future},
-    io,
-    pin::Pin,
-    rc::Rc,
-    task::Poll,
-    time::Duration,
-};
+use std::{cell::RefCell, io, rc::Rc, time::Duration};
 
-use ratatui::{backend::TestBackend, Terminal};
 use serde::{Deserialize, Serialize};
-use tokio::sync::mpsc;
-use tui_dispatch::{parse_key_string, RawEvent, ResourceRequestId, RuntimeActionSender};
+use tui_dispatch::{parse_key_string, RawEvent, ResourceRequestId};
 
 #[cfg(feature = "observation")]
 use tui_dispatch::observe::{DebugCollector, DebugRuntimeExt};
@@ -24,7 +14,7 @@ mod tests;
 
 use self::backend::ScriptedBackend;
 use crate::{
-    app::{App, Registry},
+    app::{App, AppHarness, Registry},
     state::{Action, State},
 };
 
@@ -64,7 +54,7 @@ fn first_page() -> usize {
     1
 }
 
-#[derive(Clone, Default, Serialize)]
+#[derive(Clone, Default, PartialEq, Eq, Debug, Serialize)]
 pub struct Snapshot {
     query: String,
     page: usize,
@@ -121,8 +111,6 @@ struct Drawn {
     state: Snapshot,
     request: Option<ResourceRequestId>,
     frames: usize,
-    #[cfg(test)]
-    buffer: Option<ratatui::buffer::Buffer>,
 }
 
 /// A scripted run on Tokio's current-thread runtime. Each step ends after the
@@ -130,10 +118,8 @@ struct Drawn {
 pub struct Session {
     backend: ScriptedBackend,
     registry: Registry,
-    events: mpsc::UnboundedSender<RawEvent>,
-    actions: RuntimeActionSender<Action>,
     drawn: Rc<RefCell<Drawn>>,
-    runtime: Pin<Box<dyn Future<Output = io::Result<()>>>>,
+    harness: AppHarness,
     #[cfg(feature = "observation")]
     collector: Option<DebugCollector>,
     width: u16,
@@ -160,13 +146,7 @@ impl Session {
             })
             .transpose()?;
         let backend = ScriptedBackend::default();
-        let source = Rc::new(RefCell::new(None));
         let app = App::new(backend.clone(), |runtime, _| {
-            let events = Rc::clone(&source);
-            let runtime = runtime.with_event_source(move |tx, stop| {
-                events.replace(Some(tx));
-                tokio::spawn(async move { stop.cancelled().await })
-            });
             #[cfg(feature = "observation")]
             let runtime = if let Some(collector) = &collector {
                 runtime.with_observer(collector.observer())
@@ -176,35 +156,22 @@ impl Session {
             runtime
         });
         let registry = Rc::clone(&app.registry);
-        let actions = app.action_tx();
         let drawn = Rc::new(RefCell::new(Drawn::default()));
         let capture = Rc::clone(&drawn);
-        let terminal =
-            Terminal::new(TestBackend::new(width, height)).expect("infallible test terminal");
-        let mut runtime = Box::pin(tokio::task::unconstrained(app.run(
-            terminal,
-            move |_frame, state| {
+        let mut harness = app
+            .into_test_harness(move |_, state| {
                 let mut drawn = capture.borrow_mut();
                 drawn.state = Snapshot::rendered(state);
                 drawn.request = state.results.pending_request();
                 drawn.frames += 1;
-                #[cfg(test)]
-                {
-                    drawn.buffer = Some(_frame.buffer_mut().clone());
-                }
-            },
-        )));
-        drain_ready(runtime.as_mut()).await?;
-        let events = source
-            .take()
-            .expect("the injected source starts on the first poll");
+            })
+            .with_size(width, height);
+        harness.run_until_idle().await;
         Ok(Self {
             backend,
             registry,
-            events,
-            actions,
             drawn,
-            runtime,
+            harness,
             #[cfg(feature = "observation")]
             collector,
             width,
@@ -251,7 +218,7 @@ impl Session {
             | Step::Cancel(false)
             | Step::Refresh(false) => {}
         }
-        drain_ready(self.runtime.as_mut()).await?;
+        self.settle().await?;
         let current = self.drawn.borrow().request;
         if let Some(previous) = previous.filter(|previous| Some(*previous) != current) {
             self.backend.wait_for_cancel(previous).await?;
@@ -280,36 +247,41 @@ impl Session {
         self.drawn.borrow().frames
     }
 
-    /// Leave the real event loop parked while measuring idle behavior.
+    /// Leave the scripted runtime idle between batches.
     pub async fn idle(&mut self, duration: Duration) -> io::Result<()> {
-        tokio::select! {
-            biased;
-            result = &mut self.runtime => result.and_then(|()| Err(ended())),
-            _ = tokio::time::sleep(duration) => Ok(()),
-        }
+        tokio::time::sleep(duration).await;
+        self.settle().await
     }
 
     pub async fn finish(mut self) -> io::Result<()> {
         self.send(Action::Quit)?;
-        self.runtime.as_mut().await
+        self.harness.run_until_idle().await;
+        Ok(())
     }
 
     fn send(&self, action: Action) -> io::Result<()> {
-        self.actions.send(action).map_err(|_| ended())
+        if self.harness.is_stopped() {
+            return Err(ended());
+        }
+        self.harness.enqueue(action);
+        Ok(())
     }
 
-    fn input(&self, event: RawEvent) -> io::Result<()> {
-        self.events.send(event).map_err(|_| ended())
+    fn input(&mut self, event: RawEvent) -> io::Result<()> {
+        if self.harness.is_stopped() {
+            return Err(ended());
+        }
+        self.harness.inject(event);
+        Ok(())
     }
-}
 
-async fn drain_ready(mut runtime: Pin<&mut dyn Future<Output = io::Result<()>>>) -> io::Result<()> {
-    // The injected raw sender writes directly to the runtime's queue. The loop is
-    // unconstrained so Pending means both queues were drained, not a cooperative
-    // yield. The backend separately acknowledges completion or destruction.
-    match poll_fn(|cx| Poll::Ready(runtime.as_mut().poll(cx))).await {
-        Poll::Pending => Ok(()),
-        Poll::Ready(result) => result.and_then(|()| Err(ended())),
+    async fn settle(&mut self) -> io::Result<()> {
+        self.harness.run_until_idle().await;
+        self.harness.take_actions();
+        if self.harness.is_stopped() {
+            return Err(ended());
+        }
+        Ok(())
     }
 }
 

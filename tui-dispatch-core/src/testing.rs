@@ -33,7 +33,7 @@
 #[cfg(feature = "testing-time")]
 mod runtime;
 #[cfg(feature = "testing-time")]
-pub use runtime::RuntimeTestHarness;
+pub use runtime::{RoutedRuntimeTestHarness, RuntimeTestHarness};
 
 use std::fmt::Debug;
 

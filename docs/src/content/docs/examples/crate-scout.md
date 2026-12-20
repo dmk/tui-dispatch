@@ -47,20 +47,20 @@ snapshot while the debugger is open. This mode uses the built-in
   serializable store.
 - Reuse the interactive reducer, routing, and effect handler when testing. Inject
   a backend that controls when replies arrive, then check the resulting actions
-  and state through the usual application loop.
+  and rendered state through the routed runtime harness.
 
 ## Temporary wiring
 
 | Workaround in Crate Scout | Roadmap follow-up |
 | --- | --- |
-| `scenario/` injects raw events into the real loop and waits for task completion or cancellation explicitly. | Item 23 adds a deterministic harness for routed runtimes and mounted widgets. |
 | `src/app.rs` and `src/ui.rs` share the registry through `Rc<RefCell<_>>`, supply a palette props adapter, and route live shortcuts by hand. | Item 25 simplifies mounted palette and live shortcut setup. |
 
 The interactive app lives in `src/`. The scripted runner and its controlled
 backend live in `scenario/`, and release benchmarks live in `benches/`.
-The default build includes the debugger and the scenario CLI. For an
-interactive-only build, use `cargo run -p crate-scout --no-default-features`.
-Add `--features observation` to include the debugger in that build.
+The default build includes the debugger and the scenario CLI, which enables
+the runtime's `testing-time` feature. For an interactive-only build, use
+`cargo run -p crate-scout --no-default-features`. Add `--features observation`
+to include the debugger in that build.
 
 ## Run a headless scenario
 
@@ -83,10 +83,8 @@ Save it as `scenario.json` and run the following command.
 cargo run -p crate-scout -- --headless-scenario scenario.json
 ```
 
-The example runs the same routed event loop on a test terminal and emits one
-JSON state per step. The scripted backend releases replies on demand and
-records when a keyed task is dropped. A reply supplied after cancellation still
-goes through the completion action, where the reducer can reject it. The
-scenario driver currently injects raw events into the production loop and
-coordinates task completion directly. Set `"observe": false` to run without
-collection.
+The example uses the [routed runtime harness](../../patterns/runtime-testing/#eventbus-and-mounted-components)
+on a test terminal and emits one JSON state per step. The scripted backend
+releases replies on demand and records when a keyed task is dropped. A reply
+supplied after cancellation still goes through the completion action, where
+the reducer can reject it. Set `"observe": false` to run without collection.

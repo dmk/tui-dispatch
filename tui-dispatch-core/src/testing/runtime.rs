@@ -1,19 +1,28 @@
-use std::{collections::VecDeque, time::Duration};
+use std::{collections::VecDeque, io, time::Duration};
 
 use ratatui::{backend::TestBackend, buffer::Buffer, layout::Rect, Frame, Terminal};
 use tokio_util::sync::CancellationToken;
 
 use crate::{
-    runtime::{draw_frame, Direct},
-    Action, EffectContext, EventKind, EventOutcome, NoEffect, RawEvent, RenderContext, Runtime,
-    RuntimeStore, Store,
+    runtime::{draw_frame, Direct, EventBusRouting},
+    Action, BindingContext, ComponentId, EffectContext, EventBus, EventContext, EventKind,
+    EventOutcome, EventRoutingState, NoEffect, RawEvent, RenderContext, Runtime, RuntimeStore,
+    Store,
 };
 
-type EventMapper<S, A> = dyn FnMut(&EventKind, &S) -> EventOutcome<A>;
 type EffectHandler<A, E> = dyn FnMut(E, &mut EffectContext<A>);
-type Renderer<S> = dyn FnMut(&mut Frame, Rect, &S, RenderContext);
+type RouteEvent<S, A, E, Routing, St> =
+    Box<dyn FnMut(&mut Runtime<S, A, E, Routing, St>, RawEvent) -> io::Result<()>>;
+type Draw<S, A, E, Routing, St> = Box<
+    dyn FnMut(&mut Runtime<S, A, E, Routing, St>, &mut Terminal<TestBackend>) -> io::Result<()>,
+>;
+type AfterRender<S, A, E, Routing, St> = Box<dyn FnMut(&mut Runtime<S, A, E, Routing, St>)>;
 
-/// Drive a direct-routing runtime without a terminal or a background event poller.
+/// A harness that owns an EventBus runtime.
+pub type RoutedRuntimeTestHarness<S, A, E, Id, Ctx, St = Store<S, A, E>> =
+    RuntimeTestHarness<S, A, E, St, EventBusRouting<S, A, Id, Ctx>>;
+
+/// Drive a direct or EventBus runtime with a test terminal and scripted events.
 ///
 /// Uses the runtime's event normalization, debug interception, store/middleware
 /// dispatch, effect handling, error policy, and rendering. Queued actions are
@@ -29,48 +38,65 @@ type Renderer<S> = dyn FnMut(&mut Frame, Rect, &S, RenderContext);
 /// Pending I/O, sleeping tasks, and paused completion queues count as idle.
 /// A perpetually runnable task or action cycle fails after a bounded number of
 /// steps instead of hanging the test. Dropping/stopping the harness cancels work.
-pub struct RuntimeTestHarness<S: 'static, A: Action, E = NoEffect, St = Store<S, A, E>>
-where
+pub struct RuntimeTestHarness<
+    S: 'static,
+    A: Action,
+    E = NoEffect,
+    St = Store<S, A, E>,
+    Routing = Direct,
+> where
     St: RuntimeStore<S, A, E>,
 {
-    runtime: Runtime<S, A, E, Direct, St>,
+    runtime: Runtime<S, A, E, Routing, St>,
     events: VecDeque<RawEvent>,
     actions: Vec<A>,
-    map_event: Box<EventMapper<S, A>>,
+    route_event: RouteEvent<S, A, E, Routing, St>,
     handle_effect: Box<EffectHandler<A, E>>,
-    render: Box<Renderer<S>>,
+    draw: Draw<S, A, E, Routing, St>,
+    after_render: Vec<AfterRender<S, A, E, Routing, St>>,
     should_quit: Box<dyn FnMut(&A) -> bool>,
     terminal: Terminal<TestBackend>,
     stopped: bool,
 }
 
-impl<S: 'static, A: Action, E, St: RuntimeStore<S, A, E>> RuntimeTestHarness<S, A, E, St> {
-    /// Own an existing runtime, preserving its store, middleware and async managers.
-    /// Any configured event source is replaced by the harness's injected events.
-    pub fn from_runtime(runtime: Runtime<S, A, E, Direct, St>) -> Self {
+impl<S: 'static, A: Action, E, St: RuntimeStore<S, A, E>, Routing>
+    RuntimeTestHarness<S, A, E, St, Routing>
+{
+    /// Own an existing direct or EventBus runtime, preserving its routing,
+    /// store, middleware and async managers. The harness injects its own events.
+    pub fn from_runtime(runtime: Runtime<S, A, E, Routing, St>) -> Self
+    where
+        Self: From<Runtime<S, A, E, Routing, St>>,
+    {
+        Self::from(runtime)
+    }
+
+    fn new(
+        runtime: Runtime<S, A, E, Routing, St>,
+        route_event: impl FnMut(&mut Runtime<S, A, E, Routing, St>, RawEvent) -> io::Result<()>
+            + 'static,
+    ) -> Self {
         Self {
             runtime,
             events: VecDeque::new(),
             actions: Vec::new(),
-            map_event: Box::new(|_, _| EventOutcome::ignored()),
+            route_event: Box::new(route_event),
             handle_effect: Box::new(|_, _| {
                 panic!("configure with_effect_handler for emitted effects")
             }),
-            render: Box::new(|_, _, _, _| {}),
+            draw: Box::new(|runtime, terminal| {
+                draw_frame(
+                    &mut runtime.shell,
+                    runtime.store.state(),
+                    terminal,
+                    |_, _, _, _| {},
+                )
+            }),
+            after_render: Vec::new(),
             should_quit: Box::new(|_| false),
             terminal: Terminal::new(TestBackend::new(80, 24)).expect("test terminal"),
             stopped: false,
         }
-    }
-
-    /// Configure the same event mapper accepted by `Runtime::run_with_effects`.
-    pub fn with_event_mapper<F, R>(mut self, mut mapper: F) -> Self
-    where
-        F: FnMut(&EventKind, &S) -> R + 'static,
-        R: Into<EventOutcome<A>>,
-    {
-        self.map_event = Box::new(move |event, state| mapper(event, state).into());
-        self
     }
 
     /// Handle effects using the runtime's real effect context.
@@ -85,9 +111,16 @@ impl<S: 'static, A: Action, E, St: RuntimeStore<S, A, E>> RuntimeTestHarness<S, 
     /// Render dirty frames to the in-memory terminal.
     pub fn with_render(
         mut self,
-        render: impl FnMut(&mut Frame, Rect, &S, RenderContext) + 'static,
+        mut render: impl FnMut(&mut Frame, Rect, &S, RenderContext) + 'static,
     ) -> Self {
-        self.render = Box::new(render);
+        self.draw = Box::new(move |runtime, terminal| {
+            draw_frame(
+                &mut runtime.shell,
+                runtime.store.state(),
+                terminal,
+                &mut render,
+            )
+        });
         self
     }
 
@@ -149,7 +182,7 @@ impl<S: 'static, A: Action, E, St: RuntimeStore<S, A, E>> RuntimeTestHarness<S, 
     }
 
     /// Access the owned runtime, e.g. to pause tasks or configure subscriptions.
-    pub fn runtime_mut(&mut self) -> &mut Runtime<S, A, E, Direct, St> {
+    pub fn runtime_mut(&mut self) -> &mut Runtime<S, A, E, Routing, St> {
         &mut self.runtime
     }
 
@@ -201,13 +234,10 @@ impl<S: 'static, A: Action, E, St: RuntimeStore<S, A, E>> RuntimeTestHarness<S, 
             }
             self.runtime.process_debug_controls();
             if self.runtime.shell.should_render {
-                draw_frame(
-                    &mut self.runtime.shell,
-                    self.runtime.store.state(),
-                    &mut self.terminal,
-                    &mut self.render,
-                )
-                .expect("render test terminal");
+                (self.draw)(&mut self.runtime, &mut self.terminal).expect("render test terminal");
+                for hook in &mut self.after_render {
+                    hook(&mut self.runtime);
+                }
             }
             if let Some(action) = (!self.runtime.shell.debug_processing_paused())
                 .then(|| self.runtime.shell.action_rx.try_recv().ok())
@@ -239,9 +269,7 @@ impl<S: 'static, A: Action, E, St: RuntimeStore<S, A, E>> RuntimeTestHarness<S, 
                         .resize(Rect::new(0, 0, *width, *height))
                         .expect("resize test terminal");
                 }
-                self.runtime
-                    .shell
-                    .process_event(event, self.runtime.store.state(), &mut self.map_event)
+                (self.route_event)(&mut self.runtime, event)
                     .expect("enqueue harness event actions");
                 continue;
             }
@@ -273,7 +301,81 @@ impl<S: 'static, A: Action, E, St: RuntimeStore<S, A, E>> RuntimeTestHarness<S, 
     }
 }
 
-impl<S: 'static, A: Action, E, St: RuntimeStore<S, A, E>> Drop for RuntimeTestHarness<S, A, E, St> {
+impl<S: 'static, A: Action, E, St: RuntimeStore<S, A, E>> From<Runtime<S, A, E, Direct, St>>
+    for RuntimeTestHarness<S, A, E, St>
+{
+    fn from(runtime: Runtime<S, A, E, Direct, St>) -> Self {
+        Self::new(runtime, |runtime, event| {
+            runtime
+                .shell
+                .process_event(event, runtime.store.state(), |_, _| EventOutcome::ignored())
+        })
+    }
+}
+
+impl<S: 'static, A: Action, E, St: RuntimeStore<S, A, E>> RuntimeTestHarness<S, A, E, St> {
+    /// Configure the same event mapper accepted by `Runtime::run_with_effects`.
+    pub fn with_event_mapper<F, R>(mut self, mut mapper: F) -> Self
+    where
+        F: FnMut(&EventKind, &S) -> R + 'static,
+        R: Into<EventOutcome<A>>,
+    {
+        self.route_event = Box::new(move |runtime, event| {
+            runtime
+                .shell
+                .process_event(event, runtime.store.state(), &mut mapper)
+        });
+        self
+    }
+}
+
+impl<S, A, E, St, Id, Ctx> From<Runtime<S, A, E, EventBusRouting<S, A, Id, Ctx>, St>>
+    for RuntimeTestHarness<S, A, E, St, EventBusRouting<S, A, Id, Ctx>>
+where
+    S: 'static + EventRoutingState<Id, Ctx>,
+    A: Action,
+    St: RuntimeStore<S, A, E>,
+    Id: ComponentId + 'static,
+    Ctx: BindingContext + 'static,
+{
+    fn from(runtime: Runtime<S, A, E, EventBusRouting<S, A, Id, Ctx>, St>) -> Self {
+        Self::new(runtime, |runtime, event| runtime.process_bus_event(event))
+    }
+}
+
+impl<S, A, E, St, Id, Ctx> RuntimeTestHarness<S, A, E, St, EventBusRouting<S, A, Id, Ctx>>
+where
+    S: 'static + EventRoutingState<Id, Ctx>,
+    A: Action,
+    St: RuntimeStore<S, A, E>,
+    Id: ComponentId + 'static,
+    Ctx: BindingContext + 'static,
+{
+    /// Draw with the EventBus routing context used by the production loop.
+    pub fn with_routed_render(
+        mut self,
+        mut render: impl FnMut(&mut Frame, Rect, &S, RenderContext, &mut EventContext<Id>) + 'static,
+    ) -> Self {
+        self.draw =
+            Box::new(move |runtime, terminal| runtime.draw_bus_frame(terminal, &mut render));
+        self
+    }
+
+    /// Run a hook after each dirty frame, before routing further input.
+    /// Multiple hooks run in registration order.
+    pub fn with_after_render(
+        mut self,
+        mut hook: impl FnMut(&mut EventBus<S, A, Id, Ctx>, &S) + 'static,
+    ) -> Self {
+        self.after_render
+            .push(Box::new(move |runtime| runtime.after_bus_render(&mut hook)));
+        self
+    }
+}
+
+impl<S: 'static, A: Action, E, St: RuntimeStore<S, A, E>, Routing> Drop
+    for RuntimeTestHarness<S, A, E, St, Routing>
+{
     fn drop(&mut self) {
         self.stop();
     }

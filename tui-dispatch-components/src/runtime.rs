@@ -105,6 +105,17 @@ where
         }
     }
 
+    /// Drive this runtime with scripted input while synchronizing mounted areas
+    /// after each draw, as in the interactive loop.
+    #[cfg(feature = "testing-time")]
+    pub fn into_test_harness(
+        self,
+    ) -> tui_dispatch_core::testing::RoutedRuntimeTestHarness<S, A, E, Id, Ctx, St> {
+        let Self { runtime, host } = self;
+        tui_dispatch_core::testing::RuntimeTestHarness::from_runtime(runtime)
+            .with_after_render(move |bus, _| host.sync_areas(bus))
+    }
+
     /// Access the event bus.
     pub fn bus(&self) -> &EventBus<S, A, Id, Ctx> {
         self.runtime.bus()
@@ -282,11 +293,17 @@ mod tests {
     #[derive(Clone, Debug, PartialEq, Eq)]
     enum TestAction {
         Quit,
+        #[cfg(feature = "testing-time")]
+        Click(u16),
     }
 
     impl Action for TestAction {
         fn name(&self) -> &'static str {
-            "quit"
+            match self {
+                Self::Quit => "quit",
+                #[cfg(feature = "testing-time")]
+                Self::Click(_) => "click",
+            }
         }
     }
 
@@ -330,6 +347,20 @@ mod tests {
 
     impl InteractiveComponent<TestAction> for TestComponent {
         type Props<'a> = ();
+
+        #[cfg(feature = "testing-time")]
+        fn update(
+            &mut self,
+            input: crate::ComponentInput<'_, DefaultBindingContext>,
+            (): (),
+        ) -> tui_dispatch_core::HandlerResponse<TestAction> {
+            match input {
+                crate::ComponentInput::Mouse(mouse) => {
+                    tui_dispatch_core::HandlerResponse::action(TestAction::Click(mouse.column))
+                }
+                _ => tui_dispatch_core::HandlerResponse::ignored(),
+            }
+        }
 
         fn render(&mut self, frame: &mut Frame, area: Rect, _props: Self::Props<'_>) {
             frame.render_widget(Paragraph::new("hosted"), area);
@@ -379,5 +410,51 @@ mod tests {
             runtime.bus().context().component_areas.get(&TestId::Main),
             Some(&Rect::new(0, 0, 8, 1))
         );
+    }
+
+    #[cfg(feature = "testing-time")]
+    #[tokio::test(start_paused = true)]
+    async fn hosted_harness_hit_tests_the_area_from_the_latest_frame() {
+        use crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+        use tui_dispatch_core::{testing::buffer_to_string_plain, RawEvent};
+
+        let host = ComponentHost::<TestState, TestAction, TestId, DefaultBindingContext>::new();
+        let mounted = host.mount::<TestComponent, _>(|| TestComponent, unit_props);
+        let mut bus = SimpleEventBus::new();
+        host.bind(&mut bus, TestId::Main, mounted);
+        bus.register_global(|event, _| match event.kind {
+            tui_dispatch_core::EventKind::Resize(..) => {
+                tui_dispatch_core::HandlerResponse::ignored().with_render()
+            }
+            _ => tui_dispatch_core::HandlerResponse::ignored(),
+        });
+        let mut harness = Runtime::new(TestState::default(), reducer)
+            .with_event_bus(bus, Keybindings::new())
+            .with_component_host(host.clone())
+            .into_test_harness()
+            .with_size(8, 2)
+            .with_routed_render(move |frame, area, state, _, _| {
+                host.render(mounted, frame, Rect::new(area.width - 6, 0, 6, 1), state);
+            });
+        let click = |column| {
+            RawEvent::Mouse(MouseEvent {
+                kind: MouseEventKind::Down(MouseButton::Left),
+                column,
+                row: 0,
+                modifiers: KeyModifiers::NONE,
+            })
+        };
+
+        harness.inject(click(2));
+        harness.run_until_idle().await;
+        assert_eq!(harness.take_actions(), [TestAction::Click(2)]);
+        assert!(buffer_to_string_plain(harness.buffer()).starts_with("  hosted"));
+
+        harness.inject(RawEvent::Resize(12, 2));
+        harness.inject(click(2));
+        harness.inject(click(6));
+        harness.run_until_idle().await;
+        assert_eq!(harness.take_actions(), [TestAction::Click(6)]);
+        assert!(buffer_to_string_plain(harness.buffer()).starts_with("      hosted"));
     }
 }

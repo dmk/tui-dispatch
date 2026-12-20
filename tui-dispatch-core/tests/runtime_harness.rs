@@ -73,6 +73,92 @@ async fn injected_key_runs_delayed_effect_at_exact_deadline() {
 
 #[cfg(feature = "tasks")]
 #[tokio::test(start_paused = true)]
+async fn routed_keys_keep_modal_precedence_consumption_and_delayed_effects() {
+    use tui_dispatch_core::{
+        ConflictPolicy, DefaultBindingContext as Context, EventBus, EventRoutingState,
+        HandlerResponse, Keybindings, NumericComponentId as Id, RouteTarget,
+    };
+
+    const FIELD: Id = Id(1);
+    const MODAL: Id = Id(2);
+
+    #[derive(Default)]
+    struct State {
+        modal: bool,
+        value: i32,
+    }
+
+    impl EventRoutingState<Id, Context> for State {
+        fn focused(&self) -> Option<Id> {
+            Some(FIELD)
+        }
+        fn modal(&self) -> Option<Id> {
+            self.modal.then_some(MODAL)
+        }
+        fn binding_context(&self, _: Id) -> Context {
+            Context
+        }
+        fn default_context(&self) -> Context {
+            Context
+        }
+    }
+
+    let mut bindings = Keybindings::new();
+    bindings
+        .try_add(Context, "fetch", ["enter"], ConflictPolicy::Reject)
+        .unwrap();
+    let mut bus = EventBus::new();
+    bus.register(FIELD, |event, _| match event.command {
+        Some("fetch") => HandlerResponse::action(TestAction::Fetch),
+        _ => HandlerResponse::ignored(),
+    });
+    bus.register(MODAL, |event, _| {
+        assert_eq!(event.target, RouteTarget::Modal(MODAL));
+        match event.command {
+            Some("fetch") => HandlerResponse::action(TestAction::Loaded(-1)),
+            _ => HandlerResponse::ignored(),
+        }
+    });
+    bus.register_global(|_, _| HandlerResponse::action(TestAction::Loaded(1)));
+
+    let runtime = Runtime::new(
+        State {
+            modal: true,
+            value: 0,
+        },
+        |state, action| {
+            if action == TestAction::Loaded(-1) {
+                state.modal = false;
+            }
+            reduce(&mut state.value, action)
+        },
+    )
+    .with_event_bus(bus, bindings);
+    let mut app =
+        RuntimeTestHarness::from_runtime(runtime).with_effect_handler(|Effect::Fetch, ctx| {
+            ctx.tasks()
+                .debounce("fetch", Duration::from_millis(50), async {
+                    TestAction::Loaded(42)
+                });
+        });
+    app.press("enter");
+    app.press("enter");
+    app.advance(Duration::from_millis(49)).await;
+    assert_eq!(
+        app.take_actions(),
+        [TestAction::Loaded(-1), TestAction::Fetch]
+    );
+    assert_eq!(app.state().value, -1);
+    app.advance(Duration::from_millis(1)).await;
+    assert_eq!(app.take_actions(), [TestAction::Loaded(42)]);
+    assert_eq!(app.state().value, 42);
+    app.press("f3");
+    app.run_until_idle().await;
+    assert_eq!(app.take_actions(), [TestAction::Loaded(1)]);
+}
+
+#[cfg(feature = "tasks")]
+#[tokio::test(start_paused = true)]
 async fn settles_self_waking_tasks_beyond_a_fixed_yield_count() {
     let mut app = RuntimeTestHarness::from_runtime(Runtime::new(0, reduce)).with_effect_handler(
         |Effect::Fetch, ctx| {

@@ -1,10 +1,10 @@
 use std::{cell::RefCell, io, rc::Rc};
 
 use crossterm::event::{KeyCode, KeyEventKind};
-use ratatui::{backend::Backend as TerminalBackend, Frame, Terminal};
+use ratatui::{backend::Backend as TerminalBackend, layout::Rect, Frame, Terminal};
 use tui_dispatch::{
-    Command, CommandRegistry, EventKind, EventRoutingState, EventType, HandlerResponse,
-    Keybindings, Runtime, SimpleEventBus, TaskKey,
+    Command, CommandRegistry, EffectContext, EventKind, EventRoutingState, EventType,
+    HandlerResponse, Keybindings, Runtime, SimpleEventBus, TaskKey,
 };
 use tui_dispatch_components::{HostedRuntime, RuntimeHostExt};
 
@@ -16,6 +16,9 @@ use crate::{
 
 pub(crate) type Registry = Rc<RefCell<CommandRegistry<State, Action>>>;
 type Context = tui_dispatch::DefaultBindingContext;
+#[cfg(feature = "scenario")]
+pub(crate) type AppHarness =
+    tui_dispatch::testing::RoutedRuntimeTestHarness<State, Action, Effect, Route, Context>;
 const SEARCH_TASK: &str = "catalog search";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, tui_dispatch::ComponentId)]
@@ -94,7 +97,7 @@ pub(crate) struct App<B> {
     backend: B,
 }
 
-impl<B: SearchBackend> App<B> {
+impl<B: SearchBackend + 'static> App<B> {
     pub fn new(
         backend: B,
         configure: impl FnOnce(Runtime<State, Action, Effect>, &Host) -> Runtime<State, Action, Effect>,
@@ -149,7 +152,7 @@ impl<B: SearchBackend> App<B> {
         }
     }
 
-    #[cfg(any(test, feature = "scenario"))]
+    #[cfg(all(test, feature = "scenario"))]
     pub fn action_tx(&self) -> tui_dispatch::RuntimeActionSender<Action> {
         self.runtime.action_tx()
     }
@@ -157,33 +160,66 @@ impl<B: SearchBackend> App<B> {
     pub async fn run<T: TerminalBackend>(
         mut self,
         mut terminal: Terminal<T>,
-        mut after_draw: impl FnMut(&mut Frame, &State),
+        after_draw: impl FnMut(&mut Frame, &State),
     ) -> io::Result<()>
     where
         T::Error: Send + Sync + 'static,
     {
+        let handle_effect = effect_handler(self.backend, &self.views);
+        let mut render = renderer(self.views, self.registry, after_draw);
         self.runtime
             .run_with_effects(
                 &mut terminal,
-                |frame, area, state, _, _| {
-                    self.views
-                        .render(frame, area, state, &self.registry.borrow());
-                    after_draw(frame, state);
-                },
+                |frame, area, state, _, _| render(frame, area, state),
                 |action| matches!(action, Action::Quit),
-                |effect, ctx| match effect {
-                    Effect::Search(request) => {
-                        let id = request.id;
-                        let reply = self.backend.search(request);
-                        ctx.tasks().spawn(SEARCH_TASK, async move {
-                            Action::DidSearch(id, reply.await)
-                        });
-                    }
-                    Effect::CancelSearch => ctx.tasks().cancel(&TaskKey::new(SEARCH_TASK)),
-                    Effect::ResetPalette => self.views.host.reset_mounted(self.views.palette),
-                },
+                handle_effect,
             )
             .await
+    }
+
+    #[cfg(feature = "scenario")]
+    pub fn into_test_harness(
+        self,
+        after_draw: impl FnMut(&mut Frame, &State) + 'static,
+    ) -> AppHarness {
+        let handle_effect = effect_handler(self.backend, &self.views);
+        let mut render = renderer(self.views, self.registry, after_draw);
+        self.runtime
+            .into_test_harness()
+            .with_render(move |frame, area, state, _| render(frame, area, state))
+            .with_quit_predicate(|action| matches!(action, Action::Quit))
+            .with_effect_handler(handle_effect)
+    }
+}
+
+fn renderer(
+    views: Views,
+    registry: Registry,
+    mut after_draw: impl FnMut(&mut Frame, &State),
+) -> impl FnMut(&mut Frame, Rect, &State) {
+    move |frame, area, state| {
+        views.render(frame, area, state, &registry.borrow());
+        after_draw(frame, state);
+    }
+}
+
+fn effect_handler(
+    backend: impl SearchBackend,
+    views: &Views,
+) -> impl FnMut(Effect, &mut EffectContext<Action>) {
+    let host = views.host.clone();
+    let palette = views.palette;
+    move |effect, ctx| match effect {
+        Effect::Search(request) => {
+            let id = request.id;
+            let reply = backend.search(request);
+            ctx.tasks().spawn(
+                SEARCH_TASK,
+                async move { Action::DidSearch(id, reply.await) },
+            );
+        }
+        Effect::CancelSearch => ctx.tasks().cancel(&TaskKey::new(SEARCH_TASK)),
+        Effect::ResetPalette => host.reset_mounted(palette),
     }
 }
 

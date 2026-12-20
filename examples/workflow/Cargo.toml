@@ -8,7 +8,7 @@ publish = false
 [features]
 default = ["observation", "scenario"]
 observation = ["tui-dispatch/debug"]
-scenario = []
+scenario = ["tui-dispatch-components/testing-time"]
 
 [dependencies]
 tui-dispatch = { path = "../../tui-dispatch", default-features = false, features = ["tasks", "serde"] }

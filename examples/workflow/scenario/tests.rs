@@ -17,7 +17,7 @@ async fn complete(session: &mut Session, request: u64, names: &[&str], pages: us
 }
 
 fn screen(session: &Session) -> ratatui::buffer::Buffer {
-    session.drawn.borrow().buffer.clone().unwrap()
+    session.harness.buffer().clone()
 }
 
 fn text(session: &Session) -> String {
@@ -30,28 +30,90 @@ fn text(session: &Session) -> String {
         .join("\n")
 }
 
-#[tokio::test]
-async fn buffered_search_and_selection_reach_the_mounted_widgets_in_order() {
+#[tokio::test(start_paused = true)]
+async fn buffered_search_and_selection_match_the_production_loop() {
+    use ratatui::{backend::TestBackend, Terminal};
+    use tokio::sync::{mpsc, oneshot};
+
+    const SEARCH: [&str; 4] = ["t", "u", "i", "enter"];
+    const DETAILS: [&str; 2] = ["down", "enter"];
+    let key = |name| RawEvent::Key(parse_key_string(name).unwrap());
     let mut session = Session::start(88, 20, false).await.unwrap();
-    for name in ["t", "u", "i", "enter"] {
-        session
-            .input(RawEvent::Key(parse_key_string(name).unwrap()))
-            .unwrap();
+    for name in SEARCH {
+        session.input(key(name)).unwrap();
     }
-    drain_ready(session.runtime.as_mut()).await.unwrap();
-    assert_eq!(session.snapshot().query, "tui");
+    session.settle().await.unwrap();
+    let search = (session.snapshot(), screen(&session));
+    assert_eq!(search.0.query, "tui");
     assert!(text(&session).contains("Loading matches"));
     complete(&mut session, 1, &["first", "second"], 1).await;
 
-    for name in ["down", "enter"] {
-        session
-            .input(RawEvent::Key(parse_key_string(name).unwrap()))
-            .unwrap();
+    for name in DETAILS {
+        session.input(key(name)).unwrap();
     }
-    drain_ready(session.runtime.as_mut()).await.unwrap();
-    assert_eq!(session.snapshot().screen, "details");
+    session.settle().await.unwrap();
+    let details = (session.snapshot(), screen(&session));
+    assert_eq!(details.0.screen, "details");
     assert!(text(&session).contains("Fixture description for second"));
     session.finish().await.unwrap();
+
+    let backend = ScriptedBackend::default();
+    let (source, ready) = oneshot::channel();
+    let app = App::new(backend.clone(), |runtime, _| {
+        let mut source = Some(source);
+        runtime.with_event_source(move |tx, stop| {
+            source.take().unwrap().send(tx).unwrap();
+            tokio::spawn(async move { stop.cancelled().await })
+        })
+    });
+    let actions = app.action_tx();
+    let (drawn, mut frames) = mpsc::unbounded_channel();
+    let run = app.run(
+        Terminal::new(TestBackend::new(88, 20)).unwrap(),
+        move |frame, state| {
+            drawn
+                .send((Snapshot::rendered(state), frame.buffer_mut().clone()))
+                .unwrap();
+        },
+    );
+    let input = async {
+        let events = ready.await.unwrap();
+        for name in SEARCH {
+            events.send(key(name)).unwrap();
+        }
+        loop {
+            let actual = frames.recv().await.unwrap();
+            if actual.0.loading {
+                assert_eq!(actual, search);
+                break;
+            }
+        }
+        let reply = backend
+            .fixture_page(1, vec!["first".into(), "second".into()], 1)
+            .unwrap();
+        assert!(backend.deliver(1, Ok(reply)).await.unwrap().is_none());
+        while frames.recv().await.unwrap().0.loading {}
+        for name in DETAILS {
+            events.send(key(name)).unwrap();
+        }
+        loop {
+            let actual = frames.recv().await.unwrap();
+            if actual.0.screen == "details" {
+                assert_eq!(actual, details);
+                break;
+            }
+        }
+        actions.send(Action::Quit).unwrap();
+    };
+    tokio::time::timeout(Duration::from_secs(2), async {
+        tokio::try_join!(run, async {
+            input.await;
+            Ok(())
+        })
+    })
+    .await
+    .unwrap()
+    .unwrap();
 }
 
 #[tokio::test]

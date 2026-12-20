@@ -85,3 +85,8 @@ required-features = ["tasks", "subscriptions"]
 [[bench]]
 name = "buffered_input"
 harness = false
+
+[[bench]]
+name = "routed_harness"
+harness = false
+required-features = ["testing-time"]

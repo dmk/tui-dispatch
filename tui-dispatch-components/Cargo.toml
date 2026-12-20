@@ -13,6 +13,7 @@ categories = ["command-line-interface"]
 default = []
 tasks = ["tui-dispatch-core/tasks"]
 subscriptions = ["tui-dispatch-core/subscriptions"]
+testing-time = ["tui-dispatch-core/testing-time"]
 
 [dependencies]
 tui-dispatch-core.workspace = true

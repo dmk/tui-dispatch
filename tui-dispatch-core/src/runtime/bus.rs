@@ -10,7 +10,7 @@ use crate::bus::{EventBus, EventRoutingState};
 use crate::event::{ComponentId, EventContext};
 use crate::keybindings::Keybindings;
 use crate::store::NoEffect;
-use crate::{Action, BindingContext};
+use crate::{Action, BindingContext, RawEvent};
 
 use super::core::{
     draw_frame, EffectContext, RenderContext, Runtime, RuntimeRunGuard, RuntimeStore, RuntimeWork,
@@ -89,6 +89,41 @@ where
     pub fn keybindings_mut(&mut self) -> &mut Keybindings<Ctx> {
         &mut self.routing.keybindings
     }
+
+    pub(crate) fn process_bus_event(&mut self, raw_event: RawEvent) -> io::Result<()> {
+        let bus = &mut self.routing.bus;
+        let keybindings = &self.routing.keybindings;
+        self.shell
+            .process_event(raw_event, self.store.state(), |event, state| {
+                bus.handle_event(event, state, keybindings)
+            })
+    }
+
+    pub(crate) fn draw_bus_frame<B, F>(
+        &mut self,
+        terminal: &mut Terminal<B>,
+        mut render: F,
+    ) -> io::Result<()>
+    where
+        B: Backend,
+        B::Error: Send + Sync + 'static,
+        F: FnMut(&mut Frame, Rect, &S, RenderContext, &mut EventContext<Id>),
+    {
+        let bus = &mut self.routing.bus;
+        draw_frame(
+            &mut self.shell,
+            self.store.state(),
+            terminal,
+            |frame, area, state, context| render(frame, area, state, context, bus.context_mut()),
+        )
+    }
+
+    pub(crate) fn after_bus_render(
+        &mut self,
+        after: impl FnOnce(&mut EventBus<S, A, Id, Ctx>, &S),
+    ) {
+        after(&mut self.routing.bus, self.store.state());
+    }
 }
 
 impl<S, A, Id, Ctx, St> Runtime<S, A, NoEffect, EventBusRouting<S, A, Id, Ctx>, St>
@@ -146,14 +181,8 @@ where
         loop {
             runtime.process_debug_controls();
             if runtime.shell.should_render {
-                let bus = &mut runtime.routing.bus;
-                draw_frame(
-                    &mut runtime.shell,
-                    runtime.store.state(),
-                    terminal,
-                    |f, area, s, ctx| render(f, area, s, ctx, bus.context_mut()),
-                )?;
-                after_render(&mut runtime.routing.bus, runtime.store.state());
+                runtime.draw_bus_frame(terminal, &mut render)?;
+                runtime.after_bus_render(&mut after_render);
             }
 
             match runtime
@@ -163,13 +192,7 @@ where
             {
                 RuntimeWork::Control => {}
                 RuntimeWork::Event(raw_event) => {
-                    let bus = &mut runtime.routing.bus;
-                    let kb = &runtime.routing.keybindings;
-                    runtime.shell.process_event(
-                        raw_event,
-                        runtime.store.state(),
-                        |event, state| bus.handle_event(event, state, kb),
-                    )?;
+                    runtime.process_bus_event(raw_event)?;
                 }
 
                 RuntimeWork::Action(action) => {
@@ -253,14 +276,8 @@ where
         loop {
             runtime.process_debug_controls();
             if runtime.shell.should_render {
-                let bus = &mut runtime.routing.bus;
-                draw_frame(
-                    &mut runtime.shell,
-                    runtime.store.state(),
-                    terminal,
-                    |f, area, s, ctx| render(f, area, s, ctx, bus.context_mut()),
-                )?;
-                after_render(&mut runtime.routing.bus, runtime.store.state());
+                runtime.draw_bus_frame(terminal, &mut render)?;
+                runtime.after_bus_render(&mut after_render);
             }
 
             match runtime
@@ -270,13 +287,7 @@ where
             {
                 RuntimeWork::Control => {}
                 RuntimeWork::Event(raw_event) => {
-                    let bus = &mut runtime.routing.bus;
-                    let kb = &runtime.routing.keybindings;
-                    runtime.shell.process_event(
-                        raw_event,
-                        runtime.store.state(),
-                        |event, state| bus.handle_event(event, state, kb),
-                    )?;
+                    runtime.process_bus_event(raw_event)?;
                 }
 
                 RuntimeWork::Action(action) => {
