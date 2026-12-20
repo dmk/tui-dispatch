@@ -6,20 +6,22 @@
 
 - `RenderContext`, `EventKind`, `DispatchError`, `RouteTarget`, `DispatchErrorPolicy`, and `ReducerResult` are now non-exhaustive. Downstream enum matches must include a wildcard arm, and `RenderContext` must be built with `RenderContext::new(...)` or `Default`.
 
-- Runtime action senders now use `RuntimeActionSender<A>`. Update explicit sender types and custom `DebugAdapter` method signatures. Inferred sender types and synchronous `send(action)` calls keep working.
+- Runtime action senders now use `RuntimeActionSender<A>`. Update explicit sender types and custom `DebugAdapter` method signatures.
 - Struct literals for `DebugRecord` and `SnapshotRecord` now include `restore_baseline`. `DebugRecord::dispatch` initializes the field for custom producers.
 - `RawEvent`, `EventType`, and `ComponentInput` are now non-exhaustive. Include a wildcard arm when matching them outside their defining crate.
-- Runtime `enqueue` and `EffectContext::emit` now return an admission result. Synchronous `RuntimeActionSender::send` reports `ActionSendError::Full` or `Closed` with the original action.
+- Use `RuntimeActionSender::try_send(action)` wherever you previously called synchronous `send(action)`. Both runtime and custom action senders now use `send(action).await` to wait for capacity. `try_send`, runtime `enqueue`, and `EffectContext::emit` return the original action on `Full` or `Closed`.
 
 ### Deprecated
 
 - `ReducerResult::changed_with(...)` and `ReducerResult::changed_with_many(...)`; use the chainable `changed().with(...)` and `effects(...).mark_changed()` forms instead.
+- `RuntimeActionSender::send_async(action).await` is deprecated in favor of `send(action).await`.
 
 ### Added
 
 - `MountedCommandPalette` supports modal and focused EventBus routing, live command rebinding, and activation against current app state.
 - Terminal paste and focus events reach direct runtime mappers, EventBus handlers, and mounted components. Text inputs and command palettes accept bracketed paste.
 - `Runtime::with_action_capacity` applies an opt-in limit to the shared root queue, including task completions, subscription deliveries, and debugger steps.
+- `RuntimeTestHarness::try_enqueue` returns the action when the queue is full or the harness has stopped.
 
 ### Fixed
 

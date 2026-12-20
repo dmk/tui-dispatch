@@ -95,7 +95,7 @@ async fn real_loop_links_out_of_order_completions_and_keeps_external_actions_unp
                     release.take().unwrap().send(()).unwrap();
                 }
                 if *state == 103 {
-                    tx.send(Msg::Stop).unwrap();
+                    tx.try_send(Msg::Stop).unwrap();
                 }
             },
             |_, _| vec![],

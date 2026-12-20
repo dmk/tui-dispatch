@@ -11,12 +11,12 @@ use ratatui::backend::Backend;
 use ratatui::layout::Rect;
 use ratatui::{Frame, Terminal};
 use tokio::sync::mpsc;
-use tokio::sync::mpsc::error::{SendError, TrySendError};
+use tokio::sync::mpsc::error::SendError;
 use tokio_util::sync::CancellationToken;
 
 #[cfg(any(feature = "subscriptions", feature = "tasks"))]
 use crate::action_channel::ActionPermit;
-use crate::action_channel::{ActionChannel, ActionReceiver, ActionSender};
+use crate::action_channel::{ActionChannel, ActionReceiver, ActionSendError, ActionSender};
 use crate::bus::{process_raw_event, spawn_event_poller, EventOutcome, RawEvent};
 use crate::event::EventKind;
 use crate::store::{
@@ -274,22 +274,29 @@ impl<A> Clone for RuntimeActionSender<A> {
 
 impl<A> RuntimeActionSender<A> {
     /// Enqueue without waiting. Returns the action on a full or closed queue.
-    pub fn send(&self, action: A) -> Result<(), TrySendError<A>> {
+    pub fn try_send(&self, action: A) -> Result<(), ActionSendError<A>> {
         self.0
             .try_send(RuntimeAction::plain(action))
             .map_err(|error| match error {
-                TrySendError::Full(root) => TrySendError::Full(root.action),
-                TrySendError::Closed(root) => TrySendError::Closed(root.action),
+                ActionSendError::Full(root) => ActionSendError::Full(root.action),
+                ActionSendError::Closed(root) => ActionSendError::Closed(root.action),
             })
     }
 
     /// Enqueue, waiting for capacity if needed. Use from a separate producer task.
+    /// If the receiver closes, the error contains the original action.
     /// Cancelling this future drops the unsent action.
-    pub async fn send_async(&self, action: A) -> Result<(), SendError<A>> {
+    pub async fn send(&self, action: A) -> Result<(), SendError<A>> {
         self.0
             .send(RuntimeAction::plain(action))
             .await
             .map_err(|error| SendError(error.0.action))
+    }
+
+    /// Enqueue, waiting for capacity if needed.
+    #[deprecated(note = "use send(action).await instead")]
+    pub async fn send_async(&self, action: A) -> Result<(), SendError<A>> {
+        self.send(action).await
     }
 
     /// Whether the runtime has a fixed action capacity.
@@ -339,7 +346,7 @@ pub(crate) struct RuntimeShell<S, A: Action> {
     pub(crate) action_rx: ActionReceiver<RuntimeAction<A>>,
     event_action_prefix: usize,
     action_capacity: Option<usize>,
-    event_send_error: Option<Box<dyn FnMut(TrySendError<A>)>>,
+    event_send_error: Option<Box<dyn FnMut(ActionSendError<A>)>>,
     pub(crate) poller_config: PollerConfig,
     event_source: Option<Box<EventSourceFactory>>,
     #[cfg(test)]
@@ -483,13 +490,13 @@ impl<S: 'static, A: Action> RuntimeShell<S, A> {
             self.should_render = true;
         }
         for action in outcome.actions {
-            if let Err(error) = self.action_tx.send(action) {
+            if let Err(error) = self.action_tx.try_send(action) {
                 if let Some(handler) = &mut self.event_send_error {
                     handler(error);
                 } else {
                     let (kind, action) = match error {
-                        TrySendError::Full(action) => (io::ErrorKind::WouldBlock, action),
-                        TrySendError::Closed(action) => (io::ErrorKind::BrokenPipe, action),
+                        ActionSendError::Full(action) => (io::ErrorKind::WouldBlock, action),
+                        ActionSendError::Closed(action) => (io::ErrorKind::BrokenPipe, action),
                     };
                     return Err(io::Error::new(
                         kind,
@@ -804,10 +811,12 @@ where
     }
 
     /// Handle each event action rejected by a full or closed queue and keep running.
-    /// The default reports the first rejection as an I/O error from the run loop.
+    /// Event actions are offered in order. Previously admitted actions stay
+    /// queued for dispatch. The handler owns each rejected action.
+    /// Without a handler, the first rejection ends the run with an I/O error.
     pub fn with_event_send_error_handler(
         mut self,
-        handler: impl FnMut(TrySendError<A>) + 'static,
+        handler: impl FnMut(ActionSendError<A>) + 'static,
     ) -> Self {
         self.shell.event_send_error = Some(Box::new(handler));
         self
@@ -849,8 +858,8 @@ where
     }
 
     /// Enqueue without waiting. Returns the action on a full or closed queue.
-    pub fn enqueue(&self, action: A) -> Result<(), TrySendError<A>> {
-        self.shell.action_tx.send(action)
+    pub fn enqueue(&self, action: A) -> Result<(), ActionSendError<A>> {
+        self.shell.action_tx.try_send(action)
     }
 
     /// Clone the action sender.
@@ -935,8 +944,8 @@ where
             }
             ProcessingCommand::Inject(action) => {
                 self.enqueue(action).map_err(|error| match error {
-                    TrySendError::Full(_) => "runtime action queue is full",
-                    TrySendError::Closed(_) => "runtime action queue is closed",
+                    ActionSendError::Full(_) => "runtime action queue is full",
+                    ActionSendError::Closed(_) => "runtime action queue is closed",
                 })?
             }
             ProcessingCommand::Restore {
@@ -1253,8 +1262,8 @@ pub struct EffectContext<'a, A: Action> {
 
 impl<'a, A: Action> EffectContext<'a, A> {
     /// Enqueue without waiting. Returns the action on a full or closed queue.
-    pub fn emit(&self, action: A) -> Result<(), TrySendError<A>> {
-        self.action_tx.send(action)
+    pub fn emit(&self, action: A) -> Result<(), ActionSendError<A>> {
+        self.action_tx.try_send(action)
     }
 
     /// Access the action sender.

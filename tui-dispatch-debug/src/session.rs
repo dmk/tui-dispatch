@@ -440,7 +440,7 @@ impl DebugSession {
                     for item in replay_items_clone {
                         match item {
                             ReplayItem::Action(action) => {
-                                let _ = action_tx.send(action);
+                                let _ = action_tx.try_send(action);
                             }
                             ReplayItem::AwaitOne { _await: pattern } => {
                                 wait_for_action(&mut action_rx, &[pattern], replay_timeout).await?;
@@ -454,7 +454,7 @@ impl DebugSession {
                     }
                     if auto_fetch {
                         if let Some(action) = auto_action_clone {
-                            let _ = action_tx.send(action);
+                            let _ = action_tx.try_send(action);
                         }
                     }
                     Ok::<(), ReplayError>(())
@@ -478,7 +478,7 @@ impl DebugSession {
                     let _ = replay_handle.await;
                     // Small delay to let final effects settle
                     tokio::time::sleep(Duration::from_millis(100)).await;
-                    let _ = action_tx.send(quit);
+                    let _ = action_tx.try_send(quit);
                 });
 
                 let backend = TestBackend::new(width, height);
@@ -613,7 +613,7 @@ impl DebugSession {
                     for item in replay_items_clone {
                         match item {
                             ReplayItem::Action(action) => {
-                                let _ = action_tx.send(action);
+                                let _ = action_tx.try_send(action);
                             }
                             ReplayItem::AwaitOne { _await: pattern } => {
                                 wait_for_action(&mut action_rx, &[pattern], replay_timeout).await?;
@@ -627,7 +627,7 @@ impl DebugSession {
                     }
                     if auto_fetch {
                         if let Some(action) = auto_action_clone {
-                            let _ = action_tx.send(action);
+                            let _ = action_tx.try_send(action);
                         }
                     }
                     Ok::<(), ReplayError>(())
@@ -651,7 +651,7 @@ impl DebugSession {
                     let _ = replay_handle.await;
                     // Small delay to let final effects settle
                     tokio::time::sleep(Duration::from_millis(100)).await;
-                    let _ = action_tx.send(quit);
+                    let _ = action_tx.try_send(quit);
                 });
 
                 let backend = TestBackend::new(width, height);

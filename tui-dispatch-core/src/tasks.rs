@@ -174,7 +174,7 @@ impl<A> TaskPauseHandle<A> {
         match &self.action_tx {
             TaskSender::Runtime(tx) => {
                 for action in actions.drain(..) {
-                    let _ = tx.send(action);
+                    let _ = tx.try_send(action);
                 }
                 for queued in queue.drain(..) {
                     self.action_tx.send(queued);

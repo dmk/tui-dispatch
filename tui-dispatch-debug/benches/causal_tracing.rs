@@ -65,7 +65,7 @@ async fn run(bytes: usize, capacity: usize, mode: &str) {
                 &mut terminal,
                 |_, _, state, _| {
                     if state.count == N {
-                        tx.send(Msg::Quit).unwrap();
+                        tx.try_send(Msg::Quit).unwrap();
                     }
                 },
                 |_, _| Vec::<Msg>::new(),

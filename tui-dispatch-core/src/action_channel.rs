@@ -1,6 +1,9 @@
 //! Action delivery with optional bounded backpressure.
 use tokio::sync::mpsc;
 
+/// An immediate admission failure carrying the original action.
+pub use tokio::sync::mpsc::error::TrySendError as ActionSendError;
+
 /// Factory for bounded or unbounded action channels.
 pub struct ActionChannel;
 
@@ -52,12 +55,13 @@ impl<A> From<mpsc::UnboundedSender<A>> for ActionSender<A> {
 }
 
 impl<A> ActionSender<A> {
-    pub(crate) fn try_send(&self, action: A) -> Result<(), mpsc::error::TrySendError<A>> {
+    /// Enqueue without waiting. Returns the action on a full or closed channel.
+    pub fn try_send(&self, action: A) -> Result<(), ActionSendError<A>> {
         match self {
             Self::Bounded(tx) => tx.try_send(action),
             Self::Unbounded(tx) => tx
                 .send(action)
-                .map_err(|error| mpsc::error::TrySendError::Closed(error.0)),
+                .map_err(|error| ActionSendError::Closed(error.0)),
         }
     }
 
@@ -77,6 +81,7 @@ impl<A> ActionSender<A> {
     }
 
     /// Send an action, waiting for capacity on a bounded channel.
+    /// If the receiver closes, the error contains the original action.
     /// Cancelling this future drops the unsent action.
     pub async fn send(&self, action: A) -> Result<(), mpsc::error::SendError<A>> {
         match self {

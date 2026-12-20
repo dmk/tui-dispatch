@@ -205,7 +205,7 @@ async fn pause_queue_resume_and_app_highlight_work_in_all_four_runtime_loops() {
                 client.command(DebugCommand::SetPaused(true)).await.unwrap();
                 confirmed_pause(&mut client, true).await;
                 while frames.try_recv().is_ok() {}
-                tx.send(Action::Add(2)).unwrap();
+                tx.try_send(Action::Add(2)).unwrap();
                 source_rx
                     .await
                     .unwrap()
@@ -259,7 +259,7 @@ async fn pause_queue_resume_and_app_highlight_work_in_all_four_runtime_loops() {
                     collector.records().len(),
                     if cfg!(feature = "tasks") { 3 } else { 2 }
                 );
-                tx.send(Action::Quit).unwrap();
+                tx.try_send(Action::Quit).unwrap();
             };
             let mut terminal = Terminal::new(TestBackend::new(40, 12)).unwrap();
             let render = |frame: &mut Frame, area, _: &State, _| {
@@ -422,7 +422,7 @@ async fn typed_step_injection_and_restore_work_in_all_four_loops() {
                     .await
                     .unwrap();
                 count_is(&mut client, 20).await;
-                assert!(stale_tx.send(Action::Add(99)).is_err());
+                assert!(stale_tx.try_send(Action::Add(99)).is_err());
                 let update = client.updates(None).await.unwrap();
                 assert_eq!(update.history.checkpoint.state["count"], 20);
                 assert_eq!(

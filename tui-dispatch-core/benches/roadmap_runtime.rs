@@ -100,7 +100,7 @@ async fn events(sample: usize) {
             latencies.push(then.elapsed().as_nanos());
         }
         let elapsed = start.elapsed().as_nanos();
-        quit.send(Message::Quit).unwrap();
+        quit.try_send(Message::Quit).unwrap();
         (elapsed, latencies)
     };
     let (result, (elapsed, mut latency)) = tokio::join!(running, driver);
@@ -182,7 +182,7 @@ async fn idle(sample: usize) {
         let wall_ns = start.elapsed().as_nanos();
         let cpu_used = cpu_ns().zip(cpu).map(|(end, begin)| end - begin);
         let extra = json!({"cpu_ns":cpu_used,"wall_ns":wall_ns,"runtime_polls":polls.load(SeqCst)-initial_polls,"runtime_wakes":wakes.load(SeqCst)-initial_wakes});
-        quit.send(Message::Quit).unwrap();
+        quit.try_send(Message::Quit).unwrap();
         (wall_ns, extra)
     };
     let (result, (elapsed, extra)) = tokio::join!(running, driver);

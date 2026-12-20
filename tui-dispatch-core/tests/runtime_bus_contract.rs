@@ -399,7 +399,7 @@ fn _compile_pass_bus_signatures() {
     // action_tx is clone-able and Send
     let tx = runtime.action_tx();
     let _spawn: tokio::task::JoinHandle<()> = tokio::spawn(async move {
-        let _ = tx.send(TestAction::Tick);
+        let _ = tx.try_send(TestAction::Tick);
     });
 
     let (bus, kb) = make_bus();

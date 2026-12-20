@@ -103,7 +103,7 @@ async fn buffered_search_and_selection_match_the_production_loop() {
                 break;
             }
         }
-        actions.send(Action::Quit).unwrap();
+        actions.try_send(Action::Quit).unwrap();
     };
     tokio::time::timeout(Duration::from_secs(2), async {
         tokio::try_join!(run, async {
@@ -114,6 +114,107 @@ async fn buffered_search_and_selection_match_the_production_loop() {
     .await
     .unwrap()
     .unwrap();
+}
+
+#[cfg(feature = "observation")]
+#[tokio::test]
+async fn bounded_search_can_report_rejected_keys_and_recover_after_pause() {
+    use crossterm::event::KeyCode;
+    use ratatui::{backend::TestBackend, layout::Rect, Frame, Terminal};
+    use tui_dispatch::{
+        runtime::{DebugAdapter, ProcessingCommand},
+        ActionSendError, EventKind, RenderContext, RuntimeActionSender,
+    };
+
+    #[derive(Default)]
+    struct ResumeOnF2(bool);
+
+    impl DebugAdapter<State, Action> for ResumeOnF2 {
+        fn render(
+            &mut self,
+            frame: &mut Frame,
+            state: &State,
+            ctx: RenderContext,
+            render: &mut dyn FnMut(&mut Frame, Rect, &State, RenderContext),
+        ) {
+            render(frame, frame.area(), state, ctx);
+        }
+
+        fn handle_event(
+            &mut self,
+            event: &EventKind,
+            _: &State,
+            _: &RuntimeActionSender<Action>,
+        ) -> Option<bool> {
+            if matches!(event, EventKind::Key(key) if key.code == KeyCode::F(2)) {
+                self.0 = true;
+                return Some(false);
+            }
+            None
+        }
+
+        fn log_action(&mut self, _: &Action) {}
+
+        fn is_enabled(&self) -> bool {
+            false
+        }
+
+        fn take_processing_command(&mut self) -> Option<ProcessingCommand<State, Action>> {
+            std::mem::take(&mut self.0).then_some(ProcessingCommand::ResumeProcessing)
+        }
+    }
+
+    for report_rejections in [false, true] {
+        let rejected = Rc::new(RefCell::new(Vec::new()));
+        let reported = Rc::clone(&rejected);
+        let app = App::new(ScriptedBackend::default(), |runtime, _| {
+            let mut runtime = runtime
+                .with_action_capacity(1)
+                .with_debug(ResumeOnF2::default())
+                .with_event_source(|tx, stop| {
+                    for name in ["x", "y", "f2", "end", "u", "i", "enter", "ctrl+c"] {
+                        tx.send(RawEvent::Key(parse_key_string(name).unwrap()))
+                            .unwrap();
+                    }
+                    tokio::spawn(async move { stop.cancelled().await })
+                });
+            if report_rejections {
+                runtime = runtime.with_event_send_error_handler(move |error| {
+                    let ActionSendError::Full(Action::DraftChanged(draft)) = error else {
+                        panic!("unexpected rejection: {error:?}");
+                    };
+                    reported.borrow_mut().push(draft);
+                });
+            }
+            runtime
+                .debug_command(ProcessingCommand::PauseProcessing)
+                .unwrap();
+            runtime.enqueue(Action::DraftChanged("t".into())).unwrap();
+            runtime
+        });
+
+        let mut submitted = String::new();
+        let result = tokio::time::timeout(
+            Duration::from_secs(2),
+            app.run(
+                Terminal::new(TestBackend::new(88, 20)).unwrap(),
+                |_, state| {
+                    submitted.clone_from(&state.query);
+                },
+            ),
+        )
+        .await
+        .unwrap();
+
+        if report_rejections {
+            result.unwrap();
+            assert_eq!(rejected.borrow().as_slice(), ["x", "y"]);
+            assert_eq!(submitted, "tui");
+        } else {
+            assert_eq!(result.unwrap_err().kind(), io::ErrorKind::WouldBlock);
+            assert!(submitted.is_empty());
+        }
+    }
 }
 
 #[tokio::test]

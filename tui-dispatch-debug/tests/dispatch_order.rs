@@ -128,7 +128,7 @@ async fn direct_and_routed_loops_preserve_mixed_backlog_through_quit() {
                 let sender = sender.clone();
                 let ready = ready.clone();
                 ctx.tasks().spawn(format!("fetch-{i}"), async move {
-                    sender.send(Add(1)).unwrap();
+                    sender.try_send(Add(1)).unwrap();
                     ready.send(()).unwrap();
                     Loaded(10)
                 });
@@ -166,8 +166,8 @@ async fn direct_and_routed_loops_preserve_mixed_backlog_through_quit() {
             for _ in 0..PAIRS {
                 completed.recv().await.unwrap();
             }
-            sender.send(Quit).unwrap();
-            sender.send(Add(100)).unwrap();
+            sender.try_send(Quit).unwrap();
+            sender.try_send(Add(100)).unwrap();
             run.await.unwrap();
         })
         .await

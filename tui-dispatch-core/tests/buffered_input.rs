@@ -162,8 +162,8 @@ async fn a_perpetually_nonempty_action_queue_cannot_starve_input() {
             tokio::spawn(async move { stop.cancelled().await })
         });
     let tx = runtime.action_tx();
-    tx.send(Background).unwrap();
-    tx.send(Background).unwrap();
+    tx.try_send(Background).unwrap();
+    tx.try_send(Background).unwrap();
     let mut terminal = Terminal::new(TestBackend::new(1, 1)).unwrap();
     let mut input_actions = Vec::new();
     tokio::time::timeout(
@@ -175,7 +175,7 @@ async fn a_perpetually_nonempty_action_queue_cannot_starve_input() {
             |message| {
                 if *message == Background {
                     // Refill synchronously while another background root is queued.
-                    tx.send(Background).unwrap();
+                    tx.try_send(Background).unwrap();
                 } else {
                     input_actions.push(message.clone());
                 }

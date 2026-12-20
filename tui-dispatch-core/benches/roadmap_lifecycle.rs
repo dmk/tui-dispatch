@@ -206,7 +206,7 @@ where
             assert!(initial.is_pending());
             let start = Instant::now();
             if exit == "quit" {
-                tx.send(Completion::Quit).unwrap();
+                tx.try_send(Completion::Quit).unwrap();
                 running.as_mut().await.unwrap();
             }
             // Cancellation starts here, after the initial render has parked.

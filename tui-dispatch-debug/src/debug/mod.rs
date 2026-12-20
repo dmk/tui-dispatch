@@ -399,7 +399,7 @@ where
             .map(|outcome| {
                 for action in outcome.actions {
                     action_tx
-                        .send(action)
+                        .try_send(action)
                         .expect("enqueue debugger event action");
                 }
                 outcome.needs_render

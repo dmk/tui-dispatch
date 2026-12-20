@@ -33,6 +33,12 @@ to inspect the mounted widgets. Press F12 again to resume. W saves a JSON state
 snapshot while the debugger is open. This mode uses the built-in
 [debug layer](../../debugging/debug-layer/).
 
+Crate Scout uses the default unbounded action queue. In the bounded test
+configuration, typing while debugger processing is paused can fill the queue.
+The first rejected edit then ends the run with a visible I/O error. The same
+test installs `with_event_send_error_handler` to capture each rejected edit,
+then resumes and submits the query using later keystrokes.
+
 ## Patterns to copy
 
 - Keep the submitted query, page, selection, and request state in the store.

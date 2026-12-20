@@ -199,7 +199,7 @@ async fn restore_disconnects_old_producers_and_accepts_new_work() {
     })
     .await
     .unwrap();
-    assert!(stale.send(TestAction::Add(99)).is_err());
+    assert!(stale.try_send(TestAction::Add(99)).is_err());
     app.runtime_mut()
         .tasks()
         .spawn("new", async { TestAction::Add(5) });

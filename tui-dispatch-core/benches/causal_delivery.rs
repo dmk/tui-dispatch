@@ -60,7 +60,7 @@ fn main() {
                         &mut terminal,
                         |_, _, state, _| {
                             if *state == total_roots {
-                                tx.send(Msg::Quit).unwrap();
+                                tx.try_send(Msg::Quit).unwrap();
                             }
                         },
                         |_, _| Vec::<Msg>::new(),
@@ -70,7 +70,7 @@ fn main() {
                             if mixed {
                                 let tx = tx.clone();
                                 ctx.tasks().spawn(key, async move {
-                                    tx.send(Msg::External).unwrap();
+                                    tx.try_send(Msg::External).unwrap();
                                     Msg::Loaded
                                 });
                             } else {

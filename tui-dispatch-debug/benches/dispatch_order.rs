@@ -217,7 +217,7 @@ mod unix {
                         Msg::Fetch => {}
                     }
                     if external.len() + loaded.len() == pairs * 2 {
-                        sender.send(Msg::Quit).unwrap();
+                        sender.try_send(Msg::Quit).unwrap();
                     }
                     false
                 },
@@ -226,7 +226,7 @@ mod unix {
                         let sender = sender.clone();
                         let wakeup = step_wakeup.clone();
                         ctx.tasks().spawn(format!("fetch-{i}"), async move {
-                            sender.send(Msg::External(Instant::now())).unwrap();
+                            sender.try_send(Msg::External(Instant::now())).unwrap();
                             if let Some(wakeup) = wakeup {
                                 wakeup.notify_one();
                             }

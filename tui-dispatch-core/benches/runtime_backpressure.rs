@@ -3,7 +3,7 @@ use std::{hint::black_box, time::Instant};
 
 use ratatui::{backend::TestBackend, Terminal};
 use tokio_stream::StreamExt;
-use tui_dispatch_core::{Action, ReducerResult, Runtime};
+use tui_dispatch_core::{testing::key, Action, ActionSendError, RawEvent, ReducerResult, Runtime};
 
 const SAMPLES: usize = 9;
 const STREAM_ITEMS: usize = 8_192;
@@ -90,6 +90,119 @@ fn measure(label: &str, capacity: Option<usize>, mut sample: impl FnMut() -> f64
     );
 }
 
+#[derive(Clone, Debug)]
+struct Delivery(Instant);
+
+impl Action for Delivery {
+    fn name(&self) -> &'static str {
+        "delivery"
+    }
+}
+
+fn delivery_runtime(capacity: Option<usize>) -> Runtime<(), Delivery> {
+    let runtime = Runtime::new((), |_, _| ReducerResult::unchanged());
+    match capacity {
+        Some(capacity) => runtime.with_action_capacity(capacity),
+        None => runtime,
+    }
+}
+
+async fn measure_delivery(
+    mut runtime: Runtime<(), Delivery>,
+    inputs_per_event: usize,
+) -> (f64, f64) {
+    let mut terminal = Terminal::new(TestBackend::new(1, 1)).unwrap();
+    let mut latencies = Vec::with_capacity(STREAM_ITEMS);
+    let start = Instant::now();
+    runtime
+        .run(
+            &mut terminal,
+            |_, _, _, _| {},
+            |_, _| vec![Delivery(Instant::now()); inputs_per_event],
+            |action| {
+                latencies.push(action.0.elapsed().as_nanos());
+                latencies.len() == STREAM_ITEMS
+            },
+        )
+        .await
+        .unwrap();
+    let ns_per_root = start.elapsed().as_nanos() as f64 / STREAM_ITEMS as f64;
+    latencies.sort_unstable();
+    let p99 = latencies[(STREAM_ITEMS * 99).div_ceil(100) - 1] as f64;
+    (ns_per_root, p99)
+}
+
+async fn external_delivery(capacity: Option<usize>, try_first: bool) -> (f64, f64) {
+    let runtime =
+        delivery_runtime(capacity).with_event_source(|_, _| tokio::spawn(std::future::pending()));
+    let tx = runtime.action_tx();
+    let producer = tokio::spawn(async move {
+        for _ in 0..STREAM_ITEMS {
+            let action = Delivery(Instant::now());
+            let pending = if try_first {
+                match tx.try_send(action) {
+                    Ok(()) => continue,
+                    Err(ActionSendError::Full(action)) => action,
+                    Err(error) => panic!("unexpected rejection: {error}"),
+                }
+            } else {
+                action
+            };
+            tx.send(pending).await.unwrap();
+        }
+    });
+    let sample = measure_delivery(runtime, 0).await;
+    producer.await.unwrap();
+    sample
+}
+
+async fn rejected_input(capacity: Option<usize>) -> (f64, f64) {
+    use std::{cell::Cell, rc::Rc};
+
+    let rejected = Rc::new(Cell::new(0));
+    let reported = rejected.clone();
+    let enter = key("enter");
+    let runtime = delivery_runtime(capacity)
+        .with_event_send_error_handler(move |error| {
+            assert!(matches!(error, ActionSendError::Full(_)));
+            reported.set(reported.get() + 1);
+        })
+        .with_event_source(move |tx, _| {
+            for _ in 0..STREAM_ITEMS {
+                tx.send(RawEvent::Key(enter)).unwrap();
+            }
+            tokio::spawn(std::future::pending())
+        });
+    let sample = measure_delivery(runtime, 2).await;
+    assert_eq!(
+        rejected.get(),
+        if capacity.is_some() { STREAM_ITEMS } else { 0 }
+    );
+    sample
+}
+
+fn measure_delivery_samples(
+    label: &str,
+    capacity: Option<usize>,
+    mut trial: impl FnMut() -> (f64, f64),
+) {
+    black_box(trial());
+    let samples: Vec<_> = (0..SAMPLES).map(|_| trial()).collect();
+    let mut throughput = samples.iter().map(|sample| sample.0).collect::<Vec<_>>();
+    let mut p99 = samples.iter().map(|sample| sample.1).collect::<Vec<_>>();
+    throughput.sort_by(f64::total_cmp);
+    p99.sort_by(f64::total_cmp);
+    println!(
+        "{label:20} capacity={capacity:?} ns/root={:.1}/{:.1}/{:.1} p99_ns={:.0}/{:.0}/{:.0}",
+        throughput[0],
+        throughput[SAMPLES / 2],
+        throughput[SAMPLES - 1],
+        p99[0],
+        p99[SAMPLES / 2],
+        p99[SAMPLES - 1],
+    );
+}
+
 fn main() {
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -107,8 +220,18 @@ fn main() {
         measure("task ns/item", capacity, || {
             rt.block_on(throughput(capacity, false))
         });
+        for (label, try_first) in [("wait", false), ("try then wait", true)] {
+            measure_delivery_samples(label, capacity, || {
+                rt.block_on(external_delivery(capacity, try_first))
+            });
+        }
         #[cfg(feature = "debug")]
         paused::measure_control(&rt, capacity);
+    }
+    for capacity in [None, Some(1)] {
+        measure_delivery_samples("two actions per key", capacity, || {
+            rt.block_on(rejected_input(capacity))
+        });
     }
 }
 

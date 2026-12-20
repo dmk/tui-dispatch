@@ -5,9 +5,9 @@ use tokio_util::sync::CancellationToken;
 
 use crate::{
     runtime::{draw_frame, Direct, EventBusRouting},
-    Action, BindingContext, ComponentId, EffectContext, EventBus, EventContext, EventKind,
-    EventOutcome, EventRoutingState, NoEffect, RawEvent, RenderContext, Runtime, RuntimeStore,
-    Store,
+    Action, ActionSendError, BindingContext, ComponentId, EffectContext, EventBus, EventContext,
+    EventKind, EventOutcome, EventRoutingState, NoEffect, RawEvent, RenderContext, Runtime,
+    RuntimeStore, Store,
 };
 
 type EffectHandler<A, E> = dyn FnMut(E, &mut EffectContext<A>);
@@ -152,11 +152,19 @@ impl<S: 'static, A: Action, E, St: RuntimeStore<S, A, E>, Routing>
     }
 
     /// Queue an action without bypassing middleware or effects.
+    ///
+    /// Panics if the queue is full or the harness has stopped.
     pub fn enqueue(&self, action: A) {
-        assert!(!self.stopped, "runtime harness has stopped");
-        self.runtime
-            .enqueue(action)
-            .expect("enqueue harness action");
+        self.try_enqueue(action).expect("enqueue harness action");
+    }
+
+    /// Queue an action without waiting. Returns the action if the queue is
+    /// full or the harness has stopped.
+    pub fn try_enqueue(&self, action: A) -> Result<(), ActionSendError<A>> {
+        if self.stopped {
+            return Err(ActionSendError::Closed(action));
+        }
+        self.runtime.enqueue(action)
     }
 
     /// Apply a debugger request and settle the permitted work.

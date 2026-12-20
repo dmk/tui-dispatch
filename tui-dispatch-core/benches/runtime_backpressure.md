@@ -101,3 +101,69 @@ The first transport recheck used 292.05 bytes per root in disabled stepped
 delivery. Removing the extra nested async state from unbounded tasks saved
 64 bytes per root across all four modes. The final allocation counts and
 stepped timing stay inside the existing [dispatch order review budgets](../../tui-dispatch-debug/benches/dispatch_order.md).
+
+## Item 24 action delivery recheck
+
+Measured 2026-12-20 on an Apple M4 Mac mini, Darwin 25.6.0 arm64, using
+Rust 1.95.0 (`59807616e`, LLVM 22.1.2). The baseline uses
+`2f5d8c0e564aedb402bec5f1a22b11aa50f1aac9` and the same benchmark, with
+the old `send` and `send_async` method names. The result uses the item 24 change.
+Use the three `runtime_backpressure` commands above for each revision. Each
+configuration ran three processes, with one warmup and nine timed samples per
+process. The ranges below are across process medians.
+
+The external producer sends 8,192 timestamped actions to the production loop.
+It either awaits every send or tries an immediate send and waits only on
+`Full`. Latency runs from the initial attempt through dequeue, including any
+wait for capacity. The input fixture preloads two-action keys. At capacity one
+it accepts one action and reports the other for each input. The reported cost
+per root includes raw event preparation and rejection handling. Both fixtures
+use a current-thread Tokio executor and a 1×1 test terminal. Terminal creation
+and latency sorting are outside the timer.
+
+| Core features | Workload | Capacity | Before ns/root | After ns/root | Before p99, ns | After p99, ns |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Tasks, subscriptions | Wait | 1 | 197–201 | 195–206 | 375 | 375–416 |
+| Tasks, subscriptions | Try then wait | 1 | 198–202 | 202–208 | 375 | 416–417 |
+| Tasks, subscriptions | Wait | 16 | 72–75 | 74–76 | 1,292–1,417 | 1,416–1,417 |
+| Tasks, subscriptions | Try then wait | 16 | 67–69 | 69–70 | 1,209–1,333 | 1,333–1,334 |
+| Tasks, subscriptions | Immediate | Unbounded | 55–78 | 55–78 | 282,083–404,000 | 284,625–402,417 |
+| Tasks, subscriptions | Rejected input | 1 | 95–115 | 96–105 | 84 | 84 |
+| Also debug | Wait | 16 | 92–95 | 93–94 | 1,667–1,708 | 1,667–1,708 |
+| Also debug | Try then wait | 16 | 84–85 | 84 | 1,542 | 1,542 |
+| Also debug | Rejected input | 1 | 139–145 | 139–141 | 125 | 125 |
+| Also debug and testing-time | Wait | 16 | 93–94 | 92–93 | 1,708 | 1,667–1,708 |
+| Also debug and testing-time | Try then wait | 16 | 77–83 | 77–82 | 1,458–1,542 | 1,417–1,542 |
+| Also debug and testing-time | Rejected input | 1 | 142–144 | 140–142 | 125 | 125 |
+
+At capacity 16, the minimal stream and task paths measured 173–178 and
+287–298 ns/item after the change. The production debug adapter measured
+2.50–2.75 µs per step, 255–265 ns/item after resume, and 10.54–11.00 µs
+for cancellation at capacity 16. All are within the item 19 budgets. Both
+debug configurations still hold exactly one in-flight stream payload beyond
+the configured root capacity and show zero idle runtime wakes while paused.
+
+The capacity-one try-then-wait p99 shifted by roughly one 42 ns clock tick in
+the minimal build. The debug build kept its 458–459 ns range at that capacity.
+The same Tokio admission paths back both revisions, so the observed changes
+are acceptable at this measurement resolution. Review repeated minimal
+capacity-one results above 220 ns/root or 500 ns p99, capacity-16 results above
+85 ns/root or 1.6 µs p99, and rejected input above 120 ns per admitted root or
+125 ns p99. Keep using item 19's bounds and wake expectations.
+
+The existing debugger fixture rechecks unbounded immediate sends interleaved
+with task completions, with a 4 KiB state, 128-record history, and 256 action
+pairs per batch. The command is the item 19 `dispatch_order` command above.
+Alternating the two builds over three process runs each produced these ranges
+for stepped delivery.
+
+| Debug collection | Before million roots/s | After million roots/s | Before task p99, µs | After task p99, µs | Allocations per root, both builds |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Disabled | 1.97–2.38 | 2.25–2.44 | 23.38–27.25 | 22.71–27.25 | 1.04 |
+| No client | 1.27–1.46 | 1.38–1.44 | 53.08–60.42 | 54.12–57.38 | 8.56 |
+| Polling client | 0.83–0.93 | 0.86–0.87 | 232.92–253.46 | 239.12–242.88 | 10.09 |
+| Unread client snapshot | 1.30–1.39 | 1.38–1.44 | 55.71–61.96 | 55.71–58.67 | 8.56 |
+
+Both builds allocated 222 bytes per root with collection disabled, 4,994
+with collection alone or an unread snapshot, and 6,290 with a polling client.
+The existing transport review budgets apply.

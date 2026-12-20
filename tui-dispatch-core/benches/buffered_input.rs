@@ -68,7 +68,7 @@ async fn sample(routed: bool, burst: usize, busy: bool) -> (u128, u128, u128) {
     let actions = runtime.action_tx();
     if busy {
         for _ in 0..8 {
-            actions.send(Message::Background).unwrap();
+            actions.try_send(Message::Background).unwrap();
         }
     }
 
@@ -84,7 +84,7 @@ async fn sample(routed: bool, burst: usize, busy: bool) -> (u128, u128, u128) {
     };
     let quit = |message: &Message| {
         if *message == Message::Background {
-            actions.send(Message::Background).unwrap();
+            actions.try_send(Message::Background).unwrap();
         }
         *message == Message::Quit
     };
@@ -129,7 +129,7 @@ async fn sample(routed: bool, burst: usize, busy: bool) -> (u128, u128, u128) {
             }
         }
         let per_key = start.elapsed().as_nanos() / KEYS as u128;
-        actions.send(Message::Quit).unwrap();
+        actions.try_send(Message::Quit).unwrap();
         latencies.sort_unstable();
         (
             per_key,

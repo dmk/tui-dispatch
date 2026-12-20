@@ -132,7 +132,7 @@ where
     let action_tx = runtime.action_tx();
     tokio::spawn(async move {
         while let Some(batch) = ingest_rx.recv().await {
-            if action_tx.send(Action::LogsAppended(batch)).is_err() {
+            if action_tx.send(Action::LogsAppended(batch)).await.is_err() {
                 break;
             }
         }

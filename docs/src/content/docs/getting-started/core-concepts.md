@@ -112,9 +112,18 @@ subscriptions share a FIFO once they enter the runtime queue. Debugger tracing
 preserves that order, and a debugger step consumes its next root action. A quit
 action takes its place in the queue and stops the loop when dequeued.
 
-`Runtime::action_tx()` returns a cloneable `RuntimeActionSender<A>`. Its
-`send(action)` method enqueues synchronously and returns the action in
-`ActionSendError::Full` or `ActionSendError::Closed` when admission fails.
+`Runtime::action_tx()` returns a cloneable `RuntimeActionSender<A>`. Both it and
+the sender from `ActionChannel` (available with the `subscriptions` feature)
+offer the same sending operations.
+
+- `try_send(action)` attempts admission immediately and returns the original
+  action in `ActionSendError::Full` or `ActionSendError::Closed`.
+- `send(action).await` waits for capacity and returns the original action in
+  the error if the receiver closes. Cancelling the future drops the unsent action.
+
+Migrate previous synchronous `sender.send(action)` calls to
+`sender.try_send(action)` and replace `sender.send_async(action).await` with
+`sender.send(action).await`.
 
 #### Bounded action delivery
 
@@ -127,18 +136,24 @@ let mut runtime = Runtime::new(state, reducer).with_action_capacity(64);
 let sender = runtime.action_tx();
 tokio::spawn(async move {
     while let Some(action) = input.recv().await {
-        if sender.send_async(action).await.is_err() {
+        if sender.send(action).await.is_err() {
             break;
         }
     }
 });
 ```
 
-Use `send_async` from a separate producer task to wait for capacity. Synchronous
-`Runtime::enqueue` and `EffectContext::emit` return the same admission errors as
-`send`. Actions returned by an event mapper or EventBus are offered in order.
-By default, the first failed admission ends the run with an I/O error. Install
-`with_event_send_error_handler` to receive each rejected action and keep running.
+Wait for capacity from a separate producer task so the runtime can drain its
+queue. `Runtime::enqueue`, `EffectContext::emit`, and the test harness's
+`try_enqueue` are immediate operations with the same errors as `try_send`.
+
+The runtime offers actions returned by an event mapper or EventBus in order.
+By default, the first rejection ends the run with an I/O error. This makes missed
+input visible when the app has supplied no way to report it. To keep running,
+install `with_event_send_error_handler`. The handler receives each rejected
+action. For example, if an event produces two actions with one free slot, the
+runtime can dispatch the first action and hand ownership of the second to the
+handler.
 
 During active processing, actions admitted for one input event finish their
 synchronous dispatches before the next event is routed. Buffered keys can read

@@ -115,8 +115,8 @@ async fn runtime_action_tx_clone_can_dispatch_from_other_task() {
 
     let tx = runtime.action_tx();
     tokio::spawn(async move {
-        tx.send(TestAction::Tick).expect("tx alive");
-        tx.send(TestAction::Quit).expect("tx alive");
+        tx.try_send(TestAction::Tick).expect("tx alive");
+        tx.try_send(TestAction::Quit).expect("tx alive");
     });
 
     let mut term = test_terminal();
@@ -395,7 +395,7 @@ async fn dispatch_error_handler_continue_keeps_loop_alive_until_quit() {
         // After both Ticks have hit the handler, signal Quit. Removes the
         // timing-window assumption of a fixed pre-Quit sleep.
         if *n >= 2 {
-            let _ = tx_for_handler.send(TestAction::Quit);
+            let _ = tx_for_handler.try_send(TestAction::Quit);
         }
         DispatchErrorPolicy::Continue
     });
@@ -516,7 +516,7 @@ fn _compile_pass_helper_signatures() {
     // action_tx returns a Send-able UnboundedSender suitable for spawning
     let tx = runtime.action_tx();
     let _spawnable: tokio::task::JoinHandle<()> = tokio::spawn(async move {
-        let _ = tx.send(TestAction::Tick);
+        let _ = tx.try_send(TestAction::Tick);
     });
 
     let effect_runtime = Runtime::new(TestState::default(), effect_reducer);

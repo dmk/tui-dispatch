@@ -1,6 +1,13 @@
-use std::time::Duration;
+use std::{
+    future::{poll_fn, Future},
+    pin::Pin,
+    task::Poll,
+    time::Duration,
+};
 
 use ratatui::{backend::TestBackend, Terminal};
+#[cfg(feature = "subscriptions")]
+use tui_dispatch_core::ActionChannel;
 use tui_dispatch_core::{
     runtime::ActionSendError, Action, DefaultBindingContext as Context, EventBus,
     EventRoutingState, HandlerResponse, Keybindings, NumericComponentId as Id, RawEvent,
@@ -48,6 +55,40 @@ fn reduce(state: &mut State, action: Message) -> ReducerResult {
     ReducerResult::changed()
 }
 
+async fn assert_waiting<T>(mut future: Pin<&mut impl Future<Output = T>>) {
+    poll_fn(|cx| {
+        assert!(future.as_mut().poll(cx).is_pending());
+        Poll::Ready(())
+    })
+    .await;
+}
+
+#[cfg(feature = "subscriptions")]
+#[tokio::test]
+async fn custom_sender_recovers_actions_and_waits_for_capacity() {
+    let (tx, mut rx) = ActionChannel::bounded(1);
+    tx.try_send(Message::Add(1)).unwrap();
+    assert_eq!(
+        tx.try_send(Message::Add(2)),
+        Err(ActionSendError::Full(Message::Add(2)))
+    );
+    let mut waiting = Box::pin(tx.send(Message::Add(3)));
+    assert_waiting(waiting.as_mut()).await;
+    assert_eq!(rx.recv().await, Some(Message::Add(1)));
+    waiting.await.unwrap();
+
+    let mut closing = Box::pin(tx.send(Message::Add(4)));
+    assert_waiting(closing.as_mut()).await;
+    rx.close();
+    assert_eq!(closing.await.unwrap_err().0, Message::Add(4));
+    assert_eq!(rx.recv().await, Some(Message::Add(3)));
+    assert_eq!(rx.recv().await, None);
+    assert_eq!(
+        tx.try_send(Message::Quit),
+        Err(ActionSendError::Closed(Message::Quit))
+    );
+}
+
 #[tokio::test]
 async fn synchronous_and_waiting_senders_recover_actions_on_full_and_closed() {
     let runtime = Runtime::new(State::default(), reduce).with_action_capacity(1);
@@ -59,21 +100,76 @@ async fn synchronous_and_waiting_senders_recover_actions_on_full_and_closed() {
     ));
     assert_eq!(runtime.pending_action_count(), 1);
 
-    let mut blocked = Box::pin(tx.send_async(Message::Add(3)));
-    assert!(
-        std::future::poll_fn(|cx| {
-            use std::future::Future;
-            std::task::Poll::Ready(blocked.as_mut().poll(cx).is_pending())
-        })
-        .await
-    );
+    let mut blocked = Box::pin(tx.send(Message::Add(3)));
+    assert_waiting(blocked.as_mut()).await;
     drop(runtime);
     tx.closed().await;
     assert_eq!(blocked.await.unwrap_err().0, Message::Add(3));
     assert!(matches!(
-        tx.send(Message::Add(4)),
+        tx.try_send(Message::Add(4)),
         Err(ActionSendError::Closed(Message::Add(4)))
     ));
+}
+
+#[cfg(feature = "testing-time")]
+#[tokio::test]
+async fn harness_fallible_enqueue_reports_full_and_stopped() {
+    use tui_dispatch_core::testing::RuntimeTestHarness;
+
+    let runtime = Runtime::new(State::default(), reduce).with_action_capacity(1);
+    let tx = runtime.action_tx();
+    let mut app = RuntimeTestHarness::from_runtime(runtime)
+        .with_quit_predicate(|action| *action == Message::Quit);
+    app.try_enqueue(Message::Add(1)).unwrap();
+    assert_eq!(
+        app.try_enqueue(Message::Add(2)),
+        Err(ActionSendError::Full(Message::Add(2)))
+    );
+    let mut waiting = Box::pin(tx.send(Message::Add(3)));
+    assert_waiting(waiting.as_mut()).await;
+    app.run_until_idle().await;
+    waiting.await.unwrap();
+    app.run_until_idle().await;
+    assert_eq!(app.take_actions(), [Message::Add(1), Message::Add(3)]);
+
+    app.try_enqueue(Message::Quit).unwrap();
+    app.run_until_idle().await;
+    assert!(app.is_stopped());
+    assert_eq!(
+        app.try_enqueue(Message::Add(4)),
+        Err(ActionSendError::Closed(Message::Add(4)))
+    );
+}
+
+fn buffered_keys(
+    tx: tokio::sync::mpsc::UnboundedSender<RawEvent>,
+    stop: tokio_util::sync::CancellationToken,
+) -> tokio::task::JoinHandle<()> {
+    for key in ["1", "2", "esc"] {
+        tx.send(RawEvent::Key(tui_dispatch_core::testing::key(key)))
+            .unwrap();
+    }
+    tokio::spawn(async move { stop.cancelled().await })
+}
+
+fn burst(event: &tui_dispatch_core::EventKind, state: &State) -> Vec<Message> {
+    use crossterm::event::KeyCode;
+
+    let tui_dispatch_core::EventKind::Key(key) = event else {
+        unreachable!()
+    };
+    match key.code {
+        KeyCode::Char('1') => vec![Message::Add(1), Message::Add(2), Message::Add(3)],
+        KeyCode::Char('2') => {
+            assert_eq!(state.0, [1]);
+            vec![Message::Add(4)]
+        }
+        KeyCode::Esc => {
+            assert_eq!(state.0, [1, 4]);
+            vec![Message::Quit]
+        }
+        _ => unreachable!(),
+    }
 }
 
 #[tokio::test]
@@ -81,19 +177,12 @@ async fn routed_event_actions_report_saturation_without_staging() {
     let rejected = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
     let observed = rejected.clone();
     let runtime = Runtime::new(State::default(), reduce)
-        .with_action_capacity(2)
+        .with_action_capacity(1)
         .with_event_send_error_handler(move |error| observed.borrow_mut().push(error))
-        .with_event_source(|tx, _| {
-            tokio::spawn(async move {
-                tx.send(RawEvent::Key(tui_dispatch_core::testing::key("enter")))
-                    .unwrap();
-            })
-        });
+        .with_event_source(buffered_keys);
     let feeder = runtime.action_tx();
     let mut bus = EventBus::new();
-    bus.register_global(|_, _| {
-        HandlerResponse::actions([Message::Add(1), Message::Quit, Message::Add(2)])
-    });
+    bus.register_global(|event, state| HandlerResponse::actions(burst(&event.kind, state)));
     let mut runtime = runtime.with_event_bus(bus, Keybindings::new());
     let mut terminal = Terminal::new(TestBackend::new(1, 1)).unwrap();
     tokio::time::timeout(
@@ -107,13 +196,86 @@ async fn routed_event_actions_report_saturation_without_staging() {
     .await
     .unwrap()
     .unwrap();
-    assert_eq!(runtime.state().0, [1]);
-    assert!(matches!(
+    assert_eq!(runtime.state().0, [1, 4]);
+    assert_eq!(
         rejected.borrow().as_slice(),
-        [ActionSendError::Full(Message::Add(2))]
-    ));
+        [
+            ActionSendError::Full(Message::Add(2)),
+            ActionSendError::Full(Message::Add(3))
+        ]
+    );
     assert!(feeder.is_closed());
     assert_eq!(runtime.pending_action_count(), 0);
+}
+
+#[tokio::test]
+async fn direct_events_keep_processing_after_reported_rejections() {
+    let rejected = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let observed = rejected.clone();
+    let mut runtime = Runtime::new(State::default(), reduce)
+        .with_action_capacity(1)
+        .with_event_send_error_handler(move |error| observed.borrow_mut().push(error))
+        .with_event_source(buffered_keys);
+    let mut terminal = Terminal::new(TestBackend::new(1, 1)).unwrap();
+    tokio::time::timeout(
+        Duration::from_secs(2),
+        runtime.run_with_effects(
+            &mut terminal,
+            |_, _, _, _| {},
+            burst,
+            |action| *action == Message::Quit,
+            |_, _| {},
+        ),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    assert_eq!(runtime.state().0, [1, 4]);
+    assert_eq!(
+        rejected.borrow().as_slice(),
+        [
+            ActionSendError::Full(Message::Add(2)),
+            ActionSendError::Full(Message::Add(3))
+        ]
+    );
+}
+
+#[tokio::test]
+async fn effect_emissions_report_full_without_blocking_or_reordering() {
+    let mut runtime = Runtime::new(State::default(), |state: &mut State, action| {
+        let first = action == Message::Add(1);
+        let result = reduce(state, action).map_effect(|_| ());
+        if first {
+            result.with(())
+        } else {
+            result
+        }
+    })
+    .with_action_capacity(2)
+    .with_event_source(|_, stop| tokio::spawn(async move { stop.cancelled().await }));
+    runtime.enqueue(Message::Add(1)).unwrap();
+    runtime.enqueue(Message::Add(2)).unwrap();
+    let mut terminal = Terminal::new(TestBackend::new(1, 1)).unwrap();
+    tokio::time::timeout(
+        Duration::from_secs(2),
+        runtime.run_with_effects(
+            &mut terminal,
+            |_, _, _, _| {},
+            |_, _| None::<Message>,
+            |action| *action == Message::Add(3),
+            |(), ctx| {
+                ctx.emit(Message::Add(3)).unwrap();
+                assert_eq!(
+                    ctx.emit(Message::Add(4)),
+                    Err(ActionSendError::Full(Message::Add(4)))
+                );
+            },
+        ),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    assert_eq!(runtime.state().0, [1, 2]);
 }
 
 #[tokio::test]
@@ -349,14 +511,14 @@ mod controlled {
                 assert!(items.try_recv().is_err());
                 assert!(dispatched.try_recv().is_err());
                 assert!(matches!(
-                    sent.send(Message::Quit),
+                    sent.try_send(Message::Quit),
                     Err(ActionSendError::Full(Message::Quit))
                 ));
                 controls.apply(ResumeProcessing).await.unwrap();
                 for _ in 2..=6 {
                     assert_eq!(dispatched.recv().await.unwrap(), "add");
                 }
-                sent.send_async(Message::Quit).await.unwrap();
+                sent.send(Message::Quit).await.unwrap();
             };
             let (result, ()) = tokio::join!(
                 runtime.run(
@@ -401,6 +563,8 @@ mod controlled {
                 );
                 let mut terminal = Terminal::new(TestBackend::new(1, 1)).unwrap();
                 let assert_blocked = async {
+                    let mut external = Box::pin(old.send(Message::Add(99)));
+                    assert_waiting(external.as_mut()).await;
                     while task_ready.load(Ordering::SeqCst) == 0
                         || stream_ready.load(Ordering::SeqCst) == 0
                     {
@@ -416,6 +580,7 @@ mod controlled {
                             .await
                             .unwrap();
                         old.closed().await;
+                        assert_eq!(external.await.unwrap_err().0, Message::Add(99));
                     }
                 };
                 tokio::select! {

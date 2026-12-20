@@ -54,7 +54,7 @@ impl<A> SubscriptionPermit<'_, A> {
         match self {
             Self::Channel(permit) => permit.send(action),
             Self::Runtime(permit) => permit.send(RuntimeAction::plain(action)),
-            Self::RuntimeUnbounded(tx) => tx.send(action).is_ok(),
+            Self::RuntimeUnbounded(tx) => tx.try_send(action).is_ok(),
         }
     }
 }

@@ -19,5 +19,4 @@ pub use self::core::{
 #[cfg(feature = "debug")]
 pub use self::core::{ProcessingCommand, RestorePolicy};
 
-/// A synchronous admission failure carrying the original action.
-pub use tokio::sync::mpsc::error::TrySendError as ActionSendError;
+pub use crate::action_channel::ActionSendError;
