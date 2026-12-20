@@ -38,9 +38,9 @@ snapshot while the debugger is open. This mode uses the built-in
 - Keep the submitted query, page, selection, and request state in the store.
   Carry the loaded crate and its scroll position in the details screen variant.
 - Keep reducers synchronous. Emit effects to start or cancel work. Give searches
-  a shared task key so new work cancels the previous task, and validate request
-  identity before applying a completion. Use `RefreshableResource::begin()` when
-  a refresh should keep cached results visible.
+  a shared task key so new work cancels the previous task. Carry the resource's
+  request ID through the effect and completion. Use `begin_fresh()` for a new
+  query or page and `begin()` to refresh with cached results visible.
 - Mount the search field, result list, and palette through ComponentHost. Use
   EventBus modal routing for the palette and one command registry for command
   execution, shortcut lookup, and footer help. Keep the registry outside the
@@ -53,7 +53,6 @@ snapshot while the debugger is open. This mode uses the built-in
 
 | Workaround in Crate Scout | Roadmap follow-up |
 | --- | --- |
-| `src/state.rs` replaces the resource for a fresh page or query and keeps an app-wide request serial to reject older replies. | Item 22 adds a fresh-start operation that clears the data and advances the resource's existing generation. |
 | `scenario/` injects raw events into the real loop and waits for task completion or cancellation explicitly. | Item 23 adds a deterministic harness for routed runtimes and mounted widgets. |
 | `src/app.rs` and `src/ui.rs` share the registry through `Rc<RefCell<_>>`, supply a palette props adapter, and route live shortcuts by hand. | Item 25 simplifies mounted palette and live shortcut setup. |
 

@@ -16,7 +16,7 @@ impl SearchBackend for Catalog {
         let catalog = self.clone();
         async move {
             tokio::time::sleep(Duration::from_millis(140)).await;
-            Ok(catalog.page(&request))
+            Ok(catalog.page(&request.query, request.page))
         }
     }
 }
@@ -27,8 +27,8 @@ impl Catalog {
             .map(|packages| Self(packages.into()))
     }
 
-    fn page(&self, request: &Request) -> Page {
-        let query = request.query.to_ascii_lowercase();
+    fn page(&self, query: &str, page: usize) -> Page {
+        let query = query.to_ascii_lowercase();
         let matches: Vec<_> = self
             .0
             .iter()
@@ -37,7 +37,7 @@ impl Catalog {
             })
             .collect();
         let pages = matches.len().div_ceil(PAGE_SIZE).max(1);
-        let number = request.page.clamp(1, pages);
+        let number = page.clamp(1, pages);
         let items = matches
             .into_iter()
             .skip((number - 1) * PAGE_SIZE)
@@ -59,13 +59,8 @@ mod tests {
     #[test]
     fn offline_catalog_paginates_and_includes_full_crate_records() {
         let catalog = Catalog::bundled().unwrap();
-        let request = Request {
-            number: 1,
-            query: "TuI".into(),
-            page: 1,
-        };
-        let first = catalog.page(&request);
-        let second = catalog.page(&Request { page: 2, ..request });
+        let first = catalog.page("TuI", 1);
+        let second = catalog.page("TuI", 2);
         assert_eq!(first.items.len(), PAGE_SIZE);
         assert!(second.pages > 1);
         assert_eq!(second.number, 2);

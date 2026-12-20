@@ -13,7 +13,7 @@ use std::{
 use ratatui::{backend::TestBackend, Terminal};
 use serde::{Deserialize, Serialize};
 use tokio::sync::mpsc;
-use tui_dispatch::{parse_key_string, RawEvent, RuntimeActionSender};
+use tui_dispatch::{parse_key_string, RawEvent, ResourceRequestId, RuntimeActionSender};
 
 #[cfg(feature = "observation")]
 use tui_dispatch::observe::{DebugCollector, DebugRuntimeExt};
@@ -119,7 +119,7 @@ pub async fn run(scenario: Scenario) -> io::Result<Report> {
 #[derive(Default)]
 struct Drawn {
     state: Snapshot,
-    request: Option<u64>,
+    request: Option<ResourceRequestId>,
     frames: usize,
     #[cfg(test)]
     buffer: Option<ratatui::buffer::Buffer>,
@@ -186,7 +186,7 @@ impl Session {
             move |_frame, state| {
                 let mut drawn = capture.borrow_mut();
                 drawn.state = Snapshot::rendered(state);
-                drawn.request = state.active_request();
+                drawn.request = state.results.pending_request();
                 drawn.frames += 1;
                 #[cfg(test)]
                 {
@@ -232,7 +232,7 @@ impl Session {
                     |error| Ok(Err(error)),
                 )?;
                 if let Some(late) = self.backend.deliver(request, reply).await? {
-                    self.send(Action::DidSearch(request, late))?;
+                    self.send(late)?;
                 }
             }
             Step::NextPage(true) => self.send(Action::ChangePage(1))?,

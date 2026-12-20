@@ -231,6 +231,7 @@ pub struct ResourceRequestId(std::num::NonZeroU64);
 /// error without moving or cloning the retained data. Only the latest pending
 /// request can [`complete`](Self::complete), and only once. A failed refresh
 /// preserves the data and stores the error; a successful refresh replaces the data.
+/// Use [`begin_fresh`](Self::begin_fresh) to discard data when changing queries.
 /// No `Clone` or `Default` bounds on the payload or error are needed for updates.
 ///
 /// ```
@@ -284,7 +285,7 @@ impl<T, E> RefreshableResource<T, E> {
         self.data.as_ref()
     }
 
-    /// Returns the most recent accepted error, cleared by the next [`begin`](Self::begin).
+    /// Returns the most recent accepted error, cleared when a new request starts.
     pub fn error(&self) -> Option<&E> {
         self.error.as_ref()
     }
@@ -292,6 +293,11 @@ impl<T, E> RefreshableResource<T, E> {
     /// Returns whether a request is pending, independently of retained data.
     pub fn is_loading(&self) -> bool {
         self.pending.is_some()
+    }
+
+    /// Returns the ID of the current pending request, if any.
+    pub fn pending_request(&self) -> Option<ResourceRequestId> {
+        self.pending
     }
 
     /// Starts a new request, retaining data and clearing any error.
@@ -313,6 +319,22 @@ impl<T, E> RefreshableResource<T, E> {
         self.generation = generation;
         self.pending = Some(request);
         self.error = None;
+        request
+    }
+
+    /// Starts a new request, discarding retained data and clearing any error.
+    ///
+    /// Use this for a different query or page. It advances the same generation as
+    /// [`begin`](Self::begin), so replies to previous requests remain obsolete.
+    /// Cancel any superseded task separately.
+    ///
+    /// # Panics
+    ///
+    /// Panics if all `u64::MAX` generations have been used, before changing state.
+    #[must_use]
+    pub fn begin_fresh(&mut self) -> ResourceRequestId {
+        let request = self.begin();
+        self.data = None;
         request
     }
 
@@ -355,9 +377,12 @@ mod tests {
         resource.generation = u64::MAX - 1;
         let last = resource.begin();
         let before = resource.clone();
-        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| resource.begin()));
-        assert!(result.is_err());
-        assert_eq!(resource, before);
+        for start in [RefreshableResource::begin, RefreshableResource::begin_fresh] {
+            let result =
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| start(&mut resource)));
+            assert!(result.is_err());
+            assert_eq!(resource, before);
+        }
         assert!(resource.complete(last, Ok(43)));
     }
 

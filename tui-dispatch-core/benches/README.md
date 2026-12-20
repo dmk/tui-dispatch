@@ -89,6 +89,66 @@ obsolete completions needs review regardless of timing. The accepted cost is
 constant metadata plus destruction of caller-owned values, which supports typed
 errors and deterministic stale-result rejection without payload-size overhead.
 
+## Fresh queries
+
+Roadmap item 22 was measured on 2026-12-15 on the same Mac mini, macOS build,
+and Rust toolchain described above. The before runs used commit
+`301c34f8153761cdf148ceff2b12f6f5f1a56064`. The after runs used the item 22
+working tree based on that commit.
+
+```text
+1e84c42cef571f17994ec978598a3621f7af31b54a22c7f82e7b35e43a399194  src/resource.rs
+265f5cd0e000812afb5bb568363024e0523086e2cd293193b9185707d0d3b760  benches/refreshable_resources.rs
+```
+
+Run these optimized commands three times each, sequentially.
+
+```sh
+cargo bench -p tui-dispatch-core --bench refreshable_resources --no-default-features --offline
+cargo bench -p tui-dispatch-core --bench refreshable_resources --all-features --offline
+```
+
+The before and after runs used the existing refresh and stale-reply workloads
+described above. The after runs also time superseding a pending request using
+`begin()` and `begin_fresh()` with the same preloaded `Vec<u8>` sizes. The
+drop-only control clears a preallocated `Option<Vec<u8>>`. Each workload has one
+warmup and nine measured batches of 16,384, 256, or 16 inputs for the empty,
+64 KiB, or 8 MiB payload respectively. Retained starts traverse each batch
+128 times to resolve sub-nanosecond costs at the smallest batch size. Fresh
+starts and the drop-only control traverse it once. Timing excludes allocation,
+initialization, and final batch cleanup. The largest batch owns 128 MiB of data
+at setup. All timed workloads reported zero allocations.
+
+Ranges show the lowest and highest of three run medians in ns/op for each
+feature set.
+
+| Workload | Payload | Minimal features | All features |
+| --- | ---: | ---: | ---: |
+| Retained start | 0 B | 0.697–0.716 | 0.699–0.737 |
+| Fresh start | 0 B | 0.890–0.893 | 0.888–0.893 |
+| Drop payload only | 0 B | 0.407–0.409 | 0.407–0.524 |
+| Retained start | 64 KiB | 0.566–0.567 | 0.558–0.566 |
+| Fresh start | 64 KiB | 32.227–32.715 | 32.227–32.391 |
+| Drop payload only | 64 KiB | 32.062–32.066 | 32.062 |
+| Retained start | 8 MiB | 0.610–0.631 | 0.610 |
+| Fresh start | 8 MiB | 33.812–44.250 | 31.250–39.062 |
+| Drop payload only | 8 MiB | 28.688–44.250 | 31.250–33.812 |
+
+Across sizes and feature sets, begin plus cancellation was 8.301–8.363 ns
+before and 8.339–8.366 ns after. Begin plus failure was 8.148–10.613 ns before
+and 8.150–10.407 ns after. Stale-error rejection shifted from 0.720–0.760 ns to
+0.739–0.768 ns and remains within the 1 ns review budget. For stale owned
+8 MiB results, medians were 44.312–52.125 ns before and 46.875–52.062 ns after.
+
+Fresh starts cost about 0.16–0.20 ns more than retained starts with empty
+buffers. At 64 KiB, fresh-start medians were within 0.7 ns of the drop
+control in every run. The largest 8 MiB gap between medians in the same run
+was 5.25 ns, with fresh-start samples ranging from 23.438 to 54.688 ns.
+Immediate payload destruction accounts for most of the fresh-start cost
+with nonempty buffers. For this machine, review repeated empty fresh-start
+medians above 1.3 ns, repeated gaps above 12 ns between fresh starts and
+the drop control for either nonempty size, or any allocation during a start.
+
 ## Stream delivery
 
 Roadmap item 05 benchmarks and results are documented in [stream_policies.md](stream_policies.md).

@@ -89,7 +89,9 @@ state.weather.map(|w| w.temp) // Transform inner value
 
 Use `RefreshableResource<T, E = String>` when refreshing should keep the previous
 data visible. `begin()` clears the error and returns a `ResourceRequestId`; carry
-that ID through the effect and completion action:
+that ID through the effect and completion action. Use `begin_fresh()` for a new
+query or page. It clears both data and error and advances the same request
+generation. Either start supersedes the pending request.
 
 ```rust
 use tui_dispatch::prelude::*;
@@ -138,6 +140,7 @@ Only the latest pending request can complete, once. Older, cancelled, and duplic
 completions return `false` without changing state. An accepted error stops loading
 and preserves data; an accepted success replaces data. Use `data()`, `error()`, and
 `is_loading()` independently to render cached content with a spinner or error.
+`pending_request()` returns the currently pending ID, if any.
 `empty()` / `Default` starts without data; `loaded(data)` seeds a cache.
 
 `cancel()` invalidates the pending request without clearing data or error. It does

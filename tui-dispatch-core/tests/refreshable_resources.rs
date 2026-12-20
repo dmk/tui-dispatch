@@ -101,6 +101,59 @@ fn cancellation_before_initial_load_keeps_resource_empty() {
 }
 
 #[test]
+fn fresh_query_supersedes_refresh_without_reusing_a_request_id() {
+    let mut rows = RefreshableResource::<_, FetchError>::empty();
+    let load = rows.begin();
+    assert!(rows.complete(load, Ok(vec!["old"])));
+    let refresh = rows.begin();
+    assert_eq!(rows.data().unwrap(), &["old"]);
+
+    let fresh = rows.begin_fresh();
+    assert_ne!(fresh, load);
+    assert_ne!(fresh, refresh);
+    assert_eq!(rows.pending_request(), Some(fresh));
+    assert!(!rows.complete(load, Ok(vec!["duplicate"])));
+    assert!(!rows.complete(refresh, Ok(vec!["late"])));
+    assert!(!rows.complete(refresh, Err(FetchError::Offline)));
+    assert_eq!(rows.data(), None);
+    assert_eq!(rows.error(), None);
+    assert!(rows.complete(fresh, Ok(vec!["new"])));
+    assert!(!rows.complete(fresh, Err(FetchError::Timeout)));
+    assert_eq!(rows.pending_request(), None);
+    assert_eq!(rows.data().unwrap(), &["new"]);
+    assert_eq!(rows.error(), None);
+}
+
+#[test]
+fn fresh_query_drops_non_clone_data_and_clears_a_refresh_error() {
+    use std::cell::Cell;
+
+    struct Payload<'a>(&'a Cell<bool>);
+
+    impl Drop for Payload<'_> {
+        fn drop(&mut self) {
+            self.0.set(true);
+        }
+    }
+
+    let dropped = Cell::new(false);
+    let mut resource = RefreshableResource::loaded(Payload(&dropped));
+    let refresh = resource.begin();
+    assert!(resource.complete(refresh, Err(FetchError::Offline)));
+    assert!(!dropped.get());
+
+    let fresh = resource.begin_fresh();
+    assert!(dropped.get());
+    assert!(resource.data().is_none());
+    assert_eq!(resource.error(), None);
+    assert!(resource.cancel());
+    assert_eq!(resource.pending_request(), None);
+    assert!(!resource.complete(fresh, Err(FetchError::Timeout)));
+    assert!(resource.data().is_none());
+    assert_eq!(resource.error(), None);
+}
+
+#[test]
 fn refresh_keeps_large_non_clone_payload_in_place_and_drops_stale_results() {
     use std::{cell::Cell, rc::Rc};
 
@@ -174,7 +227,11 @@ fn serialization_preserves_pending_ids_and_generation_across_all_states() {
     let cancelled = resource.begin();
     resource.cancel();
     round_trip(&mut resource);
-    let next = resource.begin();
+    let next = resource.begin_fresh();
+    round_trip(&mut resource);
+    assert_eq!(resource.pending_request(), Some(next));
+    assert_eq!(resource.data(), None);
+    assert_eq!(resource.error(), None);
     assert_ne!(next, cancelled);
     assert!(!resource.complete(cancelled, Ok(2)));
     assert!(resource.complete(next, Ok(3)));

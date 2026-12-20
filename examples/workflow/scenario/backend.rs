@@ -1,6 +1,6 @@
 use std::{
     cell::RefCell,
-    collections::{BTreeMap, BTreeSet},
+    collections::{BTreeSet, HashMap},
     future::Future,
     io,
     rc::Rc,
@@ -8,11 +8,12 @@ use std::{
 };
 
 use tokio::sync::oneshot;
+use tui_dispatch::ResourceRequestId;
 
 use super::{ended, invalid};
 use crate::{
     backend::SearchBackend,
-    state::{Package, Page, Reply, Request},
+    state::{Action, Package, Page, Reply, Request},
 };
 
 #[derive(Clone, Default)]
@@ -20,12 +21,19 @@ pub(super) struct ScriptedBackend(Rc<RefCell<Requests>>);
 
 #[derive(Default)]
 struct Requests {
-    pages: Vec<usize>,
-    pending: BTreeMap<u64, Pending>,
+    issued: Vec<Issued>,
+    pending: HashMap<ResourceRequestId, Pending>,
     cancelled: BTreeSet<u64>,
 }
 
+#[derive(Clone, Copy)]
+struct Issued {
+    id: ResourceRequestId,
+    page: usize,
+}
+
 struct Pending {
+    number: u64,
     reply: oneshot::Sender<Reply>,
     stopped: oneshot::Receiver<bool>,
 }
@@ -70,13 +78,17 @@ impl ScriptedBackend {
 
     fn issue(&self, request: &Request) -> Ticket {
         let mut requests = self.0.borrow_mut();
-        assert_eq!(request.number, requests.pages.len() as u64 + 1);
-        requests.pages.push(request.page);
+        requests.issued.push(Issued {
+            id: request.id,
+            page: request.page,
+        });
+        let number = requests.issued.len() as u64;
         let (send_reply, reply) = oneshot::channel();
         let (stopped, receive_stopped) = oneshot::channel();
         requests.pending.insert(
-            request.number,
+            request.id,
             Pending {
+                number,
                 reply: send_reply,
                 stopped: receive_stopped,
             },
@@ -87,12 +99,12 @@ impl ScriptedBackend {
         }
     }
 
-    fn page_number(&self, request: u64) -> io::Result<usize> {
-        request
+    fn issued(&self, number: u64) -> io::Result<Issued> {
+        number
             .checked_sub(1)
             .and_then(|index| usize::try_from(index).ok())
-            .and_then(|index| self.0.borrow().pages.get(index).copied())
-            .ok_or_else(|| invalid(format!("unknown request {request}")))
+            .and_then(|index| self.0.borrow().issued.get(index).copied())
+            .ok_or_else(|| invalid(format!("unknown request {number}")))
     }
 
     pub(super) fn fixture_page(
@@ -102,7 +114,7 @@ impl ScriptedBackend {
         pages: usize,
     ) -> io::Result<Page> {
         let pages = pages.max(1);
-        let number = self.page_number(request)?.min(pages);
+        let number = self.issued(request)?.page.min(pages);
         let items = names
             .into_iter()
             .map(|name| Package {
@@ -121,24 +133,29 @@ impl ScriptedBackend {
         })
     }
 
-    pub(super) async fn deliver(&self, number: u64, reply: Reply) -> io::Result<Option<Reply>> {
-        self.page_number(number)?;
-        let pending = self.0.borrow_mut().pending.remove(&number);
+    pub(super) async fn deliver(&self, number: u64, reply: Reply) -> io::Result<Option<Action>> {
+        let id = self.issued(number)?.id;
+        let pending = self.0.borrow_mut().pending.remove(&id);
         let Some(pending) = pending else {
             // A released late reply exercises the very same completion action and
             // reducer as a managed task, after the task has already been destroyed.
-            return Ok(Some(reply));
+            return Ok(Some(Action::DidSearch(id, reply)));
         };
         let late = pending.reply.send(reply).err();
         if wait_until_stopped(pending.stopped).await? {
             self.0.borrow_mut().cancelled.insert(number);
         }
-        Ok(late)
+        Ok(late.map(|reply| Action::DidSearch(id, reply)))
     }
 
-    pub(super) async fn wait_for_cancel(&self, number: u64) -> io::Result<()> {
-        let pending = self.0.borrow_mut().pending.remove(&number);
-        if let Some(Pending { reply, stopped }) = pending {
+    pub(super) async fn wait_for_cancel(&self, id: ResourceRequestId) -> io::Result<()> {
+        let pending = self.0.borrow_mut().pending.remove(&id);
+        if let Some(Pending {
+            number,
+            reply,
+            stopped,
+        }) = pending
+        {
             // Keep the reply sender alive until the task drops the pending future.
             // Otherwise closing the channel could make a broken cancellation pass.
             let cancelled = wait_until_stopped(stopped).await?;

@@ -173,10 +173,10 @@ impl<B: SearchBackend> App<B> {
                 |action| matches!(action, Action::Quit),
                 |effect, ctx| match effect {
                     Effect::Search(request) => {
-                        let number = request.number;
+                        let id = request.id;
                         let reply = self.backend.search(request);
                         ctx.tasks().spawn(SEARCH_TASK, async move {
-                            Action::DidSearch(number, reply.await)
+                            Action::DidSearch(id, reply.await)
                         });
                     }
                     Effect::CancelSearch => ctx.tasks().cancel(&TaskKey::new(SEARCH_TASK)),

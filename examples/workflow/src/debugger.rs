@@ -37,8 +37,9 @@ impl DebugState for State {
             .entry("Cached rows", self.items().len().to_string())
             .entry(
                 "Pending request",
-                self.active_request()
-                    .map_or_else(|| "None".into(), |id| id.to_string()),
+                self.results
+                    .pending_request()
+                    .map_or_else(|| "None".into(), |id| format!("{id:?}")),
             );
         if let Some(error) = self.results.error() {
             search = search.entry("Error", error);

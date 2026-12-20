@@ -20,7 +20,7 @@ pub(crate) struct Page {
 
 #[derive(Clone, Debug)]
 pub(crate) struct Request {
-    pub number: u64,
+    pub id: ResourceRequestId,
     pub query: String,
     pub page: usize,
 }
@@ -56,9 +56,6 @@ pub(crate) struct State {
     pub pages: usize,
     pub selected: Option<String>,
     pub results: RefreshableResource<Page>,
-    // The backend serial stays monotonic when a fresh query or page replaces the resource.
-    request_number: u64,
-    resource_request: Option<ResourceRequestId>,
 }
 
 impl Default for State {
@@ -72,17 +69,11 @@ impl Default for State {
             pages: 1,
             selected: None,
             results: RefreshableResource::empty(),
-            request_number: 0,
-            resource_request: None,
         }
     }
 }
 
 impl State {
-    pub fn active_request(&self) -> Option<u64> {
-        self.resource_request.map(|_| self.request_number)
-    }
-
     pub fn items(&self) -> &[Package] {
         self.results
             .data()
@@ -112,17 +103,14 @@ impl State {
     }
 
     fn start(&mut self, fresh: bool) -> ReducerResult<Effect> {
-        self.request_number = self
-            .request_number
-            .checked_add(1)
-            .expect("request ID exhausted");
-        if fresh {
-            self.results = RefreshableResource::empty();
+        let id = if fresh {
             self.selected = None;
-        }
-        self.resource_request = Some(self.results.begin());
+            self.results.begin_fresh()
+        } else {
+            self.results.begin()
+        };
         ReducerResult::changed().with(Effect::Search(Request {
-            number: self.request_number,
+            id,
             query: self.query.clone(),
             page: self.page,
         }))
@@ -136,7 +124,7 @@ pub(crate) enum Action {
     Submit(String),
     ChangePage(isize),
     Refresh,
-    DidSearch(u64, Reply),
+    DidSearch(ResourceRequestId, Reply),
     Select(usize),
     OpenDetails(String),
     ScrollDetails(u16),
@@ -183,13 +171,11 @@ pub(crate) fn reduce(state: &mut State, action: Action) -> ReducerResult<Effect>
             state.palette_open = false;
             return state.start(false);
         }
-        DidSearch(number, reply) if state.active_request() == Some(number) => {
-            let request = state
-                .resource_request
-                .take()
-                .expect("matching pending request");
+        DidSearch(request, reply) => {
             let loaded = reply.is_ok();
-            state.results.complete(request, reply);
+            if !state.results.complete(request, reply) {
+                return ReducerResult::unchanged();
+            }
             if loaded {
                 let page = state.results.data().expect("successful request has a page");
                 state.page = page.number;
@@ -230,7 +216,6 @@ pub(crate) fn reduce(state: &mut State, action: Action) -> ReducerResult<Effect>
             match state.screen {
                 Screen::Search | Screen::Details { .. } => state.screen = Screen::Results,
                 Screen::Results => {
-                    state.resource_request = None;
                     state.results.cancel();
                     return ReducerResult::changed().with(Effect::CancelSearch);
                 }
