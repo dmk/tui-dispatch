@@ -92,7 +92,7 @@ pub use tui_dispatch_core::*;
 #[cfg(all(feature = "debug", unix))]
 pub use tui_dispatch_debug::transport;
 #[cfg(feature = "debug")]
-pub use tui_dispatch_debug::{debug, observe, protocol};
+pub use tui_dispatch_debug::{control, debug, observe, protocol, recording, records};
 #[cfg(not(feature = "debug"))]
 pub mod debug {
     pub use tui_dispatch_core::__macro_support::{

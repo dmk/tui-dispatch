@@ -1,0 +1,22 @@
+[package]
+name = "debugger-example"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+
+[[bin]]
+name = "observe-counter"
+path = "src/observe_counter.rs"
+
+[[bin]]
+name = "debug-counter"
+path = "src/debug_counter.rs"
+
+[dependencies]
+tui-dispatch = { workspace = true, features = ["debug"] }
+clap.workspace = true
+crossterm.workspace = true
+ratatui.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true

@@ -47,6 +47,7 @@ export default defineConfig({
         {
           label: 'Debugging',
           items: [
+            { label: 'Debugger Setup', slug: 'debugging/setup' },
             { label: 'Debug Layer', slug: 'debugging/debug-layer' },
             { label: 'Debug Sessions', slug: 'debugging/debug-sessions' },
             { label: 'Dispatch Observation', slug: 'debugging/debug-observation' },
