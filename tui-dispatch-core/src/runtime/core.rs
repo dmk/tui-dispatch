@@ -877,6 +877,12 @@ where
         self.store.state()
     }
 
+    /// Draw on the next loop iteration, for example after updating UI metadata
+    /// kept outside the store.
+    pub fn request_render(&mut self) {
+        self.shell.should_render = true;
+    }
+
     /// Access the task manager.
     #[cfg(feature = "tasks")]
     pub fn tasks(&mut self) -> &mut TaskManager<A> {

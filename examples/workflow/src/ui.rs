@@ -7,7 +7,9 @@ use ratatui::{
     widgets::{Block, Paragraph, Wrap},
     Frame,
 };
-use tui_dispatch::{format_key_for_display, CommandRegistry, DefaultBindingContext};
+use tui_dispatch::{
+    format_key_for_display, CommandRegistry, DefaultBindingContext, SimpleEventBus,
+};
 use tui_dispatch_components::{
     BorderStyle, ComponentHost, ModalStyle, Mounted, MountedCommandPalette, Padding, SelectList,
     SelectListProps, SelectListStyle, TextInput, TextInputProps, TextInputStyle,
@@ -29,29 +31,35 @@ pub(crate) struct Views {
 }
 
 impl Views {
-    pub fn mount(registry: Registry) -> Self {
+    pub fn mount(
+        bus: &mut SimpleEventBus<State, Action, Route>,
+        registry: CommandRegistry<State, Action>,
+    ) -> (Self, Registry) {
         let host = Host::new();
         let search = host.mount(TextInput::new, search_props);
         let results = host.mount(SelectList::new, results_props);
-        let palette = host.mount::<MountedCommandPalette<State, Action>, _>(
-            move || {
-                let mut style =
-                    ModalStyle::with_bg_and_border(Color::Rgb(24, 38, 52), BorderStyle::all());
-                style.base.fg = Some(Color::Rgb(226, 235, 245));
-                style.base.padding = Padding::xy(2, 1);
-                MountedCommandPalette::new(Rc::clone(&registry))
-                    .with_close(|_| Action::ClosePalette)
-                    .with_modal_style(style)
-            },
-            palette_props,
+        host.bind(bus, Route::Search, search);
+        host.bind(bus, Route::Results, results);
+        let mut style = ModalStyle::with_bg_and_border(Color::Rgb(24, 38, 52), BorderStyle::all());
+        style.base.fg = Some(Color::Rgb(226, 235, 245));
+        style.base.padding = Padding::xy(2, 1);
+        let (palette, commands) = host.mount_command_palette_with_style(
+            bus,
+            Route::Palette,
+            registry,
+            |_| Action::ClosePalette,
+            style,
         );
-        Self {
-            host,
-            search,
-            results,
-            palette,
-            detail_max_scroll: Rc::default(),
-        }
+        (
+            Self {
+                host,
+                search,
+                results,
+                palette,
+                detail_max_scroll: Rc::default(),
+            },
+            commands,
+        )
     }
 
     pub fn render(
@@ -151,10 +159,6 @@ fn results_props(state: &State) -> SelectListProps<'_, Package, Action> {
     props.is_focused = matches!(state.screen, Screen::Results) && !state.palette_open;
     props.style = SelectListStyle::minimal();
     props
-}
-
-fn palette_props(state: &State) -> &State {
-    state
 }
 
 fn result_row(item: &Package) -> Line<'static> {

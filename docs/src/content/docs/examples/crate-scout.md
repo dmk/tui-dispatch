@@ -47,19 +47,16 @@ then resumes and submits the query using later keystrokes.
   a shared task key so new work cancels the previous task. Carry the resource's
   request ID through the effect and completion. Use `begin_fresh()` for a new
   query or page and `begin()` to refresh with cached results visible.
-- Mount the search field, result list, and palette through ComponentHost. Use
-  EventBus modal routing for the palette and one command registry for command
-  execution, shortcut lookup, and footer help. Keep the registry outside the
-  serializable store.
+- Mount the search field and result list through ComponentHost. Use
+  `mount_command_palette_with_style` to bind the modal and install shortcuts
+  from one registry. The registry also supplies the footer help and lives
+  outside the serializable store. Request a redraw when rebinding so the
+  palette and footer update on the next frame.
 - Reuse the interactive reducer, routing, and effect handler when testing. Inject
   a backend that controls when replies arrive, then check the resulting actions
   and rendered state through the routed runtime harness.
 
-## Temporary wiring
-
-| Workaround in Crate Scout | Roadmap follow-up |
-| --- | --- |
-| `src/app.rs` and `src/ui.rs` share the registry through `Rc<RefCell<_>>`, supply a palette props adapter, and route live shortcuts by hand. | Item 25 simplifies mounted palette and live shortcut setup. |
+## Project layout and features
 
 The interactive app lives in `src/`. The scripted runner and its controlled
 backend live in `scenario/`, and release benchmarks live in `benches/`.

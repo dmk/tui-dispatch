@@ -334,17 +334,37 @@ async fn details_keep_the_open_record_when_a_refresh_replaces_the_page() {
 #[tokio::test]
 async fn modal_escape_and_rebinding_share_the_live_registry() {
     let mut session = Session::start(88, 20, false).await.unwrap();
-    // Ctrl+P is a shortcut even with the text input focused.
-    press(&mut session, "ctrl+p").await;
+    session
+        .step(Step::Rebind {
+            command: "palette".into(),
+            keys: vec!["ctrl+p".into(), "p".into()],
+        })
+        .await
+        .unwrap();
+    session
+        .step(Step::Rebind {
+            command: "details".into(),
+            keys: vec!["enter".into(), "t".into()],
+        })
+        .await
+        .unwrap();
+    // An enabled shortcut captures a printable key from the focused search field.
+    press(&mut session, "p").await;
     assert!(text(&session).contains("Command Palette"));
+    press(&mut session, "p").await;
+    assert!(text(&session).contains("> p"));
     press(&mut session, "esc").await;
-    session.step(Step::Paste("tui".into())).await.unwrap();
+    // A disabled shortcut leaves the same kind of key available for text entry.
+    for input in ["t", "u", "i"] {
+        press(&mut session, input).await;
+    }
     press(&mut session, "enter").await;
     assert_eq!(session.snapshot().query, "tui");
     complete(&mut session, 1, &["crate-a"], 1).await;
     press(&mut session, "f5").await;
     press(&mut session, "ctrl+p").await;
     session.step(Step::Paste("refresh".into())).await.unwrap();
+    let frames = session.frames();
     session
         .step(Step::Rebind {
             command: "refresh".into(),
@@ -352,6 +372,7 @@ async fn modal_escape_and_rebinding_share_the_live_registry() {
         })
         .await
         .unwrap();
+    assert_eq!(session.frames(), frames + 1);
     assert!(text(&session).contains("Refresh  f6"));
     assert!(!text(&session).contains("Refresh  f5"));
     press(&mut session, "esc").await;

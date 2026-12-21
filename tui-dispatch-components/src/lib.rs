@@ -66,7 +66,9 @@ pub mod style;
 mod text_input;
 mod tree_view;
 
-pub use command_palette::{CommandPalette, CommandPaletteEvent, MountedCommandPalette};
+pub use command_palette::{
+    CommandPalette, CommandPaletteEvent, MountedCommandPalette, PaletteCommands,
+};
 pub use host::{
     ComponentDebugEntry, ComponentDebugState, ComponentHost, ComponentInput, HostLifecycleError,
     InteractiveComponent, Mounted, MountedComponentInfo, PropsFactory,

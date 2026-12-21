@@ -8,11 +8,11 @@ use std::{
     time::Instant,
 };
 
-use tui_dispatch_components::{CommandPalette, ComponentHost, MountedCommandPalette};
+use tui_dispatch_components::{CommandPalette, ComponentHost, Mounted, MountedCommandPalette};
 use tui_dispatch_core::{
     testing::{key, RenderHarness},
     Action, Command, CommandRegistry, DefaultBindingContext, EventBus, EventKind,
-    EventRoutingState, Keybindings, NumericComponentId,
+    EventRoutingState, EventType, HandlerResponse, Keybindings, NumericComponentId,
 };
 
 struct CountingAllocator;
@@ -127,6 +127,7 @@ fn main() {
             black_box(palette.entries());
         });
         measure_mounted(count);
+        measure_palette_setup(count);
     }
 }
 
@@ -220,4 +221,178 @@ fn measure_mounted(count: usize) {
         rebind(&mut shared.borrow_mut(), i);
         black_box(route(&down));
     });
+}
+
+const FIELD: NumericComponentId = NumericComponentId(2);
+const SHORTCUTS: NumericComponentId = NumericComponentId(3);
+type Context = DefaultBindingContext;
+type Bus = EventBus<SetupState, SetupAction, NumericComponentId, Context>;
+type Host = ComponentHost<SetupState, SetupAction, NumericComponentId, Context>;
+type Palette = Mounted<MountedCommandPalette<SetupState, SetupAction>>;
+type Registry = CommandRegistry<SetupState, SetupAction>;
+
+#[derive(Clone, Debug)]
+enum SetupAction {
+    Shortcut,
+    Widget,
+    Close,
+}
+
+impl Action for SetupAction {
+    fn name(&self) -> &'static str {
+        match self {
+            Self::Shortcut => "shortcut",
+            Self::Widget => "widget",
+            Self::Close => "close",
+        }
+    }
+}
+
+struct SetupState {
+    enabled: usize,
+    focused: NumericComponentId,
+    open: bool,
+}
+
+impl EventRoutingState<NumericComponentId, Context> for SetupState {
+    fn modal(&self) -> Option<NumericComponentId> {
+        self.open.then_some(PALETTE)
+    }
+
+    fn focused(&self) -> Option<NumericComponentId> {
+        Some(self.focused)
+    }
+
+    fn binding_context(&self, _: NumericComponentId) -> Context {
+        DefaultBindingContext
+    }
+
+    fn default_context(&self) -> Context {
+        DefaultBindingContext
+    }
+}
+
+fn setup_field() -> (Host, Bus) {
+    let host = Host::new();
+    let mut bus = Bus::new();
+    bus.register(FIELD, |_, _| HandlerResponse::action(SetupAction::Widget));
+    bus.subscribe(FIELD, EventType::Key);
+    (host, bus)
+}
+
+fn mount_manually(
+    host: &Host,
+    bus: &mut Bus,
+    registry: Registry,
+) -> (Palette, Rc<RefCell<Registry>>) {
+    fn props(state: &SetupState) -> &SetupState {
+        state
+    }
+
+    let registry = Rc::new(RefCell::new(registry));
+    let for_palette = Rc::clone(&registry);
+    let palette = host.mount::<MountedCommandPalette<SetupState, SetupAction>, _>(
+        move || {
+            MountedCommandPalette::new(Rc::clone(&for_palette)).with_close(|_| SetupAction::Close)
+        },
+        props,
+    );
+    host.bind(bus, PALETTE, palette);
+    let for_shortcuts = Rc::clone(&registry);
+    bus.register(SHORTCUTS, move |event, state| match event.kind {
+        EventKind::Key(key) => for_shortcuts
+            .borrow()
+            .invoke_key(&key, state)
+            .map_or_else(HandlerResponse::ignored, HandlerResponse::action),
+        _ => HandlerResponse::ignored(),
+    });
+    (palette, registry)
+}
+
+fn measure_palette_setup(count: usize) {
+    if count == 32 {
+        measure("manual setup", 10_000, |_| {
+            let (host, mut bus) = setup_field();
+            black_box(mount_manually(&host, &mut bus, Registry::new()));
+        });
+        measure("helper setup", 10_000, |_| {
+            let (host, mut bus) = setup_field();
+            black_box(
+                host.mount_command_palette(&mut bus, PALETTE, Registry::new(), |_| {
+                    SetupAction::Close
+                }),
+            );
+        });
+    }
+
+    let make_registry = || {
+        registry(
+            count,
+            |state: &SetupState| state.enabled,
+            |_| SetupAction::Shortcut,
+        )
+    };
+    let (manual_host, mut manual_bus) = setup_field();
+    let (manual_palette, manual) = mount_manually(&manual_host, &mut manual_bus, make_registry());
+    let (helper_host, mut helper_bus) = setup_field();
+    let (helper_palette, helper) =
+        helper_host.mount_command_palette(&mut helper_bus, PALETTE, make_registry(), |_| {
+            SetupAction::Close
+        });
+    let manual_rebind = |key: &str| manual.borrow_mut().rebind("view-0000", [key]).unwrap();
+    let helper_rebind = |key: &str| helper.rebind("view-0000", [key]).unwrap();
+    for (label, host, bus, palette, focused, rebind) in [
+        (
+            "manual",
+            &manual_host,
+            &mut manual_bus,
+            manual_palette,
+            SHORTCUTS,
+            &manual_rebind as &dyn Fn(&str),
+        ),
+        (
+            "helper",
+            &helper_host,
+            &mut helper_bus,
+            helper_palette,
+            FIELD,
+            &helper_rebind,
+        ),
+    ] {
+        let bindings = Keybindings::new();
+        let closed = SetupState {
+            enabled: count / 2,
+            focused,
+            open: false,
+        };
+        let open = SetupState {
+            open: true,
+            ..closed
+        };
+        for (operation, event) in [("shortcut", "ctrl+i"), ("fallback", "x")] {
+            let input = EventKind::Key(key(event));
+            measure(&format!("{label} {operation}"), 200_000, |_| {
+                black_box(bus.handle_event(black_box(&input), &closed, &bindings));
+            });
+        }
+        for input in ["o", "p", "e", "n"] {
+            bus.handle_event(&EventKind::Key(key(input)), &open, &bindings);
+        }
+        let edits = [
+            EventKind::Key(key("space")),
+            EventKind::Key(key("backspace")),
+        ];
+        measure(&format!("{label} modal input"), 2_000, |i| {
+            black_box(bus.handle_event(&edits[i % 2], &open, &bindings));
+        });
+        let mut terminal = RenderHarness::new(60, 8);
+        let mut draw = || {
+            black_box(terminal.render(|frame| host.render(palette, frame, frame.area(), &open)));
+        };
+        measure(&format!("{label} draw"), 500, |_| draw());
+        measure(&format!("{label} rebind + draw"), 500, |i| {
+            rebind(["f1", "f2"][i % 2]);
+            draw();
+        });
+    }
 }

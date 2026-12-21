@@ -102,3 +102,55 @@ three command counts, mounted drawing above 22 µs at any size, or mounted
 rebinding and input above 9/17/44 µs. Review any increase above 4 allocation
 requests for a warm routed edit, 67 per warm frame, or 199 per mounted rebind
 with these workloads.
+
+## Palette setup
+
+Roadmap item 25, measured 2026-12-20 on the same Apple M4 Mac mini with
+Darwin 25.6.0 arm64 and Rust 1.95.0 (`59807616e`). The pre-change mounted
+baseline uses `b3ee4900365ee4fc63e98ead169c8e49da782c3f`. The paired comparison
+runs the manual item 17 mounting and Crate Scout shortcut routing beside the
+helper on the item 25 working tree based on that commit. Both use the release
+profile and default component features.
+
+```sh
+for run in 1 2 3; do
+  cargo bench --offline -p tui-dispatch-components --bench command_palette
+done
+```
+
+Setup measures creating the host and bus, mounting, binding, and dropping the
+wiring with an empty registry. The routing workloads use the fixture sizes
+above and measure a bound key and an unbound key that reaches the field. The
+modal workloads alternate Space and Backspace with the query `open`, draw at 60 × 8, or
+alternate F1/F2 rebinds followed by a draw. Each process runs seven timed
+batches after warmup and counts allocations in a separate batch. The table
+reports ranges of process medians.
+
+Each cell shows the manual range followed by the helper range.
+
+| Workload | 32 commands | 256 commands | 1024 commands | Allocations manual → helper |
+| --- | ---: | ---: | ---: | ---: |
+| Shortcut hit (ns) | 141–144 / 35–37 | 145–149 / 39–40 | 150–180 / 40–41 | 5 → 1 |
+| Fall through to field (ns) | 138–140 / 129.0–129.1 | 140–142 / 130–133 | 136–152 / 127–134 | 5 → 5 |
+| Modal search edit (µs) | 0.31–0.33 / 0.29–0.30 | 1.27–1.34 / 1.28–1.34 | 4.54–4.63 / 4.58–4.66 | 4 → 4 |
+| Warm draw (µs) | 16.17–16.65 / 16.17–16.51 | 15.69–16.19 / 15.90–16.87 | 15.91–16.39 / 15.87–16.38 | 67 → 67 |
+| Rebind and draw (µs) | 22.68–23.26 / 22.66–22.89 | 28.28–29.21 / 28.46–29.44 | 51.66–54.49 / 50.66–52.54 | 263 → 263 |
+
+Empty-registry setup took 387–390 ns with manual wiring and 399–414 ns with
+the helper. The shortcut handler list raises setup from 13 to 14 allocations.
+A shortcut hit returns before the bus builds a routing plan and needs only
+the action vector.
+The modal search, draw, and rebind paths retain their allocation counts. Across
+all timed batches at 1024 commands, helper modal edits took 4.50–4.73 µs and
+warm draws took 15.53–16.60 µs.
+
+The original 1024-command mounted workload with no app shortcuts had one
+pre-change median each of 4.14 µs for input, 15.19 µs for drawing, and
+32.11 µs for rebinding and input. Post-change medians were 4.59–4.77 µs,
+15.89–16.05 µs, and 33.71–35.64 µs. These stayed within the item 17 review
+budgets, with 4, 67, and 199 allocations respectively.
+
+Review a repeatable helper median above 0.55 µs for setup, 50 ns for a shortcut
+hit, or 150 ns for focused fallback. For the three command counts, review modal
+edits above 0.4/1.7/6 µs, warm draws above 20 µs, and rebind-and-draw above
+27/36/64 µs. Review any increase in the allocation counts.

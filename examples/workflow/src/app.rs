@@ -1,12 +1,12 @@
-use std::{cell::RefCell, io, rc::Rc};
+use std::io;
 
 use crossterm::event::{KeyCode, KeyEventKind};
 use ratatui::{backend::Backend as TerminalBackend, layout::Rect, Frame, Terminal};
 use tui_dispatch::{
-    Command, CommandRegistry, EffectContext, EventKind, EventRoutingState, EventType,
-    HandlerResponse, Keybindings, Runtime, SimpleEventBus, TaskKey,
+    Command, CommandRegistry, EffectContext, EventKind, EventRoutingState, HandlerResponse,
+    Keybindings, Runtime, SimpleEventBus, TaskKey,
 };
-use tui_dispatch_components::{HostedRuntime, RuntimeHostExt};
+use tui_dispatch_components::{HostedRuntime, PaletteCommands, RuntimeHostExt};
 
 use crate::{
     backend::SearchBackend,
@@ -14,7 +14,7 @@ use crate::{
     ui::{Host, Views},
 };
 
-pub(crate) type Registry = Rc<RefCell<CommandRegistry<State, Action>>>;
+pub(crate) type Registry = PaletteCommands<State, Action>;
 type Context = tui_dispatch::DefaultBindingContext;
 #[cfg(feature = "scenario")]
 pub(crate) type AppHarness =
@@ -23,7 +23,6 @@ const SEARCH_TASK: &str = "catalog search";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, tui_dispatch::ComponentId)]
 pub(crate) enum Route {
-    Shortcuts,
     Search,
     Results,
     Palette,
@@ -32,7 +31,8 @@ pub(crate) enum Route {
 impl EventRoutingState<Route, Context> for State {
     fn focused(&self) -> Option<Route> {
         match self.screen {
-            Screen::Search | Screen::Results => Some(Route::Shortcuts),
+            Screen::Search => Some(Route::Search),
+            Screen::Results => Some(Route::Results),
             Screen::Details { .. } => None,
         }
     }
@@ -102,22 +102,8 @@ impl<B: SearchBackend + 'static> App<B> {
         backend: B,
         configure: impl FnOnce(Runtime<State, Action, Effect>, &Host) -> Runtime<State, Action, Effect>,
     ) -> Self {
-        let registry = Rc::new(RefCell::new(registry()));
-        let views = Views::mount(Rc::clone(&registry));
         let mut bus = SimpleEventBus::new();
-        views.host.bind(&mut bus, Route::Search, views.search);
-        views.host.bind(&mut bus, Route::Results, views.results);
-        views.host.bind(&mut bus, Route::Palette, views.palette);
-        bus.subscribe(Route::Search, EventType::Paste);
-
-        // The palette gets modal precedence. On the two other input screens,
-        // app commands run before the widget subscriptions. This lets the list
-        // handle arrows and the registry handle Enter as a different action.
-        let live = Rc::clone(&registry);
-        bus.register(Route::Shortcuts, move |event, state| {
-            shortcut(&event.kind, state, &live)
-        });
-        let live = Rc::clone(&registry);
+        let (views, registry) = Views::mount(&mut bus, registry());
         let max_scroll = views.detail_max_scroll.clone();
         bus.register_global(move |event, state| match event.kind {
             EventKind::Resize(..) => HandlerResponse::ignored().with_render(),
@@ -128,7 +114,7 @@ impl<B: SearchBackend + 'static> App<B> {
                 let offset = match key.code {
                     KeyCode::Up => scroll.saturating_sub(1),
                     KeyCode::Down => scroll.saturating_add(1),
-                    _ => return shortcut(&event.kind, state, &live),
+                    _ => return HandlerResponse::ignored(),
                 }
                 .min(max_scroll.get());
                 if offset == scroll {
@@ -198,7 +184,7 @@ fn renderer(
     mut after_draw: impl FnMut(&mut Frame, &State),
 ) -> impl FnMut(&mut Frame, Rect, &State) {
     move |frame, area, state| {
-        views.render(frame, area, state, &registry.borrow());
+        views.render(frame, area, state, &registry.registry());
         after_draw(frame, state);
     }
 }
@@ -221,14 +207,4 @@ fn effect_handler(
         Effect::CancelSearch => ctx.tasks().cancel(&TaskKey::new(SEARCH_TASK)),
         Effect::ResetPalette => host.reset_mounted(palette),
     }
-}
-
-fn shortcut(kind: &EventKind, state: &State, registry: &Registry) -> HandlerResponse<Action> {
-    let EventKind::Key(key) = kind else {
-        return HandlerResponse::ignored();
-    };
-    registry
-        .borrow()
-        .invoke_key(key, state)
-        .map_or_else(HandlerResponse::ignored, HandlerResponse::action)
 }

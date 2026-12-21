@@ -21,6 +21,7 @@ use crate::style::{BaseStyle, BorderStyle, ComponentStyle};
 /// Configuration for modal appearance
 ///
 /// Follows the standard component style pattern with `base` plus a dim factor.
+#[derive(Clone)]
 pub struct ModalStyle {
     /// Dim factor for background (0.0 = no dim, 1.0 = black)
     pub dim_factor: f32,

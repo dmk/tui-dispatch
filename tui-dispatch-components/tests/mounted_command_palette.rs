@@ -13,6 +13,7 @@ use tui_dispatch_core::{
     testing::{key, RenderHarness},
     Action, BindingContext, Command, CommandRegistry, ConflictPolicy, EventBus, EventKind,
     EventRoutingState, GlobalKeyPolicy, HandlerResponse, Keybindings, NumericComponentId as Id,
+    RouteTarget,
 };
 
 const PALETTE: Id = Id(1);
@@ -89,6 +90,77 @@ impl EventRoutingState<Id, Context> for State {
 
 fn props(state: &State) -> &State {
     state
+}
+
+#[test]
+fn one_registry_drives_shortcut_priority_help_and_the_open_palette() {
+    let mut registry = CommandRegistry::new();
+    registry
+        .register(Command::new("save", "Save", |_| AppAction::Save).keys(["f2"]))
+        .unwrap();
+    registry
+        .register(
+            Command::new("open", "Open", |_| AppAction::Open)
+                .keys(["s"])
+                .enabled(|state: &State| state.can_save),
+        )
+        .unwrap();
+    let host = ComponentHost::new();
+    let mut bus = EventBus::new();
+    bus.register(PAGE, |event, _| {
+        assert_eq!(event.target, RouteTarget::Focused(PAGE));
+        match event.kind {
+            EventKind::Key(k) if k == key("s") || k == key("a") => {
+                HandlerResponse::action(AppAction::SaveAll)
+            }
+            _ => HandlerResponse::ignored(),
+        }
+    });
+    let (palette, live) =
+        host.mount_command_palette(&mut bus, PALETTE, registry, |_| AppAction::ClosePalette);
+    let bindings = Keybindings::new();
+    let press = |bus: &mut EventBus<_, _, _, _>, input, state| {
+        bus.handle_event(&EventKind::Key(key(input)), state, &bindings)
+            .actions
+    };
+    let closed = State {
+        open: false,
+        can_save: true,
+    };
+    let open = State {
+        open: true,
+        ..closed
+    };
+    let disabled = State {
+        can_save: false,
+        ..closed
+    };
+    assert_eq!(press(&mut bus, "s", &closed), [AppAction::Open]);
+    assert_eq!(press(&mut bus, "s", &disabled), [AppAction::SaveAll]);
+    assert_eq!(press(&mut bus, "a", &closed), [AppAction::SaveAll]);
+    assert_eq!(press(&mut bus, "f2", &closed), [AppAction::Save]);
+    assert!(press(&mut bus, "s", &open).is_empty());
+    assert!(press(&mut bus, "a", &open).is_empty());
+
+    live.rebind("save", ["f4"]).unwrap();
+    assert_eq!(
+        live.registry().command_info("save", &open).unwrap().keys,
+        ["f4"]
+    );
+    let mut terminal = RenderHarness::new(60, 8);
+    let text = terminal.render_to_string_plain(|frame| {
+        host.render(palette, frame, frame.area(), &open);
+    });
+    assert!(text.contains("> sa") && text.contains("Save  f4"), "{text}");
+    assert!(!text.contains("Open") && !text.contains("f2"), "{text}");
+    assert_eq!(press(&mut bus, "enter", &open), [AppAction::Save]);
+    assert_eq!(press(&mut bus, "esc", &open), [AppAction::ClosePalette]);
+    assert!(press(&mut bus, "f2", &closed).is_empty());
+    assert_eq!(press(&mut bus, "f4", &closed), [AppAction::Save]);
+
+    host.unbind(&mut bus, PALETTE);
+    host.unmount(palette).unwrap();
+    assert!(press(&mut bus, "f4", &closed).is_empty());
 }
 
 #[test]

@@ -265,53 +265,43 @@ the full shortcut list and rejects invalid keys or collisions with other command
 
 ### Mounted palette and live rebinding
 
-For an app using `ComponentHost`, keep an `Rc<RefCell<CommandRegistry<_, _>>>`
-alongside the host. Use current app state as the palette's props, and have
-`EventRoutingState::modal()` return its component ID while it is open. Use
-`binding_context()` to give it a palette-specific keymap. The reducer can close
-the palette in response to the action from `with_close()` or a selected command.
+Use `ComponentHost::mount_command_palette` to mount the palette, bind its
+route, and install shortcuts from a single command registry. Keep the returned
+`PaletteCommands` handle outside the store. Return the palette's component ID
+from `EventRoutingState::modal()` while open, and keep the field or list as
+the focused component. Clear the modal in the reducer when the close action
+arrives or a selected command dismisses the palette.
 
 ```rust
-use std::{cell::RefCell, rc::Rc};
-use tui_dispatch::prelude::*;
-use tui_dispatch_components::{commands, MountedCommandPalette};
-
-fn palette_props(state: &AppState) -> &AppState {
-    state
-}
-
-let registry = Rc::new(RefCell::new(command_registry));
-let for_palette = Rc::clone(&registry);
-let palette = host.mount::<MountedCommandPalette<AppState, AppAction>, _>(
-    move || MountedCommandPalette::new(Rc::clone(&for_palette))
-        .with_close(|_| AppAction::ClosePalette),
-    palette_props,
+let (palette, commands) = host.mount_command_palette(
+    &mut bus,
+    AppComponent::Palette,
+    command_registry,
+    |_| AppAction::ClosePalette,
 );
-host.bind(&mut bus, AppComponent::Palette, palette);
-bindings.try_add(Context::Palette, commands::NEXT, ["ctrl+j"], ConflictPolicy::Reject)?;
 
-let for_shortcuts = Rc::clone(&registry);
-bus.register_global(move |event, state| match event.kind {
-    EventKind::Key(key) if event.command.is_none() => for_shortcuts
-        .borrow()
-        .invoke_key(&key, state)
-        .map_or_else(HandlerResponse::ignored, HandlerResponse::action),
-    _ => HandlerResponse::ignored(),
-});
+// Read help during rendering.
+let registry = commands.registry();
+let help = registry.help(state);
+// Use the borrowed help entries here.
+drop(registry);
 
-registry.borrow_mut().rebind("save", ["f4"])?;
+// Apply a keyboard preference between event deliveries.
+commands.rebind("save", ["f4"])?;
+runtime.request_render();
 ```
 
-The custom `Keybindings<Context>` above supplies component bindings. The bus
-routes the modal first, so `ctrl+j` navigates the palette even if the registry
-assigns it to an app command. Outside the modal, the global handler reads current
-shortcuts from the same registry as help and the palette. The palette captures
-keys when it receives input as the modal or focused component.
+With no modal open, an enabled shortcut consumes its key before the focused
+widget. Disabled and unbound shortcuts let the key reach that widget. The
+palette receives input first while modal. You can still use
+`Keybindings<Context>` for widget commands. For example, bind `ctrl+j` to
+`tui_dispatch_components::commands::NEXT` in the palette's context to move the
+highlight while the palette is open.
 
-For a dialog that dims the app behind it, add
-`with_modal_style(ModalStyle::with_bg_and_border(bg, border))` when mounting
-the palette. Draw it after the rest of the frame so the backdrop covers the
-underlying view.
+Use `mount_command_palette_with_style` with a `ModalStyle` to dim the app behind
+the dialog. Draw the palette after the rest of the frame so the backdrop covers
+the underlying view. For custom ownership or routing, mount and bind
+`MountedCommandPalette` directly.
 
 The mounted palette initially highlights the first enabled command. After
 rebinding, the next input or draw uses the new keys and keeps the query and
@@ -319,8 +309,9 @@ selected command if it still matches. If that command stops matching, it selects
 the first enabled match, falling back to the first match when all are disabled.
 Call `host.reset_mounted(palette)` on open to start with a fresh selection and
 query each time. Use `host.render(palette, frame, area, state)`
-while it is open. Rebinding from elsewhere in the app takes effect on the next
-frame, so request a redraw if the app would otherwise wait for input.
+while it is open. Request a redraw after rebinding if the app would otherwise
+wait for input. From inside a running loop, a state-changing action that applies
+the preference through an effect also triggers a draw.
 
 ## Integration Example
 

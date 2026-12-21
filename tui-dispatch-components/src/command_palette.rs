@@ -1,6 +1,9 @@
 //! Search and invoke application commands in a terminal UI.
 
-use std::{cell::RefCell, rc::Rc};
+use std::{
+    cell::{Ref, RefCell},
+    rc::Rc,
+};
 
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::{
@@ -10,12 +13,16 @@ use ratatui::{
     widgets::{Block, Clear, Paragraph},
     Frame,
 };
-use tui_dispatch_core::{CommandInfo, CommandRegistry, EventKind, EventType, HandlerResponse};
+use tui_dispatch_core::{
+    Action, BindingContext, Command, CommandInfo, CommandRegistry, CommandRegistryError,
+    ComponentId, EventBus, EventKind, EventType, HandlerResponse,
+};
 
 use crate::text_input::single_line_paste;
 use crate::{
-    commands, ComponentDebugEntry, ComponentDebugState, ComponentInput, InteractiveComponent,
-    Modal, ModalStyle, SelectList, SelectListBehavior, SelectListRenderProps, SelectListStyle,
+    commands, ComponentDebugEntry, ComponentDebugState, ComponentHost, ComponentInput,
+    InteractiveComponent, Modal, ModalStyle, Mounted, SelectList, SelectListBehavior,
+    SelectListRenderProps, SelectListStyle,
 };
 
 /// Result of forwarding an event to an open palette.
@@ -120,7 +127,108 @@ impl<'a, S, A> CommandPalette<'a, S, A> {
     }
 }
 
-type CloseAction<S, A> = Box<dyn Fn(&S) -> A>;
+type CloseAction<S, A> = Rc<dyn Fn(&S) -> A>;
+
+/// Live commands shared by a mounted palette, its shortcuts, and app help.
+///
+/// Keep this handle alongside the app's store. Update the registry between event
+/// deliveries or draws, and request a redraw when the app would otherwise wait.
+pub struct PaletteCommands<S, A>(Rc<RefCell<CommandRegistry<S, A>>>);
+
+impl<S, A> Clone for PaletteCommands<S, A> {
+    fn clone(&self) -> Self {
+        Self(Rc::clone(&self.0))
+    }
+}
+
+impl<S, A> PaletteCommands<S, A> {
+    /// Borrow live command metadata and help for the current app state.
+    /// Drop the borrow before registering or rebinding commands.
+    pub fn registry(&self) -> Ref<'_, CommandRegistry<S, A>> {
+        self.0.borrow()
+    }
+
+    /// Register an additional command.
+    pub fn register(&self, command: Command<S, A>) -> Result<(), CommandRegistryError> {
+        self.0.borrow_mut().register(command)
+    }
+
+    /// Replace a command's shortcuts. Invalid or conflicting keys leave them unchanged.
+    pub fn rebind(
+        &self,
+        id: &str,
+        keys: impl IntoIterator<Item = impl Into<String>>,
+    ) -> Result<(), CommandRegistryError> {
+        self.0.borrow_mut().rebind(id, keys)
+    }
+}
+
+impl<S, A, Id, Ctx> ComponentHost<S, A, Id, Ctx>
+where
+    S: 'static,
+    A: Action,
+    Id: ComponentId + 'static,
+    Ctx: BindingContext + 'static,
+{
+    /// Mount and bind a palette, with app-wide shortcuts from the same registry.
+    ///
+    /// Return `id` from [`EventRoutingState::modal`](tui_dispatch_core::EventRoutingState::modal)
+    /// while the palette is open. Enabled shortcuts take priority over focused
+    /// widgets when no modal is active. Escape emits the supplied close action.
+    pub fn mount_command_palette(
+        &self,
+        bus: &mut EventBus<S, A, Id, Ctx>,
+        id: Id,
+        registry: CommandRegistry<S, A>,
+        on_close: impl Fn(&S) -> A + 'static,
+    ) -> (Mounted<MountedCommandPalette<S, A>>, PaletteCommands<S, A>) {
+        self.mount_palette(bus, id, registry, on_close, None)
+    }
+
+    /// Mount a palette with the same routing as [`Self::mount_command_palette`]
+    /// and draw it as a styled modal.
+    pub fn mount_command_palette_with_style(
+        &self,
+        bus: &mut EventBus<S, A, Id, Ctx>,
+        id: Id,
+        registry: CommandRegistry<S, A>,
+        on_close: impl Fn(&S) -> A + 'static,
+        style: ModalStyle,
+    ) -> (Mounted<MountedCommandPalette<S, A>>, PaletteCommands<S, A>) {
+        self.mount_palette(bus, id, registry, on_close, Some(style))
+    }
+
+    fn mount_palette(
+        &self,
+        bus: &mut EventBus<S, A, Id, Ctx>,
+        id: Id,
+        registry: CommandRegistry<S, A>,
+        on_close: impl Fn(&S) -> A + 'static,
+        modal_style: Option<ModalStyle>,
+    ) -> (Mounted<MountedCommandPalette<S, A>>, PaletteCommands<S, A>) {
+        fn props<S>(state: &S) -> &S {
+            state
+        }
+
+        let registry = Rc::new(RefCell::new(registry));
+        let for_palette = Rc::clone(&registry);
+        let on_close: CloseAction<S, A> = Rc::new(on_close);
+        let palette = self.mount::<MountedCommandPalette<S, A>, _>(
+            move || MountedCommandPalette {
+                on_close: Some(Rc::clone(&on_close)),
+                modal_style: modal_style.clone(),
+                ..MountedCommandPalette::new(Rc::clone(&for_palette))
+            },
+            props,
+        );
+        self.bind(bus, id, palette);
+        let for_shortcuts = Rc::clone(&registry);
+        bus.register_shortcut_handler(id, move |key, state| {
+            for_shortcuts.borrow().invoke_key(key, state)
+        });
+        (palette, PaletteCommands(registry))
+    }
+}
 
 /// A persistent palette for [`crate::ComponentHost`] and [`tui_dispatch_core::EventBus`].
 ///
@@ -152,7 +260,7 @@ impl<S, A> MountedCommandPalette<S, A> {
     /// Emit an app action on Escape or a routed [`commands::CANCEL`].
     /// The app can use this action to clear the modal or focus.
     pub fn with_close(mut self, on_close: impl Fn(&S) -> A + 'static) -> Self {
-        self.on_close = Some(Box::new(on_close));
+        self.on_close = Some(Rc::new(on_close));
         self
     }
 

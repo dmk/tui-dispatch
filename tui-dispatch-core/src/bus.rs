@@ -318,10 +318,12 @@ where
 
 type HandlerFn<S, A, Id, Ctx> =
     dyn for<'a, 'ctx> FnMut(RoutedEvent<'ctx, Id, Ctx>, &'a S) -> HandlerResponse<A>;
+type ShortcutHandler<S, A> = dyn FnMut(&event::KeyEvent, &S) -> Option<A>;
 
 /// Event bus that manages subscriptions and dispatches events.
 pub struct EventBus<S, A: Action, Id: ComponentId, Ctx: BindingContext> {
     handlers: HashMap<Id, Box<HandlerFn<S, A, Id, Ctx>>>,
+    shortcut_handlers: Vec<(Id, Box<ShortcutHandler<S, A>>)>,
     global_handlers: Vec<Box<HandlerFn<S, A, Id, Ctx>>>,
     subscriptions: HashMap<EventType, Vec<Id>>,
     global_subscribers: Vec<Id>,
@@ -377,6 +379,7 @@ where
     pub fn new() -> Self {
         Self {
             handlers: HashMap::new(),
+            shortcut_handlers: Vec::new(),
             global_handlers: Vec::new(),
             subscriptions: HashMap::new(),
             global_subscribers: Vec::new(),
@@ -422,6 +425,29 @@ where
         self.register(component, move |event, state| handler.handle(event, state));
     }
 
+    /// Register app-wide shortcuts owned by a component.
+    ///
+    /// With no modal open, handlers get key presses and repeats in registration
+    /// order before focused widgets. The first action consumes the key. Returning
+    /// `None` lets routing continue. Registering the same owner replaces its
+    /// handler, and [`Self::unregister`] removes it with the component.
+    pub fn register_shortcut_handler(
+        &mut self,
+        owner: Id,
+        handler: impl FnMut(&event::KeyEvent, &S) -> Option<A> + 'static,
+    ) {
+        let handler = Box::new(handler);
+        if let Some((_, current)) = self
+            .shortcut_handlers
+            .iter_mut()
+            .find(|(id, _)| *id == owner)
+        {
+            *current = handler;
+        } else {
+            self.shortcut_handlers.push((owner, handler));
+        }
+    }
+
     /// Register a global handler (not tied to a component).
     pub fn register_global<F>(&mut self, handler: F)
     where
@@ -441,6 +467,7 @@ where
     /// Unregister a component handler.
     pub fn unregister(&mut self, component: Id) -> Option<Box<HandlerFn<S, A, Id, Ctx>>> {
         self.registration_order.retain(|id| *id != component);
+        self.shortcut_handlers.retain(|(id, _)| *id != component);
         self.unsubscribe_all(component);
         self.handlers.remove(&component)
     }
@@ -511,7 +538,7 @@ where
 
     /// Route an event through the bus and collect actions.
     ///
-    /// Routing priority: Modal → Hovered → Focused → Subscribers → Global handlers.
+    /// Routing priority: Modal → Shortcuts → Hovered → Focused → Subscribers → Global handlers.
     /// Modal blocks non-broadcast events from reaching other components.
     pub fn handle_event(
         &mut self,
@@ -534,6 +561,16 @@ where
             }
             _ => None,
         };
+
+        if let Some(key) = key_event {
+            if !self.shortcut_handlers.is_empty() && state.modal().is_none() {
+                for (_, handler) in &mut self.shortcut_handlers {
+                    if let Some(action) = handler(key, state) {
+                        return EventOutcome::action(action);
+                    }
+                }
+            }
+        }
 
         // Gather routing inputs
         let subscribers = self

@@ -3,7 +3,7 @@ title: Event Bus
 description: Route input through EventBus with state-driven focus
 ---
 
-For apps with multiple focusable components, EventBus routes input based on focus state. You register handlers for components and the bus decides routing order (modal → hovered → focused → subscribers → global).
+For apps with multiple focusable components, EventBus routes input based on focus state and registered handlers.
 
 For simple single-component apps, you can handle events directly in your main loop without EventBus—see the [minimal example](/tui-dispatch/getting-started/quick-start/#minimal-example-counter).
 
@@ -245,6 +245,7 @@ event source with `RawEvent::Paste` to supply paste on WASI.
 ## Routing order
 
 - Modal (if any)
+- App-wide shortcut handlers (key presses and repeats when no modal is open)
 - Hovered (mouse/scroll only)
 - Focused
 - Subscribers
@@ -252,6 +253,9 @@ event source with `RawEvent::Paste` to supply paste on WASI.
 - Global handlers (always last)
 
 Modal blocks non-broadcast events from reaching hovered/focused/subscribers.
+Registered app-wide shortcut handlers can consume a key before focused widgets run.
+The [mounted palette helper](/tui-dispatch/patterns/keybindings/#mounted-palette-and-live-rebinding)
+registers them from its command registry.
 Global subscribers only receive **global** events.
 Global handlers run last and still run for global events even if a modal is active (they are skipped for non-global events when modal blocks).
 Resize, Tick, and terminal focus events broadcast to their subscribers and global handlers regardless of `consumed`.

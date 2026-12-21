@@ -122,8 +122,6 @@ pub struct Session {
     harness: AppHarness,
     #[cfg(feature = "observation")]
     collector: Option<DebugCollector>,
-    width: u16,
-    height: u16,
 }
 
 impl Session {
@@ -155,7 +153,7 @@ impl Session {
             };
             runtime
         });
-        let registry = Rc::clone(&app.registry);
+        let registry = app.registry.clone();
         let drawn = Rc::new(RefCell::new(Drawn::default()));
         let capture = Rc::clone(&drawn);
         let mut harness = app
@@ -174,8 +172,6 @@ impl Session {
             harness,
             #[cfg(feature = "observation")]
             collector,
-            width,
-            height,
         })
     }
 
@@ -208,10 +204,9 @@ impl Session {
             Step::Refresh(true) => self.send(Action::Refresh)?,
             Step::Rebind { command, keys } => {
                 self.registry
-                    .borrow_mut()
                     .rebind(&command, keys)
                     .map_err(|error| invalid(error.to_string()))?;
-                self.input(RawEvent::Resize(self.width, self.height))?;
+                self.harness.runtime_mut().request_render();
             }
             Step::NextPage(false)
             | Step::Back(false)
