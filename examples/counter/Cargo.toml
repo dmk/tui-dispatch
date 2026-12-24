@@ -9,5 +9,5 @@ path = "src/main.rs"
 
 [dependencies]
 tui-dispatch = { path = "../../tui-dispatch" }
-ratatui = "0.30"
+ratatui.workspace = true
 crossterm = "0.29"

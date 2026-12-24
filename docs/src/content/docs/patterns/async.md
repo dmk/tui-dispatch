@@ -220,9 +220,12 @@ for effect in result.effects {
         Effect::FetchWeather { lat, lon } => {
             let tx = action_tx.clone();
             tokio::spawn(async move {
-                match api::fetch(lat, lon).await {
-                    Ok(data) => tx.send(Action::WeatherDidLoad(data)),
-                    Err(e) => tx.send(Action::WeatherDidError(e.to_string())),
+                let action = match api::fetch(lat, lon).await {
+                    Ok(data) => Action::WeatherDidLoad(data),
+                    Err(error) => Action::WeatherDidError(error.to_string()),
+                };
+                if let Err(error) = tx.send(action).await {
+                    eprintln!("Could not deliver weather result: {error}");
                 }
             });
         }

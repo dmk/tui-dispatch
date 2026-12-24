@@ -16,7 +16,7 @@ use crate::{
 
 pub(crate) type Registry = PaletteCommands<State, Action>;
 type Context = tui_dispatch::DefaultBindingContext;
-#[cfg(feature = "scenario")]
+#[cfg(any(test, feature = "scenario"))]
 pub(crate) type AppHarness =
     tui_dispatch::testing::RoutedRuntimeTestHarness<State, Action, Effect, Route, Context>;
 const SEARCH_TASK: &str = "catalog search";
@@ -138,7 +138,7 @@ impl<B: SearchBackend + 'static> App<B> {
         }
     }
 
-    #[cfg(all(test, feature = "scenario"))]
+    #[cfg(test)]
     pub fn action_tx(&self) -> tui_dispatch::RuntimeActionSender<Action> {
         self.runtime.action_tx()
     }
@@ -163,7 +163,7 @@ impl<B: SearchBackend + 'static> App<B> {
             .await
     }
 
-    #[cfg(feature = "scenario")]
+    #[cfg(any(test, feature = "scenario"))]
     pub fn into_test_harness(
         self,
         after_draw: impl FnMut(&mut Frame, &State) + 'static,

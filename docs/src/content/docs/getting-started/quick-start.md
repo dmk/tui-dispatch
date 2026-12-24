@@ -12,9 +12,9 @@ Add the basics:
 ```toml
 [dependencies]
 tui-dispatch = "0.7.1"
-ratatui = "0.30"
+ratatui = "0.30.2"
 crossterm = "0.29"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "sync", "time"] }
 ```
 
 If you know you'll be doing async work, enable the runtime helpers:

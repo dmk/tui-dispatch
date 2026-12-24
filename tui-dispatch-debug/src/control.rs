@@ -186,6 +186,8 @@ pub(crate) struct ControlSession {
 impl ControlSession {
     pub(crate) fn new(collector: DebugCollector) -> io::Result<Self> {
         static NEXT: AtomicU64 = AtomicU64::new(1);
+        // `try_update` requires Rust 1.95, above our minimum of 1.88.
+        #[allow(deprecated)]
         let id = NEXT
             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |id| id.checked_add(1))
             .map_err(|_| io::Error::other("debug control session IDs exhausted"))?;

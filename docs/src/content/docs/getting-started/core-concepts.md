@@ -84,8 +84,8 @@ assert!(result.changed);
 The act of sending an action to the store for processing. (See also: [Redux Data Flow](https://redux.js.org/tutorials/fundamentals/part-2-concepts-data-flow))
 
 ```rust
-store.dispatch(action);        // Sync dispatch
-action_tx.send(action);        // Async dispatch via channel
+store.dispatch(action);                  // Process immediately through the store
+action_tx.send(another_action).await?;   // Enqueue from an async producer
 ```
 
 ## Extensions
@@ -121,9 +121,25 @@ offer the same sending operations.
 - `send(action).await` waits for capacity and returns the original action in
   the error if the receiver closes. Cancelling the future drops the unsent action.
 
-Migrate previous synchronous `sender.send(action)` calls to
-`sender.try_send(action)` and replace `sender.send_async(action).await` with
-`sender.send(action).await`.
+#### Migrating synchronous sends to 0.8
+
+Audit calls on senders from `Runtime::action_tx()`, `EffectContext::action_tx()`
+and `ActionChannel`. Both `sender.send(action);` and
+`let _ = sender.send(action);` can still compile while dropping an unpolled
+future. The action is never queued, even with an unbounded sender.
+
+- In an async producer, use `sender.send(action).await?` or handle the error
+  explicitly. A closed receiver returns `SendError(action)`.
+- In synchronous code, use `sender.try_send(action)?` if the caller can handle
+  the failure. Otherwise, match on the error and decide what to do with the
+  original action. `Full(action)` means you can retry when there is room.
+  `Closed(action)` means that sender can no longer deliver it.
+- Replace `sender.send_async(action).await` with `sender.send(action).await`.
+- Check the results from `Runtime::enqueue` and `EffectContext::emit` as well.
+  They use the same nonblocking admission contract as `try_send`.
+
+These changes apply to tui-dispatch senders. A raw
+`tokio::sync::mpsc::UnboundedSender` still sends synchronously.
 
 #### Bounded action delivery
 

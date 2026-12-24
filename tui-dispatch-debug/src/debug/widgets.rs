@@ -452,7 +452,7 @@ impl Widget for DebugTableWidget<'_> {
                 ]),
                 DebugTableRow::Entry { key, value } => {
                     let row_index = idx + scroll_offset;
-                    let row_style = if row_index % 2 == 0 {
+                    let row_style = if row_index.is_multiple_of(2) {
                         self.style.row_styles.0
                     } else {
                         self.style.row_styles.1

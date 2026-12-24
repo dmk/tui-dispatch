@@ -2717,7 +2717,7 @@ impl<A: Action> DebugLayer<A> {
                             rows.push(Line::from(vec![Span::styled(text, style.section)]));
                         }
                         super::table::DebugTableRow::Entry { key, value } => {
-                            let row_style = if entry_index % 2 == 0 {
+                            let row_style = if entry_index.is_multiple_of(2) {
                                 style.row_styles.0
                             } else {
                                 style.row_styles.1

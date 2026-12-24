@@ -750,7 +750,7 @@ mod tests {
         assert_eq!(k1.name(), "test");
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn test_interval_emits_actions() {
         let (tx, mut rx) = mpsc::unbounded_channel();
         let mut subs = Subscriptions::new(tx);
@@ -774,7 +774,7 @@ mod tests {
         assert!(matches!(action2, TestAction::Tick));
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn test_interval_immediate() {
         let (tx, mut rx) = mpsc::unbounded_channel();
         let mut subs = Subscriptions::new(tx);
@@ -790,7 +790,7 @@ mod tests {
         assert!(matches!(action, TestAction::Tick));
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn test_stream_forwards_items() {
         let (tx, mut rx) = mpsc::unbounded_channel();
         let mut subs = Subscriptions::new(tx);
@@ -818,7 +818,7 @@ mod tests {
         assert_eq!(values, vec![1, 2, 3]);
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn test_cancel_stops_subscription() {
         let (tx, mut rx) = mpsc::unbounded_channel();
         let mut subs = Subscriptions::new(tx);
@@ -857,7 +857,7 @@ mod tests {
         assert!(subs.is_empty());
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn test_replace_existing_subscription() {
         let (tx, mut rx) = mpsc::unbounded_channel();
         let mut subs = Subscriptions::new(tx);
@@ -921,7 +921,7 @@ mod tests {
         assert!(!handle.is_paused());
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn test_pause_suppresses_interval() {
         let (tx, mut rx) = mpsc::unbounded_channel::<TestAction>();
         let mut subs = Subscriptions::new(tx);
@@ -969,7 +969,7 @@ mod tests {
         assert!(!handle1.is_paused());
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn test_finished_stream_cleaned_up() {
         let (tx, mut rx) = mpsc::unbounded_channel();
         let mut subs = Subscriptions::new(tx);
@@ -1000,7 +1000,7 @@ mod tests {
         assert_eq!(subs.len(), 0);
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn test_is_active_accurate_for_running_interval() {
         let (tx, mut rx) = mpsc::unbounded_channel();
         let mut subs = Subscriptions::new(tx);

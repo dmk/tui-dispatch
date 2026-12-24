@@ -23,6 +23,7 @@ check:
 # Run all tests
 test:
 	cargo test --all --all-features
+	cargo test -p crate-scout --no-default-features
 
 # Run tui-dispatch-core contract tests across every supported feature combo
 # (PR1 / RUNTIME_PR_PLAN.md — keep the runtime contract validated under the

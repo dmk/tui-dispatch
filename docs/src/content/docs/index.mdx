@@ -115,7 +115,7 @@ Terminal Input
                             spawn async task
                                     │
                                     ▼
-                         action_tx.send(DidAction)
+                      action_tx.send(DidAction).await
                                     │
                                     └──► back to dispatch
 ```

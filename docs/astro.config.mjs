@@ -1,16 +1,16 @@
 import { defineConfig } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
 
 export default defineConfig({
   site: 'https://dmk.github.io',
   base: '/tui-dispatch',
+  markdown: { processor: unified() },
   integrations: [
     starlight({
       title: 'tui-dispatch',
       description: 'Centralized state management for Rust TUI apps',
-      social: {
-        github: 'https://github.com/dmk/tui-dispatch',
-      },
+      social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/dmk/tui-dispatch' }],
       editLink: {
         baseUrl: 'https://github.com/dmk/tui-dispatch/edit/main/docs/',
       },

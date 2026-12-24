@@ -19,6 +19,9 @@ serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 
+[dev-dependencies]
+tui-dispatch-components = { workspace = true, features = ["testing-time"] }
+
 [[bench]]
 name = "workflow"
 harness = false

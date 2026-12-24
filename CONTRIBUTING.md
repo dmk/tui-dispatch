@@ -12,7 +12,7 @@ Thanks for your interest in contributing!
 
 ### Prerequisites
 
-- Rust 1.85+ (edition 2024)
+- Rust 1.88 or newer
 - Make (optional, for convenience)
 
 ### Building

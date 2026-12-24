@@ -614,7 +614,7 @@ mod tests {
         resume_during_completion(true).await;
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn test_spawn_sends_action() {
         let (tx, mut rx) = mpsc::unbounded_channel();
         let mut tasks = TaskManager::new(tx);
@@ -629,7 +629,7 @@ mod tests {
         assert!(matches!(action, TestAction::Done(42)));
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn test_spawn_cancels_previous() {
         let (tx, mut rx) = mpsc::unbounded_channel();
         let mut tasks = TaskManager::new(tx);
@@ -661,7 +661,7 @@ mod tests {
         assert_eq!(counter.load(Ordering::SeqCst), 10);
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn test_debounce() {
         let (tx, mut rx) = mpsc::unbounded_channel();
         let mut tasks = TaskManager::new(tx);
@@ -683,7 +683,7 @@ mod tests {
         assert!(matches!(action, TestAction::Done(1)));
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn test_debounce_resets() {
         let (tx, mut rx) = mpsc::unbounded_channel();
         let mut tasks = TaskManager::new(tx);
@@ -709,7 +709,7 @@ mod tests {
         assert!(matches!(action, TestAction::Done(2)));
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn test_cancel() {
         let (tx, mut rx) = mpsc::unbounded_channel();
         let mut tasks = TaskManager::new(tx);
@@ -777,7 +777,7 @@ mod tests {
         assert!(queued.is_empty());
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn test_pause_queues_actions() {
         let (tx, mut rx) = mpsc::unbounded_channel::<TestAction>();
         let mut tasks = TaskManager::new(tx);
@@ -816,7 +816,7 @@ mod tests {
         assert!(!handle1.is_paused());
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn test_finished_tasks_cleaned_up() {
         let (tx, mut rx) = mpsc::unbounded_channel();
         let mut tasks = TaskManager::new(tx);
@@ -850,23 +850,24 @@ mod tests {
 
     #[tokio::test]
     async fn test_is_running_accurate_for_long_task() {
-        let (tx, _rx) = mpsc::unbounded_channel();
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let (release, wait) = tokio::sync::oneshot::channel();
         let mut tasks = TaskManager::new(tx);
 
-        // Spawn a task that takes a while
-        tasks.spawn("slow", async {
-            tokio::time::sleep(Duration::from_millis(200)).await;
+        tasks.spawn("slow", async move {
+            wait.await.unwrap();
             TestAction::Done(1)
         });
 
-        // Should be running initially
         assert!(tasks.is_running(&TaskKey::new("slow")));
         assert_eq!(tasks.len(), 1);
 
-        // Wait for completion
-        tokio::time::sleep(Duration::from_millis(250)).await;
+        release.send(()).unwrap();
+        let completion = tokio::time::timeout(Duration::from_secs(2), rx.recv())
+            .await
+            .expect("task did not complete");
+        assert!(matches!(completion, Some(TestAction::Done(1))));
 
-        // Should no longer be running
         assert!(!tasks.is_running(&TaskKey::new("slow")));
         assert_eq!(tasks.len(), 0);
     }

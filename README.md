@@ -7,7 +7,7 @@ Centralized state management for Rust TUI apps (ratatui + crossterm). Redux/Elm 
 ```toml
 [dependencies]
 tui-dispatch = "0.7.1"
-ratatui = "0.30"
+ratatui = "0.30.2"
 crossterm = "0.29"
 ```
 

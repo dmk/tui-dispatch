@@ -43,12 +43,12 @@ edition = "2021"
 
 [dependencies]
 tui-dispatch = { version = "0.7.1", features = ["tasks"] }
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
-ratatui = "0.30"
+tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "sync", "time"] }
+ratatui = "0.30.2"
 crossterm = "0.29"
-reqwest = { version = "0.13", features = ["json"] }
+reqwest = { version = "0.13.5", features = ["json"] }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = "1.0.157"
 ```
 
 ## The Data Flow (Keep This Mental Model)

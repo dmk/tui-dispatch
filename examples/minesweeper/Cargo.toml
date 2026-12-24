@@ -10,7 +10,7 @@ path = "src/main.rs"
 [dependencies]
 tui-dispatch = { path = "../../tui-dispatch" }
 tui-dispatch-components = { path = "../../tui-dispatch-components" }
-ratatui = "0.30"
+ratatui.workspace = true
 crossterm = "0.29"
 rand = "0.10"
 clap.workspace = true
