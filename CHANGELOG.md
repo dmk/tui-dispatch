@@ -1,30 +1,47 @@
 # Changelog
 
-## [Unreleased]
+## [0.8.0] - 2026-12-25
+
+A standalone debugger, bounded action delivery, deterministic runtime testing,
+and a live command palette. Crate Scout puts those APIs to work in a complete
+offline app.
 
 ### Breaking Changes
 
-- `RenderContext`, `EventKind`, `DispatchError`, `RouteTarget`, `DispatchErrorPolicy`, and `ReducerResult` are now non-exhaustive. Downstream enum matches must include a wildcard arm, and `RenderContext` must be built with `RenderContext::new(...)` or `Default`.
-
-- Runtime action senders now use `RuntimeActionSender<A>`. Update explicit sender types and custom `DebugAdapter` method signatures.
+- The minimum supported Rust version is now 1.88.
+- `Runtime::action_tx()` and `EffectContext::action_tx()` expose `RuntimeActionSender<A>`. Update explicit sender types and custom `DebugAdapter` method signatures.
+- `send(action)` on the runtime sender and `ActionChannel` sender now returns a future. Old calls that discard the result can silently discard the action. Use `send(action).await` in async producers and check the result, or use `try_send(action)` for immediate admission. `try_send`, `Runtime::enqueue`, and `EffectContext::emit` return the original action on `Full` or `Closed`. [Action delivery migration guide](https://dmk.github.io/tui-dispatch/getting-started/core-concepts/#migrating-synchronous-sends-to-08)
+- `RenderContext`, `EventKind`, `DispatchError`, `RouteTarget`, `DispatchErrorPolicy`, `ReducerResult`, `RawEvent`, `EventType`, and `ComponentInput` are now non-exhaustive. Add wildcard arms to downstream enum matches and use constructors for non-exhaustive structs.
 - Struct literals for `DebugRecord` and `SnapshotRecord` now include `restore_baseline`. `DebugRecord::dispatch` initializes the field for custom producers.
-- `RawEvent`, `EventType`, and `ComponentInput` are now non-exhaustive. Include a wildcard arm when matching them outside their defining crate.
-- Use `RuntimeActionSender::try_send(action)` wherever you previously called synchronous `send(action)`. Both runtime and custom action senders now use `send(action).await` to wait for capacity. `try_send`, runtime `enqueue`, and `EffectContext::emit` return the original action on `Full` or `Closed`.
 
 ### Deprecated
 
-- `ReducerResult::changed_with(...)` and `ReducerResult::changed_with_many(...)`; use the chainable `changed().with(...)` and `effects(...).mark_changed()` forms instead.
+- Use `ReducerResult::changed().with(...)` and `ReducerResult::effects(...).mark_changed()` in place of the deprecated `changed_with(...)` and `changed_with_many(...)` constructors.
 - `RuntimeActionSender::send_async(action).await` is deprecated in favor of `send(action).await`.
+
+### Dependencies
+
+- Updated Ratatui to 0.30.2 and raised the minimum versions of Tokio, `serde_json`, and `pulldown-cmark` to include security and soundness fixes. The GitHub lookup example uses reqwest 0.13.5 or newer.
 
 ### Added
 
-- `MountedCommandPalette` supports modal and focused EventBus routing, live command rebinding, and activation against current app state.
+- `DebugCollector` captures dispatch outcomes and state independently of rendering. Local causal traces link actions to effects, tasks, and completion actions.
+- The standalone debugger attaches over a Unix socket or opens a live or completed recording. It offers searchable action history, payloads, state diffs, and live component inspection and highlighting. The versioned socket protocol supports incremental reconnects with explicit history gaps.
+- Opt-in debugger controls can pause processing, step a queued root action, inject a typed action, or restore state. Facade examples show passive recording, read-only attachment, and controlled attachment.
+- Inject terminal input into the production runtime with `with_event_source` or use the deterministic runtime harness. The harness supports direct input, EventBus routing, mounted widgets, and virtual time.
+- `RefreshableResource` tracks typed errors and request generations, supports retaining data during refresh or starting a fresh query, and rejects stale completions.
+- Bounded `ActionChannel` delivery and subscription pause policies support backpressure in custom loops. Streams can also batch by item count or deadline.
+- `ReducerResult::map_effect` and `merge` compose reducers while preserving effect order and change flags.
+- Keybinding validation reports invalid keys and conflicts with explicit conflict resolution. `CommandRegistry` shares command definitions across shortcuts, generated help, and the palette. `MountedCommandPalette` supports modal and focused routing, live rebinding, and activation against current app state.
 - Terminal paste and focus events reach direct runtime mappers, EventBus handlers, and mounted components. Text inputs and command palettes accept bracketed paste.
 - `Runtime::with_action_capacity` applies an opt-in limit to the shared root queue, including task completions, subscription deliveries, and debugger steps.
 - `RuntimeTestHarness::try_enqueue` returns the action when the queue is full or the harness has stopped.
+- Crate Scout demonstrates keyboard search, pagination, details, refresh and cancellation, live rebinding, and headless scenarios with optional debug observation.
 
 ### Fixed
 
+- Buffered terminal events see the state and focus changes from the preceding event before routing the next one.
+- Runtime shutdown releases event sources, tasks, and subscriptions. Task completion delivery honors pause and resume boundaries.
 - Tracing preserves FIFO dispatch order across external actions and task completions, including while stepping through a paused queue.
 - Debugger action diffs use the latest restored state across reconnects and recording playback.
 - Derive macros now resolve renamed dependencies and support facade-free use: all five derives work with `tui-dispatch-core`, while direct `tui-dispatch-debug` users retain the full `DebugState` API.
